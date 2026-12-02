@@ -23,7 +23,6 @@ chargent avec l’option `--env-file` de Node.
 Vérifiez l’installation :
 
 ```bash
-npm run iris
 npm run typecheck
 ```
 
@@ -39,4 +38,5 @@ git switch chapitre-02
 
 | Leçon | Commande |
 | --- | --- |
-| C02-L02 | `npm run iris` |
+| C02-L02 | `npm run typecheck` |
+| C02-L03 | `npm run iris -- "Bonjour, j’ai reçu ma lampe hier mais l’abat-jour est fendu. Est-ce que je peux la renvoyer ?"` |
