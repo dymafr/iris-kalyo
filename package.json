@@ -10,6 +10,7 @@
   "scripts": {
     "iris": "tsx --env-file=.env src/iris.ts",
     "prompt": "tsx src/afficher-prompt.ts",
+    "sans-etat": "tsx --env-file=.env src/sans-etat.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

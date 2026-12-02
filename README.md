@@ -32,7 +32,7 @@ Une branche par chapitre, nommée d’après son numéro. Chacune part de la
 précédente et garde tout son code.
 
 ```bash
-git switch chapitre-03
+git switch chapitre-04
 ```
 
 ## Commandes par leçon
@@ -50,6 +50,7 @@ git switch chapitre-03
 | C03-L04 | `npm run prompt -- --boutique atelier-lumen`, puis `npm run iris -- "Bonjour, quelles sont vos conditions de livraison et de retour ?"` |
 | C03-L05 | `npm run iris -- --boutique bivouac-boreal --effort low "Mon réchaud fuit au niveau de la valve, je l’ai reçu il y a 3 semaines. Je peux le renvoyer ou c’est à moi de le réparer ?"`, puis la même commande avec `--effort high` |
 | C03-L06 | `git log --oneline -- prompts/ boutiques/`, puis `npm run prompt -- --boutique atelier-lumen` à coller dans le Playground |
+| C04-L01 | `npm run sans-etat` (la même relance, sans puis avec l’historique) |
 
 ## Les boutiques de démonstration
 
