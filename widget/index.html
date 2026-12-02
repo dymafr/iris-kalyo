@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atelier Lumen · Luminaires de créateurs</title>
+  <!-- Page de démonstration : la boutique Atelier Lumen, hébergée sur Kalyo Shop -->
+  <style>
+    :root {
+      --fond: #f6f1e9;
+      --carte: #fffaf3;
+      --texte: #2a2420;
+      --discret: #7a6d62;
+      --bordure: #e6dccf;
+      --accent: #9c5a2b;
+      /* Les couleurs que reprend le widget d’Iris */
+      --iris-accent: #9c5a2b;
+      --iris-accent-texte: #fffaf3;
+      --iris-fond: #fffaf3;
+      --iris-bulle: #f1e9dd;
+      --iris-texte: #2a2420;
+      --iris-bordure: #e6dccf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--texte);
+      background: var(--fond);
+    }
+    .bandeau {
+      padding: 8px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--carte);
+      background: var(--texte);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      padding: 18px 56px;
+      border-bottom: 1px solid var(--bordure);
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+    }
+    nav { display: flex; gap: 28px; font-size: 14px; color: var(--discret); }
+    .panier { margin-left: auto; font-size: 14px; }
+    .accueil {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      align-items: center;
+      gap: 48px;
+      padding: 40px 56px 24px;
+    }
+    .accueil p.sur-titre {
+      margin: 0 0 12px;
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    h1 { margin: 0 0 16px; font-size: 44px; line-height: 1.1; font-weight: 600; }
+    .accueil p { margin: 0 0 24px; font-size: 17px; line-height: 1.6; color: var(--discret); max-width: 30em; }
+    .bouton {
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 999px;
+      color: var(--carte);
+      background: var(--accent);
+      font-size: 15px;
+      text-decoration: none;
+    }
+    .produits {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      padding: 8px 56px 56px;
+    }
+    .produit {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      border: 1px solid var(--bordure);
+      border-radius: 14px;
+      background: var(--carte);
+    }
+    .produit svg { flex: none; width: 72px; height: 72px; }
+    .produit h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+    .produit p { margin: 0; font-size: 14px; color: var(--discret); }
+    .illustration { display: flex; justify-content: center; }
+    .illustration svg { width: 100%; max-width: 380px; height: auto; }
+  </style>
+  <link rel="stylesheet" href="/widget.css">
+</head>
+<body>
+  <div class="bandeau">Livraison offerte dès 80 € d’achat · Retours sous 30 jours</div>
+  <header>
+    <span class="logo">Atelier Lumen</span>
+    <nav>
+      <span>Lampes à poser</span>
+      <span>Suspensions</span>
+      <span>Appliques</span>
+      <span>L’atelier</span>
+    </nav>
+    <span class="panier">Panier (1)</span>
+  </header>
+
+  <main>
+    <section class="accueil">
+      <div>
+        <p class="sur-titre">Collection d’hiver</p>
+        <h1>Des luminaires de créateurs, faits en petites séries</h1>
+        <p>Lampes à poser, suspensions et appliques dessinées par des artisans français, en laiton, en verre soufflé et en lin.</p>
+        <a class="bouton" href="#">Découvrir la collection</a>
+      </div>
+      <div class="illustration" aria-hidden="true">
+        <svg viewBox="0 0 380 260">
+          <defs>
+            <radialGradient id="halo" cx="50%" cy="62%" r="55%">
+              <stop offset="0" stop-color="#f6c77d" stop-opacity="0.75" />
+              <stop offset="1" stop-color="#f6c77d" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="190" cy="170" rx="180" ry="90" fill="url(#halo)" />
+          <line x1="190" y1="0" x2="190" y2="92" stroke="#2a2420" stroke-width="2" />
+          <path d="M120 150 Q120 92 190 92 Q260 92 260 150 Z" fill="#9c5a2b" />
+          <rect x="118" y="148" width="144" height="6" rx="3" fill="#7c4520" />
+          <ellipse cx="190" cy="160" rx="22" ry="9" fill="#fff1d6" />
+        </svg>
+      </div>
+    </section>
+
+    <section class="produits">
+      <article class="produit">
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <line x1="36" y1="4" x2="36" y2="28" stroke="#2a2420" stroke-width="1.5" />
+          <path d="M16 46 Q16 28 36 28 Q56 28 56 46 Z" fill="#9c5a2b" />
+          <ellipse cx="36" cy="50" rx="8" ry="3" fill="#f6c77d" />
+        </svg>
+        <div><h2>Suspension Halo</h2><p>Laiton brossé · 189 €</p></div>
+      </article>
+      <article class="produit">
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <path d="M22 14 L50 14 L58 36 L14 36 Z" fill="#d9c7ad" />
+          <rect x="34" y="36" width="4" height="22" fill="#2a2420" />
+          <rect x="24" y="58" width="24" height="6" rx="3" fill="#9c5a2b" />
+        </svg>
+        <div><h2>Lampe Dune</h2><p>Lin et chêne · 129 €</p></div>
+      </article>
+      <article class="produit">
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <rect x="8" y="22" width="8" height="28" rx="3" fill="#9c5a2b" />
+          <path d="M16 36 L40 36" stroke="#2a2420" stroke-width="2" />
+          <circle cx="50" cy="36" r="13" fill="#f3dfb8" stroke="#d9b98a" />
+        </svg>
+        <div><h2>Applique Sillage</h2><p>Verre soufflé · 95 €</p></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Le widget d’Iris : une seule balise sur la page de la boutique -->
+  <script src="/widget.js" data-boutique="atelier-lumen" data-nom="Atelier Lumen" defer></script>
+</body>
+</html>

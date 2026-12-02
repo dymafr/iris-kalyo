@@ -13,8 +13,13 @@ export interface Boutique {
   exemples: { client: string; iris: string }[];
 }
 
+// Les slugs des boutiques, tirés des noms de fichiers de boutiques/
+export function listerBoutiques(): string[] {
+  return readdirSync("boutiques").map((fichier) => fichier.replace(".json", ""));
+}
+
 export function chargerBoutique(slug: string): Boutique {
-  const slugs = readdirSync("boutiques").map((fichier) => fichier.replace(".json", ""));
+  const slugs = listerBoutiques();
   if (!slugs.includes(slug)) {
     throw new Error(`Boutique inconnue : ${slug}. Boutiques disponibles : ${slugs.join(", ")}`);
   }

@@ -54,6 +54,7 @@ git switch chapitre-04
 | C04-L01 | `npm run sans-etat` (la même relance, sans puis avec l’historique) |
 | C04-L02 | `npm run chat -- --client lea "Bonjour, j’ai commandé la suspension Halo, commande KS-104823."`, puis `npm run chat -- --client lea "Elle arrivera quand ?"`, et `npm run chat -- --client lea` pour relire la conversation enregistrée |
 | C04-L03 | `npm run evenements -- "Bonjour, vous livrez en Belgique ?"` (les événements du flux), puis `npm run chat -- --client lea "Et si elle ne me plaît pas, je peux la renvoyer ?"` (le texte au fil de l’eau) |
+| C04-L04 | `npm run serveur`, puis http://localhost:3000 : une question dans le widget, une relance, et le bouton Arrêter pendant une réponse |
 
 ## Les conversations
 
@@ -61,6 +62,23 @@ Iris garde les conversations côté serveur, dans une base SQLite créée au pre
 message : `donnees/iris.sqlite`. Une conversation, ce sont les messages d’un
 client dans une boutique, dans l’ordre. Le dossier `donnees/` est exclu du
 dépôt ; supprimez-le pour repartir de zéro.
+
+## Le chat du site
+
+`npm run serveur` lance un serveur Fastify sur http://localhost:3000 :
+
+- `/` : la page de démonstration d’Atelier Lumen, avec le widget d’Iris
+  (dossier `widget/`, fourni avec le projet : une page HTML, une feuille de
+  style et un petit script) ;
+- `GET /api/boutiques/:boutique/conversations/:client` : la conversation
+  enregistrée, que le widget réaffiche à l’ouverture ;
+- `POST /api/boutiques/:boutique/conversations/:client/messages` : un nouveau
+  message ; la réponse part au fil de l’eau en Server-Sent Events (`texte`,
+  puis `fin` ou `erreur`).
+
+Le widget donne à chaque visiteur un identifiant, gardé dans son navigateur.
+Pendant une réponse, son bouton d’envoi devient « Arrêter » : le navigateur
+ferme la connexion, et le serveur arrête aussitôt l’appel à l’API.
 
 ## Les boutiques de démonstration
 
