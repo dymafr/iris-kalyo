@@ -9,6 +9,8 @@ export interface Boutique {
   livraison: string;
   retours: string;
   horsPerimetre: string[];
+  // Des échanges modèles : un message de client et la réponse attendue d’Iris
+  exemples: { client: string; iris: string }[];
 }
 
 export function chargerBoutique(slug: string): Boutique {
@@ -41,5 +43,8 @@ export function construirePromptSysteme(boutique: Boutique): string {
     livraison: boutique.livraison,
     retours: boutique.retours,
     horsPerimetre: boutique.horsPerimetre.map((sujet) => `- ${sujet}`).join("\n"),
+    exemples: boutique.exemples
+      .map((exemple) => `Client : ${exemple.client}\nIris : ${exemple.iris}`)
+      .join("\n\n"),
   });
 }
