@@ -47,6 +47,7 @@ git switch chapitre-02
 | C03-L02 | `npm run prompt -- --boutique bivouac-boreal`, puis `npm run iris -- --boutique bivouac-boreal "Salut, ma tente doit arriver avant samedi. C’est jouable ?"` |
 | C03-L03 | `npm run iris -- --boutique thes-de-la-brume "Quelle infusion pour mieux dormir ? J’allaite mon bébé."` |
 | C03-L04 | `npm run prompt -- --boutique atelier-lumen`, puis `npm run iris -- "Bonjour, quelles sont vos conditions de livraison et de retour ?"` |
+| C03-L05 | `npm run iris -- --boutique bivouac-boreal --effort low "Mon réchaud fuit au niveau de la valve, je l’ai reçu il y a 3 semaines. Je peux le renvoyer ou c’est à moi de le réparer ?"`, puis la même commande avec `--effort high` |
 
 ## Les boutiques de démonstration
 
