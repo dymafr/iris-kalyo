@@ -12,6 +12,7 @@
     "prompt": "tsx src/afficher-prompt.ts",
     "sans-etat": "tsx --env-file=.env src/sans-etat.ts",
     "chat": "tsx --env-file=.env src/chat.ts",
+    "evenements": "tsx --env-file=.env src/evenements.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

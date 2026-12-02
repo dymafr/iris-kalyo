@@ -53,6 +53,7 @@ git switch chapitre-04
 | C03-L06 | `git log --oneline -- prompts/ boutiques/`, puis `npm run prompt -- --boutique atelier-lumen` à coller dans le Playground |
 | C04-L01 | `npm run sans-etat` (la même relance, sans puis avec l’historique) |
 | C04-L02 | `npm run chat -- --client lea "Bonjour, j’ai commandé la suspension Halo, commande KS-104823."`, puis `npm run chat -- --client lea "Elle arrivera quand ?"`, et `npm run chat -- --client lea` pour relire la conversation enregistrée |
+| C04-L03 | `npm run evenements -- "Bonjour, vous livrez en Belgique ?"` (les événements du flux), puis `npm run chat -- --client lea "Et si elle ne me plaît pas, je peux la renvoyer ?"` (le texte au fil de l’eau) |
 
 ## Les conversations
 

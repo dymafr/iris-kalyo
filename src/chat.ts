@@ -1,9 +1,7 @@
 import { parseArgs } from "node:util";
-import Anthropic from "@anthropic-ai/sdk";
-import { enregistrerEchange, lireConversation } from "./conversations.ts";
-import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
-
-const MODELE = "claude-opus-5-5";
+import { lireConversation } from "./conversations.ts";
+import { calculerCout } from "./cout.ts";
+import { MODELE, repondreEnDirect } from "./repondre.ts";
 
 // Un message envoyé dans le chat d’une boutique, comme depuis son site :
 //   npm run chat -- [--boutique atelier-lumen] --client lea "Bonjour…"
@@ -33,22 +31,16 @@ if (!question) {
 }
 console.log(`Historique : ${historique.length} message(s) enregistré(s)\n`);
 
-const anthropic = new Anthropic();
-const reponse = await anthropic.messages.create({
-  model: MODELE,
-  max_tokens: 16000,
-  system: construirePromptSysteme(chargerBoutique(boutique)),
-  // Tout l’historique, puis le nouveau message du client
-  messages: [...historique, { role: "user", content: question }],
-  // Dans un chat, le client attend : peu de réflexion suffit
-  output_config: { effort: "low" },
+// La réponse s’affiche au fil de l’eau, morceau par morceau
+const debut = performance.now();
+let premierMot = 0;
+process.stdout.write("Iris : ");
+const reponse = await repondreEnDirect({ boutique, client: idClient, question }, (texte) => {
+  premierMot ||= performance.now() - debut;
+  process.stdout.write(texte);
 });
+const fin = performance.now() - debut;
 
-const texte = reponse.content
-  .filter((bloc) => bloc.type === "text")
-  .map((bloc) => bloc.text)
-  .join("");
-console.log(`Iris : ${texte}`);
-
-// L’échange rejoint la conversation : le prochain message le retrouvera
-enregistrerEchange(boutique, idClient, question, texte);
+console.log(`\n\nPremier mot après ${Math.round(premierMot)} ms, réponse complète après ${Math.round(fin)} ms`);
+console.log(`stop_reason : ${reponse.stop_reason}`);
+console.log(`Coût : ${calculerCout(MODELE, reponse.usage).toFixed(6)} $`);
