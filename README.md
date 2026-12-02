@@ -28,10 +28,11 @@ npm run typecheck
 
 ## Branches
 
-Une branche par chapitre. Chacune part de la précédente et garde tout son code.
+Une branche par chapitre, nommée d’après son numéro. Chacune part de la
+précédente et garde tout son code.
 
 ```bash
-git switch chapitre-02
+git switch chapitre-03
 ```
 
 ## Commandes par leçon
@@ -48,15 +49,44 @@ git switch chapitre-02
 | C03-L03 | `npm run iris -- --boutique thes-de-la-brume "Quelle infusion pour mieux dormir ? J’allaite mon bébé."` |
 | C03-L04 | `npm run prompt -- --boutique atelier-lumen`, puis `npm run iris -- "Bonjour, quelles sont vos conditions de livraison et de retour ?"` |
 | C03-L05 | `npm run iris -- --boutique bivouac-boreal --effort low "Mon réchaud fuit au niveau de la valve, je l’ai reçu il y a 3 semaines. Je peux le renvoyer ou c’est à moi de le réparer ?"`, puis la même commande avec `--effort high` |
+| C03-L06 | `git log --oneline -- prompts/ boutiques/`, puis `npm run prompt -- --boutique atelier-lumen` à coller dans le Playground |
 
 ## Les boutiques de démonstration
 
-Chaque boutique a sa configuration dans `boutiques/<slug>.json` : activité, ton,
+Chaque boutique a sa configuration dans `boutiques/<slug>.json` : produits, ton,
 tutoiement ou vouvoiement, délais de livraison et de retour, sujets qu’Iris ne
-traite pas. `src/prompt.ts` en remplit le gabarit `prompts/systeme.md`.
+traite pas et échanges modèles. `src/prompt.ts` en remplit le gabarit
+`prompts/systeme.md`.
 
 | Slug | Boutique |
 | --- | --- |
 | `atelier-lumen` | Atelier Lumen, luminaires de créateurs (par défaut) |
 | `bivouac-boreal` | Bivouac Boréal, matériel de randonnée et de bivouac |
 | `thes-de-la-brume` | Thés de la Brume, thés et infusions biologiques |
+
+## Versionner et comparer les prompts
+
+Le prompt d’Iris est du code : le gabarit `prompts/systeme.md` et les
+configurations de `boutiques/` sont suivis par Git comme le reste du projet.
+Chaque changement de prompt passe par un commit dont le message dit ce qui
+change et pourquoi. On sait ainsi quelle version a produit quelle réponse, et
+l’on revient en arrière si une version répond moins bien.
+
+```bash
+# Les versions successives du prompt, avec leur message
+git log --oneline -- prompts/ boutiques/
+# Le détail de chaque changement du gabarit
+git log -p -- prompts/systeme.md
+```
+
+Pour comparer deux versions dans le Playground de la Console :
+
+1. Affichez le prompt rempli d’une boutique : `npm run prompt -- --boutique atelier-lumen`.
+2. Collez-le dans le champ **Système** du Playground, écrivez le message du
+   client dans **Messages**, choisissez le même modèle que `src/iris.ts`, puis
+   exécutez.
+3. Faites de même avec l’autre version du prompt, sur le même message, et
+   comparez les réponses, leur longueur et leur coût. L’**Historique** du
+   Playground garde chaque essai.
+4. Reportez la version retenue dans `prompts/` ou `boutiques/`, et commitez-la :
+   le dépôt reste la référence, le Playground sert à essayer.
