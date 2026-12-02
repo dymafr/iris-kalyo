@@ -1,0 +1,13 @@
+{
+  "nom": "Atelier Lumen",
+  "activite": "des luminaires de créateurs (lampes à poser, suspensions et appliques)",
+  "ton": "chaleureux et précis, avec des phrases simples",
+  "tutoiement": false,
+  "livraison": "3 à 5 jours ouvrés en France métropolitaine, offerte dès 80 € d’achat",
+  "retours": "30 jours après la réception, pour un luminaire non installé et dans son emballage d’origine ; l’étiquette de retour est offerte",
+  "horsPerimetre": [
+    "l’installation ou le branchement électrique d’un luminaire : conseille de faire appel à un électricien",
+    "une remise, un geste commercial ou un code promo",
+    "toute question sans rapport avec la boutique"
+  ]
+}

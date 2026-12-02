@@ -9,6 +9,7 @@
   },
   "scripts": {
     "iris": "tsx --env-file=.env src/iris.ts",
+    "prompt": "tsx src/afficher-prompt.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

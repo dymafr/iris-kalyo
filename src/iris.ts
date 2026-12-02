@@ -1,27 +1,32 @@
-import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
 import { calculerCout } from "./cout.ts";
+import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 
 const MODELE = "claude-opus-5-5";
 
-// Le prompt système : les consignes permanentes d’Iris, les mêmes pour tous les
-// clients. Le message du client et ses données vont dans messages.
-const PROMPT_SYSTEME = readFileSync("prompts/systeme.md", "utf8");
-
-// La ligne de commande : npm run iris -- [--max-tokens 20] "Bonjour…"
+// La ligne de commande :
+// npm run iris -- [--boutique bivouac-boreal] [--max-tokens 20] "Bonjour…"
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
+    boutique: { type: "string", default: "atelier-lumen" },
     "max-tokens": { type: "string", default: "16000" },
   },
 });
 const messageClient = positionals[0];
 const maxTokens = Number(values["max-tokens"]);
 if (!messageClient || !Number.isInteger(maxTokens) || maxTokens < 1) {
-  console.error('Usage : npm run iris -- [--max-tokens 20] "message du client"');
+  console.error(
+    'Usage : npm run iris -- [--boutique atelier-lumen] [--max-tokens 20] "message du client"',
+  );
   process.exit(1);
 }
+
+// Le prompt système : les consignes permanentes d’Iris pour cette boutique, les
+// mêmes pour tous ses clients. Le message du client et ses données vont dans
+// messages.
+const PROMPT_SYSTEME = construirePromptSysteme(chargerBoutique(values.boutique));
 
 // Le SDK lit la clé dans la variable d’environnement ANTHROPIC_API_KEY
 const client = new Anthropic();

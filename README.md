@@ -44,3 +44,16 @@ git switch chapitre-02
 | C02-L05 | `npm run iris -- --max-tokens 20 "Bonjour, ma commande n’est toujours pas arrivée. Que dois-je faire ?"` |
 | C02-L06 | `npm run iris -- "Bonjour, ma commande n’est toujours pas arrivée. Que dois-je faire ?"` (jetons comptés avant l’envoi, `usage` et coût) |
 | C03-L01 | `npm run iris -- "Comment je branche ma suspension ? Il y a trois fils qui sortent du plafond."` (prompt lu dans `prompts/systeme.md`) |
+| C03-L02 | `npm run prompt -- --boutique bivouac-boreal`, puis `npm run iris -- --boutique bivouac-boreal "Salut, ma tente doit arriver avant samedi. C’est jouable ?"` |
+
+## Les boutiques de démonstration
+
+Chaque boutique a sa configuration dans `boutiques/<slug>.json` : activité, ton,
+tutoiement ou vouvoiement, délais de livraison et de retour, sujets qu’Iris ne
+traite pas. `src/prompt.ts` en remplit le gabarit `prompts/systeme.md`.
+
+| Slug | Boutique |
+| --- | --- |
+| `atelier-lumen` | Atelier Lumen, luminaires de créateurs (par défaut) |
+| `bivouac-boreal` | Bivouac Boréal, matériel de randonnée et de bivouac |
+| `thes-de-la-brume` | Thés de la Brume, thés et infusions biologiques |
