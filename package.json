@@ -18,6 +18,7 @@
     "trier": "tsx --env-file=.env src/trier.ts",
     "sans-schema": "tsx --env-file=.env src/sans-schema.ts",
     "schema-tri": "tsx --env-file=.env src/afficher-schema.ts",
+    "tri-jeu": "tsx --env-file=.env src/tester-tri.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

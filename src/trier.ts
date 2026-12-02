@@ -25,4 +25,5 @@ console.log(tri);
 console.log(`\nIntention : ${tri.intention}`);
 console.log(`Commande : ${tri.numeroCommande ?? "aucune"}`);
 console.log(`Urgence : ${tri.urgence}`);
+if (tri.clarification) console.log(`Question à poser au client : ${tri.clarification}`);
 console.log(`\nCoût : ${calculerCout(MODELE_TRI, reponse.usage).toFixed(6)} $`);

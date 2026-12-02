@@ -58,6 +58,7 @@ git switch chapitre-05
 | C04-L05 | `npm run historique` (une conversation de quatorze échanges, avec tout l’historique puis avec l’historique limité et résumé) |
 | C05-L01 | `npm run sans-schema -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (JSON demandé dans le prompt seulement), puis `npm run trier -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (sortie structurée) |
 | C05-L02 | `npm run schema-tri` (le schéma JSON tiré du schéma Zod), puis `npm run trier -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (`messages.parse`) |
+| C05-L03 | `npm run trier -- "Ma commande 1048 ?"` (un cas ambigu), puis `npm run tri-jeu` (les seize messages de `conversations/messages-clients.json` comparés au tri attendu) |
 
 ## Les conversations
 

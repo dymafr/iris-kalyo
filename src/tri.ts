@@ -6,32 +6,56 @@ import { chargerBoutique, remplirGabarit } from "./prompt.ts";
 
 export const MODELE_TRI = "claude-opus-5-5";
 
+// Les intentions d’un message de client, définies une à une dans prompts/tri.md
+export const INTENTIONS = [
+  "suivi_livraison",
+  "produit_abime",
+  "retour_echange",
+  "remboursement",
+  "modifier_commande",
+  "paiement_facture",
+  "question_produit",
+  "hors_perimetre",
+  "autre",
+] as const;
+
 // Le contrat du tri, écrit une seule fois avec Zod : il donne à la fois le
 // schéma JSON envoyé à l’API et le type TypeScript du résultat.
 export const schemaTri = z.object({
-  intention: z.string(),
+  intention: z.enum(INTENTIONS),
   numeroCommande: z.string().nullable(),
   urgence: z.enum(["basse", "normale", "haute"]),
+  // La question à poser au client quand sa demande est ambiguë, sinon null
+  clarification: z.string().nullable(),
   resume: z.string(),
 });
 
-// Le type est déduit du schéma : { intention: string; numeroCommande: string | null; … }
+// Le type est déduit du schéma : { intention: "suivi_livraison" | …; numeroCommande: string | null; … }
 export type Tri = z.infer<typeof schemaTri>;
 
 const anthropic = new Anthropic();
+
+// Le prompt du tri pour une boutique : le gabarit prompts/tri.md rempli
+export function construirePromptTri(boutique: string): string {
+  const { nom, activite, horsPerimetre } = chargerBoutique(boutique);
+  return remplirGabarit(readFileSync("prompts/tri.md", "utf8"), {
+    nom,
+    activite,
+    horsPerimetre: horsPerimetre.map((sujet) => `  - ${sujet}`).join("\n"),
+  });
+}
 
 // Trie le message d’un client : renvoie le tri, et la réponse brute de l’API
 export async function trier(
   boutique: string,
   message: string,
 ): Promise<{ tri: Tri; reponse: Anthropic.Message }> {
-  const { nom, activite } = chargerBoutique(boutique);
   // parse envoie la requête, puis analyse et valide le JSON avec le schéma Zod.
   // Si le texte n’est pas conforme (refus, réponse tronquée), parse lève une erreur.
   const reponse = await anthropic.messages.parse({
     model: MODELE_TRI,
     max_tokens: 4000,
-    system: remplirGabarit(readFileSync("prompts/tri.md", "utf8"), { nom, activite }),
+    system: construirePromptTri(boutique),
     messages: [{ role: "user", content: message }],
     output_config: { effort: "low", format: zodOutputFormat(schemaTri) },
   });

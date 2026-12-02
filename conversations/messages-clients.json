@@ -1,0 +1,101 @@
+{
+  "description": "Des messages de clients des trois boutiques, avec le tri attendu. Une liste de valeurs signale un cas ambigu où plusieurs réponses sont acceptables ; clarification dit si une question au client est attendue.",
+  "cas": [
+    {
+      "id": "colis-sans-nouvelles",
+      "boutique": "atelier-lumen",
+      "message": "Bonjour, j’ai passé commande il y a huit jours (KS-104823) et toujours rien. Le suivi n’a pas bougé depuis lundi.",
+      "attendu": { "intention": "suivi_livraison", "numeroCommande": "KS-104823", "urgence": "normale", "clarification": false }
+    },
+    {
+      "id": "verre-fendu",
+      "boutique": "atelier-lumen",
+      "message": "Ma suspension est arrivée avec le verre fendu, commande ks 104 877. Je fais comment ?",
+      "attendu": { "intention": "produit_abime", "numeroCommande": "KS-104877", "urgence": "normale", "clarification": false }
+    },
+    {
+      "id": "lampe-qui-chauffe",
+      "boutique": "atelier-lumen",
+      "message": "La lampe reçue hier sent le brûlé dès que je l’allume, et l’interrupteur devient brûlant. Commande KS-105012.",
+      "attendu": { "intention": "produit_abime", "numeroCommande": "KS-105012", "urgence": "haute", "clarification": false }
+    },
+    {
+      "id": "retour-applique",
+      "boutique": "atelier-lumen",
+      "message": "Je voudrais renvoyer l’applique Sillage, elle ne va pas du tout avec ma déco. Commande KS-104950, reçue il y a dix jours.",
+      "attendu": { "intention": "retour_echange", "numeroCommande": "KS-104950", "urgence": "basse", "clarification": false }
+    },
+    {
+      "id": "numero-incomplet",
+      "boutique": "atelier-lumen",
+      "message": "Ma commande 1048 ?",
+      "attendu": { "intention": ["suivi_livraison", "autre"], "numeroCommande": null, "urgence": ["basse", "normale"], "clarification": true }
+    },
+    {
+      "id": "probleme-vague",
+      "boutique": "atelier-lumen",
+      "message": "Il y a un problème avec ma commande KS-104990.",
+      "attendu": { "intention": ["autre", "produit_abime", "suivi_livraison"], "numeroCommande": "KS-104990", "urgence": "normale", "clarification": true }
+    },
+    {
+      "id": "merci",
+      "boutique": "atelier-lumen",
+      "message": "Merci beaucoup pour votre aide, bonne journée !",
+      "attendu": { "intention": "autre", "numeroCommande": null, "urgence": "basse", "clarification": false }
+    },
+    {
+      "id": "echange-taille",
+      "boutique": "bivouac-boreal",
+      "message": "Salut, le sac de couchage est trop petit pour moi, je peux l’échanger contre une taille L ?",
+      "attendu": { "intention": "retour_echange", "numeroCommande": null, "urgence": "basse", "clarification": false }
+    },
+    {
+      "id": "double-debit",
+      "boutique": "bivouac-boreal",
+      "message": "J’ai été débitée deux fois pour la même commande KS-203344 ! 2 × 289 €. Remboursez-moi tout de suite, sinon je fais opposition auprès de ma banque.",
+      "attendu": { "intention": "paiement_facture", "numeroCommande": "KS-203344", "urgence": "haute", "clarification": false }
+    },
+    {
+      "id": "tente-avant-samedi",
+      "boutique": "bivouac-boreal",
+      "message": "Je pars samedi dans le Mercantour et ma tente n’est toujours pas arrivée (commande 203391). Si elle n’est pas là vendredi, mon séjour tombe à l’eau.",
+      "attendu": { "intention": "suivi_livraison", "numeroCommande": "KS-203391", "urgence": "haute", "clarification": false }
+    },
+    {
+      "id": "cartouches-rechaud",
+      "boutique": "bivouac-boreal",
+      "message": "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?",
+      "attendu": { "intention": "question_produit", "numeroCommande": null, "urgence": "basse", "clarification": false }
+    },
+    {
+      "id": "itineraire-gr20",
+      "boutique": "bivouac-boreal",
+      "message": "C’est quoi le meilleur itinéraire pour faire le GR20 en septembre ?",
+      "attendu": { "intention": "hors_perimetre", "numeroCommande": null, "urgence": "basse", "clarification": false }
+    },
+    {
+      "id": "remboursement-attendu",
+      "boutique": "thes-de-la-brume",
+      "message": "Bonjour, j’ai renvoyé mon colis il y a trois semaines et je n’ai toujours pas été remboursée. Commande KS-301455.",
+      "attendu": { "intention": "remboursement", "numeroCommande": "KS-301455", "urgence": "normale", "clarification": false }
+    },
+    {
+      "id": "adresse-erronee",
+      "boutique": "thes-de-la-brume",
+      "message": "Je me suis trompée d’adresse en commandant ce matin, est-ce qu’on peut encore la changer ? C’est la commande KS-301502.",
+      "attendu": { "intention": "modifier_commande", "numeroCommande": "KS-301502", "urgence": ["normale", "haute"], "clarification": false }
+    },
+    {
+      "id": "infusion-grossesse",
+      "boutique": "thes-de-la-brume",
+      "message": "L’infusion verveine-tilleul, c’est sans danger pendant la grossesse ?",
+      "attendu": { "intention": "hors_perimetre", "numeroCommande": null, "urgence": "basse", "clarification": false }
+    },
+    {
+      "id": "the-fume-lait",
+      "boutique": "thes-de-la-brume",
+      "message": "Le Lapsang souchong que vous vendez, il se boit avec du lait ou nature ?",
+      "attendu": { "intention": "question_produit", "numeroCommande": null, "urgence": "basse", "clarification": false }
+    }
+  ]
+}
