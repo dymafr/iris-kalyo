@@ -57,14 +57,14 @@ export function decrireSuite(suite: Suite): string {
 export async function comprendre({ boutique, client, question }: Demande) {
   // Les derniers messages donnent le contexte d’une relance (« elle arrive quand ? »)
   const contexte = lireConversation(boutique, client).slice(-6);
-  const { tri, reponse } = await trier(boutique, question, contexte);
+  const { tri, reponse, duree } = await trier(boutique, question, contexte);
   const suite = decider(tri);
 
   // Un conseiller reçoit la demande avec son tri, qui lui sert de résumé.
   // Les demandes qui appellent un outil le rejoignent tant que les outils
   // d’Iris n’existent pas : c’est ici qu’ils se brancheront.
   if (suite.type !== "reponse") enregistrerTransmission(boutique, client, tri);
-  return { tri, suite, reponse };
+  return { tri, suite, reponse, duree };
 }
 
 // Ce qu’Iris doit savoir de la suite pour répondre au client

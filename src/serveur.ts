@@ -75,8 +75,11 @@ app.post<Conversation & { Body: { message: string } }>(
       const demande = { boutique, client, question: requete.body.message };
       // Avant de répondre, Iris comprend la demande et décide de la suite :
       // le widget l’apprend avant le premier mot
-      const { tri, suite } = await comprendre(demande);
-      requete.log.info({ boutique, client, tri }, `Demande triée, suite : ${decrireSuite(suite)}`);
+      const { tri, suite, duree } = await comprendre(demande);
+      requete.log.info(
+        { boutique, client, tri, dureeTri: Math.round(duree) },
+        `Demande triée, suite : ${decrireSuite(suite)}`,
+      );
       envoyer("suite", { type: suite.type });
 
       const { message, preparation } = await repondreEnDirect(

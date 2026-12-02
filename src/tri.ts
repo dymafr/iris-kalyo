@@ -5,7 +5,9 @@ import { z } from "zod";
 import type { MessageTexte } from "./conversations.ts";
 import { chargerBoutique, remplirGabarit } from "./prompt.ts";
 
-export const MODELE_TRI = "claude-opus-5-5";
+// Trier est une tâche courte et cadrée par un schéma : un modèle rapide et peu
+// cher suffit. Le modèle d’Iris, plus capable, reste celui qui répond.
+export const MODELE_TRI = "claude-haiku-5-5";
 
 // Les intentions d’un message de client, définies une à une dans prompts/tri.md
 export const INTENTIONS = [
@@ -46,13 +48,14 @@ export function construirePromptTri(boutique: string): string {
   });
 }
 
-// Trie le message d’un client : renvoie le tri, et la réponse brute de l’API.
-// Les messages précédents de la conversation, s’il y en a, servent de contexte.
+// Trie le message d’un client : renvoie le tri, la réponse brute de l’API et la
+// durée de l’appel. Les messages précédents, s’il y en a, servent de contexte.
 export async function trier(
   boutique: string,
   message: string,
   contexte: MessageTexte[] = [],
-): Promise<{ tri: Tri; reponse: Anthropic.Message }> {
+  modele: string = MODELE_TRI,
+): Promise<{ tri: Tri; reponse: Anthropic.Message; duree: number }> {
   const conversation = contexte
     .map((precedent) => `${precedent.role === "user" ? "Client" : "Iris"} : ${precedent.content}`)
     .join("\n");
@@ -60,10 +63,11 @@ export async function trier(
     ? `<conversation>\n${conversation}\n</conversation>\n\n<dernier_message>\n${message}\n</dernier_message>`
     : message;
 
+  const debut = performance.now();
   // parse envoie la requête, puis analyse et valide le JSON avec le schéma Zod.
   // Si le texte n’est pas conforme (refus, réponse tronquée), parse lève une erreur.
   const reponse = await anthropic.messages.parse({
-    model: MODELE_TRI,
+    model: modele,
     max_tokens: 4000,
     system: construirePromptTri(boutique),
     messages: [{ role: "user", content: contenu }],
@@ -74,5 +78,5 @@ export async function trier(
   if (!reponse.parsed_output) {
     throw new Error(`Tri impossible, stop_reason : ${reponse.stop_reason}`);
   }
-  return { tri: reponse.parsed_output, reponse };
+  return { tri: reponse.parsed_output, reponse, duree: performance.now() - debut };
 }

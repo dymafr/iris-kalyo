@@ -60,6 +60,7 @@ git switch chapitre-05
 | C05-L02 | `npm run schema-tri` (le schéma JSON tiré du schéma Zod), puis `npm run trier -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (`messages.parse`) |
 | C05-L03 | `npm run trier -- "Ma commande 1048 ?"` (un cas ambigu), puis `npm run tri-jeu` (les seize messages de `conversations/messages-clients.json` comparés au tri attendu) |
 | C05-L04 | `npm run trier -- "La lampe reçue hier sent le brûlé quand je l’allume. Commande KS-105012."` (la suite décidée), puis `npm run chat -- --client noe "Bonjour, je voudrais renvoyer l’applique Sillage, commande KS-104950."`, `npm run chat -- --client noe "Et je la renvoie comment ?"`, et `npm run transmissions` (la file des conseillers) |
+| C05-L05 | `npm run tri-jeu` (le tri par Haiku), puis `npm run tri-jeu -- --modele claude-opus-5-5` (le même jeu par Opus), et `npm run chat -- --client noe "Merci. Je peux la déposer dans un point relais ?"` (temps et coût du tri et de la réponse) |
 
 ## Les conversations
 
@@ -100,6 +101,9 @@ décrite par un schéma Zod, garantit un JSON conforme. Le code en déduit la su
 (`src/router.ts`) : Iris répond seule, un outil du back-office sera appelé, ou
 un conseiller reprend la demande avec son résumé. Les demandes transmises
 attendent dans la table `transmissions` de la base (`npm run transmissions`).
+
+Le tri tourne sur un modèle rapide et peu cher, Claude Haiku 5.5 ; la réponse
+reste sur le modèle d’Iris, Claude Opus 5.5.
 
 ## Les boutiques de démonstration
 

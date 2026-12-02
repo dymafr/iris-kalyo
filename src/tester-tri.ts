@@ -1,9 +1,16 @@
 import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { calculerCout } from "./cout.ts";
 import { MODELE_TRI, type Tri, trier } from "./tri.ts";
 
-// Trie chaque message du jeu d’essai et compare au tri attendu :
-//   npm run tri-jeu
+// Trie chaque message du jeu d’essai et compare au tri attendu, avec le temps
+// et le coût de chaque tri :
+//   npm run tri-jeu [-- --modele claude-opus-5-5]
+const { values } = parseArgs({
+  options: { modele: { type: "string", default: MODELE_TRI } },
+});
+const { modele } = values;
+
 interface Cas {
   id: string;
   boutique: string;
@@ -24,9 +31,12 @@ const accepte = <T>(attendu: T | T[], obtenu: T) => ([] as T[]).concat(attendu).
 
 let conformes = 0;
 let cout = 0;
+let duree = 0;
 for (const { id, boutique, message, attendu } of cas) {
-  const { tri, reponse } = await trier(boutique, message);
-  cout += calculerCout(MODELE_TRI, reponse.usage);
+  const resultat = await trier(boutique, message, [], modele);
+  const { tri } = resultat;
+  cout += calculerCout(modele, resultat.reponse.usage);
+  duree += resultat.duree;
 
   const ecarts: string[] = [];
   if (!accepte(attendu.intention, tri.intention)) ecarts.push("intention");
@@ -36,9 +46,12 @@ for (const { id, boutique, message, attendu } of cas) {
   if (ecarts.length === 0) conformes++;
 
   console.log(
-    `${ecarts.length ? "✗" : "✓"} ${id.padEnd(22)} ${tri.intention.padEnd(18)} ${(tri.numeroCommande ?? "-").padEnd(10)} ${tri.urgence.padEnd(8)}${ecarts.length ? ` écart : ${ecarts.join(", ")}` : ""}`,
+    `${ecarts.length ? "✗" : "✓"} ${id.padEnd(22)} ${tri.intention.padEnd(18)} ${(tri.numeroCommande ?? "-").padEnd(10)} ${tri.urgence.padEnd(8)}${String(Math.round(resultat.duree)).padStart(6)} ms${ecarts.length ? `  écart : ${ecarts.join(", ")}` : ""}`,
   );
   if (tri.clarification) console.log(`  question au client : ${tri.clarification}`);
 }
 
-console.log(`\n${conformes}/${cas.length} tris conformes, coût total : ${cout.toFixed(4)} $ (${MODELE_TRI})`);
+console.log(`\nModèle : ${modele}`);
+console.log(`${conformes}/${cas.length} tris conformes`);
+console.log(`Temps moyen d’un tri : ${Math.round(duree / cas.length)} ms`);
+console.log(`Coût : ${cout.toFixed(4)} $, soit ${((cout / cas.length) * 1000).toFixed(2)} $ pour 1 000 messages`);

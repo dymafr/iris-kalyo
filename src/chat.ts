@@ -4,6 +4,7 @@ import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
 import { MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
+import { MODELE_TRI } from "./tri.ts";
 
 // Un message envoyé dans le chat d’une boutique, comme depuis son site :
 //   npm run chat -- [--boutique atelier-lumen] --client lea "Bonjour…"
@@ -37,7 +38,8 @@ const demande = { boutique, client: idClient, question };
 const debut = performance.now();
 
 // Avant de répondre, Iris comprend la demande et décide de la suite
-const { tri, suite } = await comprendre(demande);
+const compris = await comprendre(demande);
+const { tri, suite } = compris;
 console.log(
   `Tri : ${tri.intention}, urgence ${tri.urgence}, commande ${tri.numeroCommande ?? "aucune"}`,
 );
@@ -52,12 +54,18 @@ const { message, preparation } = await repondreEnDirect(demande, suite, (texte) 
 });
 const fin = performance.now() - debut;
 
-console.log(`\n\nPremier mot après ${Math.round(premierMot)} ms, réponse complète après ${Math.round(fin)} ms`);
-console.log(`stop_reason : ${message.stop_reason}`);
+console.log(`\n\nstop_reason : ${message.stop_reason}`);
 console.log(`Jetons en entrée, comptés avant l’envoi : ${preparation.jetons} (limite : ${LIMITE_JETONS})`);
 if (preparation.nouveauResume) {
   console.log(
     `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,
   );
 }
-console.log(`Coût : ${calculerCout(MODELE, message.usage).toFixed(6)} $`);
+
+// Le temps et le coût de chaque modèle : le tri, puis la réponse
+const coutTri = calculerCout(MODELE_TRI, compris.reponse.usage);
+const coutReponse = calculerCout(MODELE, message.usage);
+console.log(`\nTri (${MODELE_TRI}) : ${Math.round(compris.duree)} ms, ${coutTri.toFixed(6)} $`);
+console.log(
+  `Réponse (${MODELE}) : premier mot après ${Math.round(premierMot)} ms, fin après ${Math.round(fin)} ms (tri compris), ${coutReponse.toFixed(6)} $`,
+);

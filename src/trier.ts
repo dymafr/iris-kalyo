@@ -15,7 +15,7 @@ if (!message) {
   process.exit(1);
 }
 
-const { tri, reponse } = await trier(values.boutique, message);
+const { tri, reponse, duree } = await trier(values.boutique, message);
 
 // Ce que l’API renvoie : du texte, qui est toujours du JSON conforme au schéma
 const texte = reponse.content.find((bloc) => bloc.type === "text")?.text;
@@ -29,4 +29,4 @@ console.log(`Urgence : ${tri.urgence}`);
 if (tri.clarification) console.log(`Question à poser au client : ${tri.clarification}`);
 // La suite que le code en déduit, sans autre appel à l’API
 console.log(`Suite : ${decrireSuite(decider(tri))}`);
-console.log(`\nCoût : ${calculerCout(MODELE_TRI, reponse.usage).toFixed(6)} $`);
+console.log(`\nTri par ${MODELE_TRI} : ${Math.round(duree)} ms, ${calculerCout(MODELE_TRI, reponse.usage).toFixed(6)} $`);
