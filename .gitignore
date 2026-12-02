@@ -3,3 +3,6 @@
 
 # Dépendances, réinstallées par npm install
 node_modules/
+
+# Les conversations des clients : la base SQLite reste sur le serveur
+donnees/

@@ -5,12 +5,13 @@
   "description": "Iris, le service client IA de Kalyo Shop",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "iris": "tsx --env-file=.env src/iris.ts",
     "prompt": "tsx src/afficher-prompt.ts",
     "sans-etat": "tsx --env-file=.env src/sans-etat.ts",
+    "chat": "tsx --env-file=.env src/chat.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

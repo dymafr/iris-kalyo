@@ -6,7 +6,8 @@ plateforme Claude : créer et déployer des agents ».
 
 ## Prérequis
 
-- Node.js 22 ou plus récent (`node --version`).
+- Node.js 24 ou plus récent (`node --version`) : les conversations sont
+  enregistrées avec son module intégré `node:sqlite`.
 - Une clé d’API Claude, créée dans la Console (platform.claude.com).
 
 ## Installation
@@ -51,6 +52,14 @@ git switch chapitre-04
 | C03-L05 | `npm run iris -- --boutique bivouac-boreal --effort low "Mon réchaud fuit au niveau de la valve, je l’ai reçu il y a 3 semaines. Je peux le renvoyer ou c’est à moi de le réparer ?"`, puis la même commande avec `--effort high` |
 | C03-L06 | `git log --oneline -- prompts/ boutiques/`, puis `npm run prompt -- --boutique atelier-lumen` à coller dans le Playground |
 | C04-L01 | `npm run sans-etat` (la même relance, sans puis avec l’historique) |
+| C04-L02 | `npm run chat -- --client lea "Bonjour, j’ai commandé la suspension Halo, commande KS-104823."`, puis `npm run chat -- --client lea "Elle arrivera quand ?"`, et `npm run chat -- --client lea` pour relire la conversation enregistrée |
+
+## Les conversations
+
+Iris garde les conversations côté serveur, dans une base SQLite créée au premier
+message : `donnees/iris.sqlite`. Une conversation, ce sont les messages d’un
+client dans une boutique, dans l’ordre. Le dossier `donnees/` est exclu du
+dépôt ; supprimez-le pour repartir de zéro.
 
 ## Les boutiques de démonstration
 
