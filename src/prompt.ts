@@ -43,8 +43,12 @@ export function construirePromptSysteme(boutique: Boutique): string {
     livraison: boutique.livraison,
     retours: boutique.retours,
     horsPerimetre: boutique.horsPerimetre.map((sujet) => `- ${sujet}`).join("\n"),
+    // Chaque exemple dans sa balise, le message du client et la réponse d’Iris séparés
     exemples: boutique.exemples
-      .map((exemple) => `Client : ${exemple.client}\nIris : ${exemple.iris}`)
-      .join("\n\n"),
+      .map(
+        (exemple) =>
+          `<exemple>\n<client>${exemple.client}</client>\n<iris>${exemple.iris}</iris>\n</exemple>`,
+      )
+      .join("\n"),
   });
 }

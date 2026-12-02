@@ -46,6 +46,7 @@ git switch chapitre-02
 | C03-L01 | `npm run iris -- "Comment je branche ma suspension ? Il y a trois fils qui sortent du plafond."` (prompt lu dans `prompts/systeme.md`) |
 | C03-L02 | `npm run prompt -- --boutique bivouac-boreal`, puis `npm run iris -- --boutique bivouac-boreal "Salut, ma tente doit arriver avant samedi. C’est jouable ?"` |
 | C03-L03 | `npm run iris -- --boutique thes-de-la-brume "Quelle infusion pour mieux dormir ? J’allaite mon bébé."` |
+| C03-L04 | `npm run prompt -- --boutique atelier-lumen`, puis `npm run iris -- "Bonjour, quelles sont vos conditions de livraison et de retour ?"` |
 
 ## Les boutiques de démonstration
 
