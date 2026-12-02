@@ -11,8 +11,12 @@ const PRIX: Record<string, { entree: number; sortie: number }> = {
 };
 
 // Coût d’une requête en dollars. La réflexion du modèle est comptée dans
-// output_tokens, et facturée comme de la sortie.
-export function calculerCout(modele: string, usage: Anthropic.Usage): number {
+// output_tokens, et facturée comme de la sortie. Seuls les deux compteurs de
+// jetons servent : on peut aussi chiffrer des jetons comptés avant l’envoi.
+export function calculerCout(
+  modele: string,
+  usage: Pick<Anthropic.Usage, "input_tokens" | "output_tokens">,
+): number {
   const prix = PRIX[modele];
   if (!prix) {
     throw new Error(`Prix inconnu pour le modèle ${modele}`);

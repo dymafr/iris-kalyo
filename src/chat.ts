@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
+import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
 import { MODELE, repondreEnDirect } from "./repondre.ts";
 
 // Un message envoyé dans le chat d’une boutique, comme depuis son site :
@@ -35,12 +36,21 @@ console.log(`Historique : ${historique.length} message(s) enregistré(s)\n`);
 const debut = performance.now();
 let premierMot = 0;
 process.stdout.write("Iris : ");
-const reponse = await repondreEnDirect({ boutique, client: idClient, question }, (texte) => {
-  premierMot ||= performance.now() - debut;
-  process.stdout.write(texte);
-});
+const { message, preparation } = await repondreEnDirect(
+  { boutique, client: idClient, question },
+  (texte) => {
+    premierMot ||= performance.now() - debut;
+    process.stdout.write(texte);
+  },
+);
 const fin = performance.now() - debut;
 
 console.log(`\n\nPremier mot après ${Math.round(premierMot)} ms, réponse complète après ${Math.round(fin)} ms`);
-console.log(`stop_reason : ${reponse.stop_reason}`);
-console.log(`Coût : ${calculerCout(MODELE, reponse.usage).toFixed(6)} $`);
+console.log(`stop_reason : ${message.stop_reason}`);
+console.log(`Jetons en entrée, comptés avant l’envoi : ${preparation.jetons} (limite : ${LIMITE_JETONS})`);
+if (preparation.nouveauResume) {
+  console.log(
+    `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,
+  );
+}
+console.log(`Coût : ${calculerCout(MODELE, message.usage).toFixed(6)} $`);

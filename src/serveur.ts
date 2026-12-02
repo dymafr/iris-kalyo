@@ -71,12 +71,18 @@ app.post<Conversation & { Body: { message: string } }>(
     });
 
     try {
-      const message = await repondreEnDirect(
+      const { message, preparation } = await repondreEnDirect(
         { boutique, client, question: requete.body.message },
         (texte) => envoyer("texte", { texte }),
         interruption.signal,
       );
       envoyer("fin", { stop_reason: message.stop_reason });
+      if (preparation.nouveauResume) {
+        requete.log.info(
+          { boutique, client, messagesResumes: preparation.nouveauResume.messages, jetons: preparation.jetons },
+          "Conversation longue : anciens messages résumés",
+        );
+      }
     } catch (erreur) {
       if (erreur instanceof Anthropic.APIUserAbortError) {
         requete.log.info({ boutique, client }, "Réponse interrompue par le client, flux vers l’API arrêté");

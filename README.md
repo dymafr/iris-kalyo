@@ -55,6 +55,7 @@ git switch chapitre-04
 | C04-L02 | `npm run chat -- --client lea "Bonjour, j’ai commandé la suspension Halo, commande KS-104823."`, puis `npm run chat -- --client lea "Elle arrivera quand ?"`, et `npm run chat -- --client lea` pour relire la conversation enregistrée |
 | C04-L03 | `npm run evenements -- "Bonjour, vous livrez en Belgique ?"` (les événements du flux), puis `npm run chat -- --client lea "Et si elle ne me plaît pas, je peux la renvoyer ?"` (le texte au fil de l’eau) |
 | C04-L04 | `npm run serveur`, puis http://localhost:3000 : une question dans le widget, une relance, et le bouton Arrêter pendant une réponse |
+| C04-L05 | `npm run historique` (une conversation de quatorze échanges, avec tout l’historique puis avec l’historique limité et résumé) |
 
 ## Les conversations
 
@@ -62,6 +63,12 @@ Iris garde les conversations côté serveur, dans une base SQLite créée au pre
 message : `donnees/iris.sqlite`. Une conversation, ce sont les messages d’un
 client dans une boutique, dans l’ordre. Le dossier `donnees/` est exclu du
 dépôt ; supprimez-le pour repartir de zéro.
+
+Quand une conversation dépasse `LIMITE_JETONS` jetons en entrée (comptés avant
+l’envoi avec `messages.countTokens`), ses plus anciens messages sont résumés
+par un modèle moins cher, et seul ce résumé les remplace dans les requêtes
+suivantes (`src/historique.ts`). La base garde tous les messages ; le résumé
+est enregistré à part.
 
 ## Le chat du site
 

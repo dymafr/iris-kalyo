@@ -1,5 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { enregistrerEchange, lireConversation } from "./conversations.ts";
+import {
+  enregistrerEchange,
+  enregistrerResume,
+  lireConversation,
+  lireResume,
+} from "./conversations.ts";
+import { type Preparation, preparerMessages } from "./historique.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 
 export const MODELE = "claude-opus-5-5";
@@ -28,13 +34,29 @@ export async function repondreEnDirect(
   { boutique, client, question }: Demande,
   surTexte: (texte: string) => void,
   signal?: AbortSignal,
-): Promise<Anthropic.Message> {
+): Promise<{ message: Anthropic.Message; preparation: Preparation }> {
+  const systeme = construirePromptSysteme(chargerBoutique(boutique));
+
+  // Une conversation trop longue est résumée avant l’envoi
+  const preparation = await preparerMessages(
+    {
+      modele: MODELE,
+      systeme,
+      historique: lireConversation(boutique, client),
+      resume: lireResume(boutique, client),
+    },
+    question,
+  );
+  if (preparation.nouveauResume) {
+    enregistrerResume(boutique, client, preparation.nouveauResume);
+  }
+
   const stream = anthropic.messages.stream(
     {
       model: MODELE,
       max_tokens: 16000,
-      system: construirePromptSysteme(chargerBoutique(boutique)),
-      messages: [...lireConversation(boutique, client), { role: "user", content: question }],
+      system: systeme,
+      messages: preparation.messages,
       output_config: { effort: "low" },
     },
     // Les options de la requête : le signal qui permet de l’interrompre
@@ -50,9 +72,9 @@ export async function repondreEnDirect(
 
   try {
     // finalMessage attend la fin du flux et rend le message complet, usage compris
-    const reponse = await stream.finalMessage();
-    enregistrerEchange(boutique, client, question, texteDe(reponse));
-    return reponse;
+    const message = await stream.finalMessage();
+    enregistrerEchange(boutique, client, question, texteDe(message));
+    return { message, preparation };
   } catch (erreur) {
     // Interrompue : le client a déjà lu le début, il entre dans l’historique
     if (erreur instanceof Anthropic.APIUserAbortError && texteRecu) {

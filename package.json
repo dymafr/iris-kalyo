@@ -14,6 +14,7 @@
     "chat": "tsx --env-file=.env src/chat.ts",
     "evenements": "tsx --env-file=.env src/evenements.ts",
     "serveur": "tsx --env-file=.env src/serveur.ts",
+    "historique": "tsx --env-file=.env src/mesurer-historique.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
