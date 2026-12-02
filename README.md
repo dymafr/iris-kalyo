@@ -56,7 +56,8 @@ git switch chapitre-05
 | C04-L03 | `npm run evenements -- "Bonjour, vous livrez en Belgique ?"` (les événements du flux), puis `npm run chat -- --client lea "Et si elle ne me plaît pas, je peux la renvoyer ?"` (le texte au fil de l’eau) |
 | C04-L04 | `npm run serveur`, puis http://localhost:3000 : une question dans le widget, une relance, et le bouton Arrêter pendant une réponse |
 | C04-L05 | `npm run historique` (une conversation de quatorze échanges, avec tout l’historique puis avec l’historique limité et résumé) |
-| C05-L01 | `npm run sans-schema -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (JSON demandé dans le prompt seulement), puis `npm run trier -- "…"` avec le même message (sortie structurée) |
+| C05-L01 | `npm run sans-schema -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (JSON demandé dans le prompt seulement), puis `npm run trier -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (sortie structurée) |
+| C05-L02 | `npm run schema-tri` (le schéma JSON tiré du schéma Zod), puis `npm run trier -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (`messages.parse`) |
 
 ## Les conversations
 
