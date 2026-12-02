@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
+import { calculerCout } from "./cout.ts";
 
 // Le modèle et le prompt système d’Iris, mis au point dans le Playground
 const MODELE = "claude-opus-5-5";
@@ -22,12 +23,21 @@ if (!messageClient || !Number.isInteger(maxTokens) || maxTokens < 1) {
 
 // Le SDK lit la clé dans la variable d’environnement ANTHROPIC_API_KEY
 const client = new Anthropic();
+const messages: Anthropic.MessageParam[] = [{ role: "user", content: messageClient }];
+
+// Avant l’envoi : combien de jetons en entrée ?
+const comptage = await client.messages.countTokens({
+  model: MODELE,
+  system: PROMPT_SYSTEME,
+  messages,
+});
+console.log(`Jetons en entrée, comptés avant l’envoi : ${comptage.input_tokens}\n`);
 
 const reponse = await client.messages.create({
   model: MODELE,
   max_tokens: maxTokens,
   system: PROMPT_SYSTEME,
-  messages: [{ role: "user", content: messageClient }],
+  messages,
 });
 
 // La réponse est une liste de blocs, chacun avec son type
@@ -44,3 +54,10 @@ console.log(`\nstop_reason : ${reponse.stop_reason}`);
 if (reponse.stop_reason === "max_tokens") {
   console.log(`Réponse tronquée : la limite de ${maxTokens} jetons est atteinte.`);
 }
+
+// Ce que la requête a consommé, et ce qu’elle coûte
+const { input_tokens, output_tokens } = reponse.usage;
+console.log(`usage : ${input_tokens} jetons en entrée, ${output_tokens} jetons en sortie`);
+console.log(`Coût : ${calculerCout(MODELE, reponse.usage).toFixed(6)} $`);
+// L’identifiant que l’API a donné à la requête
+console.log(`Requête : ${reponse._request_id}`);

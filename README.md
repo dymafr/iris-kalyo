@@ -42,3 +42,4 @@ git switch chapitre-02
 | C02-L03 | `npm run iris -- "Bonjour, j’ai reçu ma lampe hier mais l’abat-jour est fendu. Est-ce que je peux la renvoyer ?"` |
 | C02-L04 | `bash requetes/premiere-requete.sh` (ajoutez `\| jq` pour une sortie indentée, si `jq` est installé) |
 | C02-L05 | `npm run iris -- --max-tokens 20 "Bonjour, ma commande n’est toujours pas arrivée. Que dois-je faire ?"` |
+| C02-L06 | `npm run iris -- "Bonjour, ma commande n’est toujours pas arrivée. Que dois-je faire ?"` (jetons comptés avant l’envoi, `usage` et coût) |
