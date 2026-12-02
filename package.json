@@ -19,6 +19,7 @@
     "sans-schema": "tsx --env-file=.env src/sans-schema.ts",
     "schema-tri": "tsx --env-file=.env src/afficher-schema.ts",
     "tri-jeu": "tsx --env-file=.env src/tester-tri.ts",
+    "transmissions": "tsx src/transmissions.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

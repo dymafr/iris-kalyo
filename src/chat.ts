@@ -3,6 +3,7 @@ import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
 import { MODELE, repondreEnDirect } from "./repondre.ts";
+import { comprendre, decrireSuite } from "./router.ts";
 
 // Un message envoyé dans le chat d’une boutique, comme depuis son site :
 //   npm run chat -- [--boutique atelier-lumen] --client lea "Bonjour…"
@@ -32,17 +33,23 @@ if (!question) {
 }
 console.log(`Historique : ${historique.length} message(s) enregistré(s)\n`);
 
-// La réponse s’affiche au fil de l’eau, morceau par morceau
+const demande = { boutique, client: idClient, question };
 const debut = performance.now();
+
+// Avant de répondre, Iris comprend la demande et décide de la suite
+const { tri, suite } = await comprendre(demande);
+console.log(
+  `Tri : ${tri.intention}, urgence ${tri.urgence}, commande ${tri.numeroCommande ?? "aucune"}`,
+);
+console.log(`Suite : ${decrireSuite(suite)}\n`);
+
+// La réponse s’affiche au fil de l’eau, morceau par morceau
 let premierMot = 0;
 process.stdout.write("Iris : ");
-const { message, preparation } = await repondreEnDirect(
-  { boutique, client: idClient, question },
-  (texte) => {
-    premierMot ||= performance.now() - debut;
-    process.stdout.write(texte);
-  },
-);
+const { message, preparation } = await repondreEnDirect(demande, suite, (texte) => {
+  premierMot ||= performance.now() - debut;
+  process.stdout.write(texte);
+});
 const fin = performance.now() - debut;
 
 console.log(`\n\nPremier mot après ${Math.round(premierMot)} ms, réponse complète après ${Math.round(fin)} ms`);

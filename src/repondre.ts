@@ -7,6 +7,7 @@ import {
 } from "./conversations.ts";
 import { type Preparation, preparerMessages } from "./historique.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
+import { consigneDeSuite, type Suite } from "./router.ts";
 
 export const MODELE = "claude-opus-5-5";
 const anthropic = new Anthropic();
@@ -29,13 +30,18 @@ export function texteDe(message: Anthropic.Message): string {
 // Répond à un client en direct : surTexte reçoit chaque morceau de texte dès
 // qu’il arrive. À la fin, l’échange rejoint la conversation enregistrée.
 // Le terminal et le serveur du widget appellent tous deux cette fonction.
+// La suite décidée par le tri entre dans le prompt de cette réponse.
 // Quand signal est déclenché, le flux vers l’API s’arrête.
 export async function repondreEnDirect(
   { boutique, client, question }: Demande,
+  suite: Suite,
   surTexte: (texte: string) => void,
   signal?: AbortSignal,
 ): Promise<{ message: Anthropic.Message; preparation: Preparation }> {
-  const systeme = construirePromptSysteme(chargerBoutique(boutique));
+  const consigne = consigneDeSuite(suite);
+  const systeme =
+    construirePromptSysteme(chargerBoutique(boutique)) +
+    (consigne ? `\n\n<suite>\n${consigne}\n</suite>` : "");
 
   // Une conversation trop longue est résumée avant l’envoi
   const preparation = await preparerMessages(

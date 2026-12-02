@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import type { MessageTexte } from "./conversations.ts";
 import { chargerBoutique, remplirGabarit } from "./prompt.ts";
 
 export const MODELE_TRI = "claude-opus-5-5";
@@ -45,18 +46,27 @@ export function construirePromptTri(boutique: string): string {
   });
 }
 
-// Trie le message d’un client : renvoie le tri, et la réponse brute de l’API
+// Trie le message d’un client : renvoie le tri, et la réponse brute de l’API.
+// Les messages précédents de la conversation, s’il y en a, servent de contexte.
 export async function trier(
   boutique: string,
   message: string,
+  contexte: MessageTexte[] = [],
 ): Promise<{ tri: Tri; reponse: Anthropic.Message }> {
+  const conversation = contexte
+    .map((precedent) => `${precedent.role === "user" ? "Client" : "Iris"} : ${precedent.content}`)
+    .join("\n");
+  const contenu = contexte.length
+    ? `<conversation>\n${conversation}\n</conversation>\n\n<dernier_message>\n${message}\n</dernier_message>`
+    : message;
+
   // parse envoie la requête, puis analyse et valide le JSON avec le schéma Zod.
   // Si le texte n’est pas conforme (refus, réponse tronquée), parse lève une erreur.
   const reponse = await anthropic.messages.parse({
     model: MODELE_TRI,
     max_tokens: 4000,
     system: construirePromptTri(boutique),
-    messages: [{ role: "user", content: message }],
+    messages: [{ role: "user", content: contenu }],
     output_config: { effort: "low", format: zodOutputFormat(schemaTri) },
   });
 

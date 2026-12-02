@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type Anthropic from "@anthropic-ai/sdk";
+import type { Tri } from "./tri.ts";
 
 // Les conversations vivent côté serveur, dans une base SQLite : un fichier dans
 // donnees/, que .gitignore exclut du dépôt (ce sont les messages des clients).
@@ -26,6 +27,16 @@ base.exec(`
     texte TEXT NOT NULL,
     messages INTEGER NOT NULL,
     PRIMARY KEY (boutique, client)
+  );
+  CREATE TABLE IF NOT EXISTS transmissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    boutique TEXT NOT NULL,
+    client TEXT NOT NULL,
+    intention TEXT NOT NULL,
+    urgence TEXT NOT NULL,
+    numero_commande TEXT,
+    resume TEXT NOT NULL,
+    cree_le TEXT NOT NULL DEFAULT (datetime('now'))
   );
 `);
 
@@ -76,4 +87,32 @@ export function enregistrerResume(boutique: string, client: string, resume: Resu
        ON CONFLICT (boutique, client) DO UPDATE SET texte = excluded.texte, messages = excluded.messages`,
     )
     .run(boutique, client, resume.texte, resume.messages);
+}
+
+// Une demande transmise à un conseiller, avec le tri qui la résume
+export function enregistrerTransmission(boutique: string, client: string, tri: Tri): void {
+  base
+    .prepare(
+      `INSERT INTO transmissions (boutique, client, intention, urgence, numero_commande, resume)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(boutique, client, tri.intention, tri.urgence, tri.numeroCommande, tri.resume);
+}
+
+// La file des conseillers d’une boutique : les plus urgentes d’abord
+export function lireTransmissions(boutique: string) {
+  return base
+    .prepare(
+      `SELECT cree_le, client, intention, urgence, numero_commande, resume FROM transmissions
+       WHERE boutique = ?
+       ORDER BY CASE urgence WHEN 'haute' THEN 0 WHEN 'normale' THEN 1 ELSE 2 END, id`,
+    )
+    .all(boutique) as {
+    cree_le: string;
+    client: string;
+    intention: string;
+    urgence: string;
+    numero_commande: string | null;
+    resume: string;
+  }[];
 }

@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { calculerCout } from "./cout.ts";
+import { decider, decrireSuite } from "./router.ts";
 import { MODELE_TRI, trier } from "./tri.ts";
 
 // Trie le message d’un client, sans lui répondre :
@@ -26,4 +27,6 @@ console.log(`\nIntention : ${tri.intention}`);
 console.log(`Commande : ${tri.numeroCommande ?? "aucune"}`);
 console.log(`Urgence : ${tri.urgence}`);
 if (tri.clarification) console.log(`Question à poser au client : ${tri.clarification}`);
+// La suite que le code en déduit, sans autre appel à l’API
+console.log(`Suite : ${decrireSuite(decider(tri))}`);
 console.log(`\nCoût : ${calculerCout(MODELE_TRI, reponse.usage).toFixed(6)} $`);

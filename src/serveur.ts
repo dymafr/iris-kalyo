@@ -5,6 +5,7 @@ import Fastify from "fastify";
 import { lireConversation } from "./conversations.ts";
 import { listerBoutiques } from "./prompt.ts";
 import { repondreEnDirect } from "./repondre.ts";
+import { comprendre, decrireSuite } from "./router.ts";
 
 // Le serveur du chat : la page de démonstration d’une boutique avec son widget,
 // et les deux routes que le widget appelle.
@@ -71,8 +72,16 @@ app.post<Conversation & { Body: { message: string } }>(
     });
 
     try {
+      const demande = { boutique, client, question: requete.body.message };
+      // Avant de répondre, Iris comprend la demande et décide de la suite :
+      // le widget l’apprend avant le premier mot
+      const { tri, suite } = await comprendre(demande);
+      requete.log.info({ boutique, client, tri }, `Demande triée, suite : ${decrireSuite(suite)}`);
+      envoyer("suite", { type: suite.type });
+
       const { message, preparation } = await repondreEnDirect(
-        { boutique, client, question: requete.body.message },
+        demande,
+        suite,
         (texte) => envoyer("texte", { texte }),
         interruption.signal,
       );

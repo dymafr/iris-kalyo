@@ -59,6 +59,7 @@ git switch chapitre-05
 | C05-L01 | `npm run sans-schema -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (JSON demandé dans le prompt seulement), puis `npm run trier -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (sortie structurée) |
 | C05-L02 | `npm run schema-tri` (le schéma JSON tiré du schéma Zod), puis `npm run trier -- "Ma lampe Dune est arrivée avec l’abat-jour déchiré, commande KS-104990."` (`messages.parse`) |
 | C05-L03 | `npm run trier -- "Ma commande 1048 ?"` (un cas ambigu), puis `npm run tri-jeu` (les seize messages de `conversations/messages-clients.json` comparés au tri attendu) |
+| C05-L04 | `npm run trier -- "La lampe reçue hier sent le brûlé quand je l’allume. Commande KS-105012."` (la suite décidée), puis `npm run chat -- --client noe "Bonjour, je voudrais renvoyer l’applique Sillage, commande KS-104950."`, `npm run chat -- --client noe "Et je la renvoie comment ?"`, et `npm run transmissions` (la file des conseillers) |
 
 ## Les conversations
 
@@ -83,12 +84,22 @@ est enregistré à part.
 - `GET /api/boutiques/:boutique/conversations/:client` : la conversation
   enregistrée, que le widget réaffiche à l’ouverture ;
 - `POST /api/boutiques/:boutique/conversations/:client/messages` : un nouveau
-  message ; la réponse part au fil de l’eau en Server-Sent Events (`texte`,
-  puis `fin` ou `erreur`).
+  message ; Iris le trie et décide de la suite, puis la réponse part au fil de
+  l’eau en Server-Sent Events (`suite`, `texte`, puis `fin` ou `erreur`).
 
 Le widget donne à chaque visiteur un identifiant, gardé dans son navigateur.
 Pendant une réponse, son bouton d’envoi devient « Arrêter » : le navigateur
 ferme la connexion, et le serveur arrête aussitôt l’appel à l’API.
+
+## Comprendre la demande
+
+Avant de répondre, Iris trie chaque message (`src/tri.ts`, prompt
+`prompts/tri.md`) : intention parmi neuf, numéro de commande, urgence, et
+question à poser au client si la demande est ambiguë. Une sortie structurée,
+décrite par un schéma Zod, garantit un JSON conforme. Le code en déduit la suite
+(`src/router.ts`) : Iris répond seule, un outil du back-office sera appelé, ou
+un conseiller reprend la demande avec son résumé. Les demandes transmises
+attendent dans la table `transmissions` de la base (`npm run transmissions`).
 
 ## Les boutiques de démonstration
 

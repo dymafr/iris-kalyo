@@ -96,6 +96,13 @@
           tampon = tampon.slice(fin + 2);
           const evenement = /^event: (.*)$/m.exec(bloc)?.[1];
           const donnees = JSON.parse(/^data: (.*)$/m.exec(bloc)?.[1] ?? "{}");
+          // La suite décidée par le serveur arrive avant le premier mot
+          if (evenement === "suite" && donnees.type !== "reponse") {
+            const note = document.createElement("div");
+            note.className = "iris-transmise";
+            note.textContent = "Demande transmise à un conseiller de la boutique";
+            liste.insertBefore(note, bulle);
+          }
           if (evenement === "texte") bulle.textContent += donnees.texte;
           if (evenement === "erreur") {
             bulle.textContent = donnees.message;
