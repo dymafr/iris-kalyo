@@ -1,0 +1,42 @@
+# Iris, le service client IA de Kalyo Shop
+
+Kalyo Shop est une plateforme e-commerce en SaaS. Iris répond aux clients des
+boutiques qu’elle héberge. Ce dépôt est le projet de la formation « La
+plateforme Claude : créer et déployer des agents ».
+
+## Prérequis
+
+- Node.js 22 ou plus récent (`node --version`).
+- Une clé d’API Claude, créée dans la Console (platform.claude.com).
+
+## Installation
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Collez ensuite votre clé après `ANTHROPIC_API_KEY=` dans `.env`. Ce fichier
+reste sur votre poste : `.gitignore` l’exclut du dépôt. Les scripts npm le
+chargent avec l’option `--env-file` de Node.
+
+Vérifiez l’installation :
+
+```bash
+npm run iris
+npm run typecheck
+```
+
+## Branches
+
+Une branche par chapitre. Chacune part de la précédente et garde tout son code.
+
+```bash
+git switch chapitre-02
+```
+
+## Commandes par leçon
+
+| Leçon | Commande |
+| --- | --- |
+| C02-L02 | `npm run iris` |

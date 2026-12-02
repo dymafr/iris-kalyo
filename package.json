@@ -1,0 +1,22 @@
+{
+  "name": "iris-kalyo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Iris, le service client IA de Kalyo Shop",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "iris": "tsx --env-file=.env src/iris.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
