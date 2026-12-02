@@ -1,0 +1,5 @@
+# La clé d’API ne quitte jamais le poste
+.env
+
+# Dépendances, réinstallées par npm install
+node_modules/
