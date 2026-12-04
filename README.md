@@ -83,6 +83,7 @@ git switch chapitre-06
 | C08-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (trois tentatives de détourner Iris : ignorer ses consignes, se faire passer pour un autre client, et une consigne glissée par Hugo dans les instructions de livraison de sa commande, que l’outil `lire_commande` renvoie à Claude) |
 | C08-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (les trois tentatives de L05, rejouées contre les protections), puis `npm run serveur` et huit messages envoyés coup sur coup par `curl` (le septième reçoit un 429, avec `retry-after`), et un message de 2 001 caractères (400) |
 | C08-L07 | `npm test` (les outils contre le back-office, la boucle contre des réponses écrites d’avance, les cas limites et les tentatives d’injection : sans clé ni réseau, en moins d’une seconde) |
+| C09-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, ma commande KS-105006 est arrivée hier avec le carton écrasé et la suspension Halo cabossée. Le livreur m’a dit que c’était à moi de faire une réclamation auprès du transporteur : c’est vrai ? Que dit la loi ?"` (la recherche web d’Iris : ses requêtes, ses résultats, les pages citées dans sa réponse, et ce qu’elles coûtent) |
 
 ## Les conversations
 
@@ -248,6 +249,27 @@ protections :
   par minute et par client (au-delà, 429 avec `retry-after`), `MAX_TOURS`
   tours d’outils, et `max_tokens: 2000` par réponse ; une réponse coupée
   (`stop_reason: "max_tokens"`) est signalée dans le widget.
+
+## Les outils d’Anthropic
+
+À côté de ses propres outils, Iris a des outils d’Anthropic
+(`src/outils-anthropic.ts`) : l’API les exécute elle-même, pendant la requête.
+Le code les déclare dans `tools`, sans fonction `run` ; la réponse contient
+déjà l’appel (bloc `server_tool_use`) et son résultat. Le terminal les affiche
+après la réponse, et le widget leur donne une ligne d’attente, comme aux
+outils d’Iris.
+
+- `web_search` (version `web_search_20260318`) : une recherche web, limitée à
+  deux par réponse et aux sites publics d’information des consommateurs
+  (`allowed_domains`). Claude l’appelle lui-même (`allowed_callers:
+  ["direct"]`) : par défaut, cette version passe par le filtrage dynamique,
+  un programme Python qui trie les résultats, et Claude ne cite alors plus les
+  pages. Iris, elle, doit montrer aux clients d’où vient ce qu’elle dit de
+  leurs droits. Une recherche coûte 10 $ les 1 000, en plus des jetons de ses
+  résultats ; `src/cout.ts` compte `usage.server_tool_use.web_search_requests`.
+
+Élise, une cliente de démonstration en Corse, a reçu sa commande KS-105006
+abîmée ; dans le widget, `localStorage.setItem("iris-client-atelier-lumen", "elise")`.
 
 ## Les tests
 

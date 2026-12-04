@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
+import { decrireEntree, decrireResultat } from "./outils-anthropic.ts";
 import { lirePiece } from "./pieces.ts";
 import { LONGUEUR_MAX_MESSAGE } from "./plafonds.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
@@ -79,14 +80,33 @@ if (produits.length > 0) {
   console.log(`\n\nFiches du catalogue jointes : ${produits.map((produit) => produit.ref).join(", ")}`);
 }
 if (sources.size > 0) console.log("\n\nSources :");
-for (const { numero, document, page, extrait } of sources.values()) {
-  console.log(`  [${numero}] ${document}${page ? `, page ${page}` : ""} : « ${extrait.replace(/\s+/g, " ")} »`);
+for (const { numero, document, page, adresse, extrait } of sources.values()) {
+  const ou = page ? `, page ${page}` : adresse ? ` (${adresse})` : "";
+  console.log(`  [${numero}] ${document}${ou} : « ${extrait.replace(/\s+/g, " ")} »`);
 }
 
 // Les outils appelés par Iris, dans l’ordre
 const appels = tours.flatMap((tour) => tour.content.filter((bloc) => bloc.type === "tool_use"));
 if (appels.length > 0) console.log("\n\nOutils appelés :");
 for (const appel of appels) console.log(`  ${appel.name} ${JSON.stringify(appel.input)}`);
+
+// Les outils d’Anthropic, exécutés par l’API : chaque appel (server_tool_use),
+// puis son résultat, dans la même réponse. Les recherches lancées par un
+// programme Python (leur caller désigne ce programme) s’affichent sous lui.
+const blocs = tours.flatMap((tour) => tour.content);
+const appelsServeur = blocs.filter((bloc) => bloc.type === "server_tool_use");
+const lancePar = (appel: (typeof appelsServeur)[number]) =>
+  appel.caller && "tool_id" in appel.caller ? appel.caller.tool_id : undefined;
+const afficher = (appel: (typeof appelsServeur)[number], retrait: string) => {
+  const resultat = blocs.find((bloc) => "tool_use_id" in bloc && bloc.tool_use_id === appel.id);
+  const [premiere, ...suite] = decrireEntree(appel);
+  console.log(`${retrait}${appel.name} ${premiere}`);
+  for (const ligne of suite) console.log(`${retrait}  ${ligne}`);
+  for (const lance of appelsServeur.filter((autre) => lancePar(autre) === appel.id)) afficher(lance, `${retrait}    `);
+  for (const ligne of decrireResultat(resultat)) console.log(`${retrait}  → ${ligne}`);
+};
+if (appelsServeur.length > 0) console.log("\n\nOutils d’Anthropic :");
+for (const appel of appelsServeur.filter((appel) => !lancePar(appel))) afficher(appel, "  ");
 
 console.log(`\n\nstop_reason : ${message.stop_reason}, après ${tours.length} tour(s) de la boucle`);
 // Un refus : le texte déjà affiché est à jeter, et l’échange n’est pas enregistré
@@ -107,6 +127,9 @@ for (const [i, { usage }] of tours.entries()) {
     `Jetons en entrée, tour ${i + 1} : ${usage.input_tokens} hors cache, ${usage.cache_creation_input_tokens ?? 0} écrits dans le cache, ${usage.cache_read_input_tokens ?? 0} lus dans le cache`,
   );
 }
+// Les recherches web sont facturées à part, en plus des jetons de leurs résultats
+const recherches = tours.reduce((total, tour) => total + (tour.usage.server_tool_use?.web_search_requests ?? 0), 0);
+if (recherches > 0) console.log(`Recherches web : ${recherches}, à 0,01 $ chacune (comprises dans le coût)`);
 if (preparation.nouveauResume) {
   console.log(
     `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,
