@@ -10,7 +10,7 @@ import {
 import { avecResultats, chercherProduits, type Produit } from "./catalogue.ts";
 import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { type Preparation, preparerMessages } from "./historique.ts";
-import { RECHERCHE_WEB } from "./outils-anthropic.ts";
+import { LECTURE_PAGE, RECHERCHE_WEB } from "./outils-anthropic.ts";
 import type { Appel } from "./outils-iris.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
@@ -137,8 +137,9 @@ export async function repondreEnDirect(
         system: systeme,
         messages,
         output_config: { effort: "low" },
-        // Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web
-        tools: [RECHERCHE_WEB],
+        // Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web, et la
+        // lecture de la page de suivi du transporteur
+        tools: [RECHERCHE_WEB, LECTURE_PAGE],
         // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
         // défaut, et none. Les consignes du prompt le guident vers ses outils.
         // Le cache automatique : l’API place un point de cache sur le dernier

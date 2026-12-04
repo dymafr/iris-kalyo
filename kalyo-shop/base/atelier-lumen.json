@@ -144,6 +144,7 @@
       "colis": {
         "transporteur": "Bécasseau Express",
         "numeroSuivi": "BX7731940286",
+        "lienSuivi": "https://dymafr.github.io/iris-kalyo/transporteur/suivi/BX7731940286.html",
         "prevueLe": "2026-12-03",
         "evenements": [
           { "le": "2026-11-26T15:20:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Bécasseau Express", "statut": "expediee" },

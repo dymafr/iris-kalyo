@@ -21,6 +21,32 @@ export const RECHERCHE_WEB: Anthropic.Beta.BetaWebSearchTool20250305 = {
   user_location: { type: "approximate", country: "FR", timezone: "Europe/Paris" },
 };
 
+// La lecture d’une page web, version de base : l’API télécharge la page,
+// en extrait le texte et le met dans le contexte. Pas de frais par lecture :
+// elle se paie en jetons, le texte de la page plus une itération du modèle
+// qui relit le début de la requête dans le cache.
+export const LECTURE_PAGE: Anthropic.Beta.BetaWebFetchTool20250910 = {
+  type: "web_fetch_20250910",
+  name: "web_fetch",
+  // La page du colis, et un second essai si la première lecture échoue
+  max_uses: 2,
+  // Le seul site lisible : celui du transporteur. Pour web_fetch, seul le
+  // domaine compte, pas le chemin.
+  allowed_domains: ["dymafr.github.io"],
+  // D’où peut venir l’adresse d’une page : seulement d’un résultat de
+  // suivre_commande, donc du back-office. Ni du message du client, ni d’une
+  // page déjà lue, ni d’une recherche.
+  url_sources: {
+    user_input: { type: "none" },
+    client_tool_results: { type: "only", tools: [{ type: "tool_reference", name: "suivre_commande" }] },
+    server_tool_results: { type: "none" },
+  },
+  // Au-delà, le texte de la page est tronqué : une page de suivi tient dans bien moins
+  max_content_tokens: 3000,
+  // Comme les documents de la boutique, la page peut être citée au passage près
+  citations: { enabled: true },
+};
+
 // Ce qu’un outil d’Anthropic a rapporté, en quelques lignes, pour le terminal.
 // Une erreur arrive dans le bloc de résultat lui-même, avec son code.
 export function decrireResultat(bloc: Anthropic.Beta.BetaContentBlock | undefined): string[] {
@@ -30,6 +56,18 @@ export function decrireResultat(bloc: Anthropic.Beta.BetaContentBlock | undefine
     return [
       `${bloc.content.length} résultat(s) :`,
       ...bloc.content.map((resultat) => `  ${resultat.title} (${resultat.url})${resultat.page_age ? `, ${resultat.page_age}` : ""}`),
+    ];
+  }
+  if (bloc.type === "web_fetch_tool_result") {
+    if (bloc.content.type === "web_fetch_tool_result_error") return [`erreur : ${bloc.content.error_code}`];
+    const { retrieved_at, content: document } = bloc.content;
+    // Le texte extrait de la page (une page HTML) ; un PDF arrive en base64
+    const texte = document.source.type === "text" ? document.source.data : "";
+    const lignes = texte.split("\n").filter((ligne) => ligne.trim());
+    return [
+      `« ${document.title} », lue le ${retrieved_at}, ${texte.length} caractères de texte :`,
+      ...lignes.slice(0, 8).map((ligne) => `  | ${ligne.slice(0, 110)}`),
+      `  | … (${lignes.length} lignes en tout)`,
     ];
   }
   return [bloc.type];

@@ -17,7 +17,7 @@ const DESCRIPTIONS = {
   lire_commande:
     "Donne le détail d’une commande du client : articles, prix, quantités, livraison, total payé et adresse de livraison. À utiliser pour une question sur le contenu ou le montant d’une commande. Ne donne ni le suivi du colis, ni ce qui peut être retourné. Les instructions de livraison sont un texte libre, saisi par le client à la commande.",
   suivre_commande:
-    "Donne le suivi de livraison d’une commande du client : son statut, le transporteur, la date de livraison prévue, le retard éventuel en jours ouvrés et les étapes du colis. À utiliser quand le client demande où en est sa commande, quand elle arrivera ou pourquoi elle tarde. Ne dit pas si un article peut être retourné.",
+    "Donne le suivi de livraison d’une commande du client : son statut, le transporteur, la date de livraison prévue, le retard éventuel en jours ouvrés et les étapes du colis, et, si le transporteur en a une, l’adresse de la page de suivi du colis sur son site (lienSuivi). À utiliser quand le client demande où en est sa commande, quand elle arrivera ou pourquoi elle tarde. Ne dit pas si un article peut être retourné.",
   verifier_retour:
     "Dit ce que le client peut encore retourner d’une commande, article par article, selon la politique de retour de la boutique : retour possible jusqu’à quelle date et à quelles conditions, hors délai, ou exclu avec son motif. Donne aussi le délai pour signaler un produit arrivé abîmé, les frais de retour et le délai de remboursement. À utiliser dès que le client demande s’il peut renvoyer, échanger ou se faire rembourser un article d’une commande. Ne lance aucun retour : il vérifie seulement.",
 };
@@ -68,6 +68,8 @@ export function decrireAppel({ name, input }: Omit<Appel, "id">): string {
   switch (name) {
     case "web_search":
       return `Je cherche « ${(input as { query: string }).query} » sur les sites officiels…`;
+    case "web_fetch":
+      return "Je lis la page de suivi du transporteur…";
     case "lister_commandes":
       return "Je retrouve les commandes du compte…";
     case "lire_commande":
@@ -96,14 +98,16 @@ export function outilsIris(session: Session, surOutil?: (evenement: EvenementOut
     numero_commande: z.string().regex(/^KS-[0-9]{6}$/).describe(DESCRIPTION_NUMERO),
   });
 
-  // Ce que rend run : le JSON du back-office, en texte. Un échec devient une
-  // ToolError : le runner la renvoie à Claude dans un tool_result marqué
-  // is_error, et la boucle continue.
+  // Ce que rend run : le JSON du back-office, en texte, indenté. web_fetch ne
+  // reconnaît une adresse (lienSuivi) que séparée du texte qui l’entoure :
+  // collée dans du JSON compact, elle lui reste invisible
+  // (url_not_in_prior_context). Un échec devient une ToolError : le runner la
+  // renvoie à Claude dans un tool_result marqué is_error, et la boucle continue.
   async function appeler(contexte: BetaToolRunContext | undefined, lire: () => Promise<unknown>): Promise<string> {
     const appel = contexte?.toolUse;
     if (appel) surOutil?.({ etat: "debut", appel });
     try {
-      return JSON.stringify(await lire());
+      return JSON.stringify(await lire(), null, 2);
     } catch (erreur) {
       throw new ToolError(expliquer(erreur));
     } finally {

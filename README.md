@@ -84,6 +84,7 @@ git switch chapitre-06
 | C08-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (les trois tentatives de L05, rejouées contre les protections), puis `npm run serveur` et huit messages envoyés coup sur coup par `curl` (le septième reçoit un 429, avec `retry-after`), et un message de 2 001 caractères (400) |
 | C08-L07 | `npm test` (les outils contre le back-office, la boucle contre des réponses écrites d’avance, les cas limites et les tentatives d’injection : sans clé ni réseau, en moins d’une seconde) |
 | C09-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, ma commande KS-105006 est arrivée hier avec le carton écrasé et la suspension Halo cabossée. Le livreur m’a dit que c’était à moi de faire une réclamation auprès du transporteur : c’est vrai ? Que dit la loi ?"` (la recherche web d’Iris : ses requêtes, ses résultats, les sources citées et ce qu’elles coûtent) |
+| C09-L02 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise --piece conversations/photos/colis-abime.jpg "Bonjour, voici ma commande KS-105006, arrivée hier dans cet état : la suspension Halo est cabossée. Le transporteur a-t-il signalé quelque chose ?"` (la page de suivi du transporteur, lue par `web_fetch` à l’adresse donnée par le back-office : son texte, ce qu’elle coûte, et les passages cités) |
 
 ## Les conversations
 
@@ -264,6 +265,19 @@ outils d’Iris.
   qu’Iris en tire sont toujours cités, avec leur adresse. Une recherche coûte
   10 $ les 1 000, en plus des jetons de ses résultats ; `src/cout.ts` compte
   `usage.server_tool_use.web_search_requests`.
+- `web_fetch` : la lecture d’une page web. Iris lit la page de suivi d’un colis
+  sur le site du transporteur, quand le back-office en donne l’adresse
+  (`lienSuivi`). Seul ce domaine est permis (`allowed_domains`), et seule une
+  adresse rendue par `suivre_commande` peut être lue, jamais une adresse écrite
+  par le client (`url_sources`). La page lue reste une donnée, comme un résultat
+  d’outil (`<donnees>` du prompt). Pas de frais par lecture : elle se paie en
+  jetons, ceux du texte de la page (bornés par `max_content_tokens`), plus une
+  itération du modèle.
+
+Le site de Bécasseau Express, un transporteur fictif, est dans `transporteur/` :
+des pages HTML statiques, publiées sur GitHub Pages
+(https://dymafr.github.io/iris-kalyo/transporteur/). C’est l’API d’Anthropic qui
+télécharge la page : une adresse locale (`localhost`) ne lui servirait à rien.
 
 Élise, une cliente de démonstration en Corse, a reçu sa commande KS-105006
 abîmée ; dans le widget, `localStorage.setItem("iris-client-atelier-lumen", "elise")`.

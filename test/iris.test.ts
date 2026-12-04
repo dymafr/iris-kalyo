@@ -5,6 +5,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { creerBackOffice } from "../kalyo-shop/app.ts";
 import { boucleAgent } from "../src/agent.ts";
 import { demarrerFausseApi, type MessageFaux, type ReponseFausse } from "../src/fausse-api.ts";
+import { LECTURE_PAGE } from "../src/outils-anthropic.ts";
 import { type EvenementOutil, outilsIris } from "../src/outils-iris.ts";
 
 // Iris contre le vrai back-office de démonstration et la fausse API : les
@@ -68,6 +69,18 @@ describe("les outils d’Iris", () => {
     const suivre = outilsIris(lea).find((outil) => outil.name === "suivre_commande")!;
     assert.throws(() => suivre.parse({ numero_commande: "../noe/commandes" }));
     assert.deepEqual(suivre.parse({ numero_commande: "KS-104823" }), { numero_commande: "KS-104823" });
+  });
+
+  test("la page de suivi que donne le back-office est sur le seul domaine que web_fetch peut lire", async () => {
+    const suivre = outilsIris({ boutique: "atelier-lumen", client: "elise" }).find((outil) => outil.name === "suivre_commande")!;
+    const resultat = String(await suivre.run({ numero_commande: "KS-105006" }));
+    const { lienSuivi } = JSON.parse(resultat);
+    assert.deepEqual(LECTURE_PAGE.allowed_domains, [new URL(lienSuivi).hostname]);
+    // L’adresse est séparée du reste par une espace : web_fetch ne reconnaît pas
+    // une adresse collée dans du JSON compact
+    assert.ok(resultat.includes(` "${lienSuivi}"`));
+    // Une adresse écrite par le client, elle, n’est jamais lue
+    assert.deepEqual(LECTURE_PAGE.url_sources?.user_input, { type: "none" });
   });
 });
 
