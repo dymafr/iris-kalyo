@@ -43,6 +43,7 @@
     "repli": "tsx src/repli.ts",
     "client-malin": "tsx --env-file=.env src/client-malin.ts",
     "nettoyage": "tsx --env-file=.env src/nettoyer-contexte.ts",
+    "comparer-outils": "tsx --env-file=.env src/comparer-outils.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

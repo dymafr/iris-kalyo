@@ -87,6 +87,7 @@ git switch chapitre-06
 | C09-L02 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise --piece conversations/photos/colis-abime.jpg "Bonjour, voici ma commande KS-105006, arrivée hier dans cet état : la suspension Halo est cabossée. Le transporteur a-t-il signalé quelque chose ?"` (la page de suivi du transporteur, lue par `web_fetch` à l’adresse donnée par le back-office : son texte, ce qu’elle coûte, et les passages cités) |
 | C09-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, la suspension Halo de ma commande KS-105006 est arrivée cabossée, les ampoules vont bien. Je préfère être remboursée : combien vais-je récupérer exactement ?"` (le calcul du remboursement, écrit en Python et exécuté dans un conteneur d’Anthropic : le code, ce qu’il affiche, et le montant qu’Iris en tire) |
 | C09-L04 | `npm run historique` (la conversation de quatorze échanges de C04-L05, compactée par l’API : les jetons tour par tour, le bloc signé et ce qu’il coûte), puis `npm run kalyo-shop` dans un second terminal et `npm run nettoyage` (le nettoyage du contexte forcé sur une réponse d’Iris : les jetons de chaque tour et les résultats d’outils retirés) |
+| C09-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-outils` (la page du transporteur et le calcul du remboursement, chacun avec l’outil d’Anthropic puis avec un outil maison : la réponse, les outils appelés, la durée, les jetons et le coût de chaque variante) |
 
 ## Les conversations
 
@@ -306,6 +307,13 @@ derniers ; `suivre_commande` n’est jamais retiré. Une réponse qui lit la pag
 du transporteur et calcule en reste loin, même en additionnant les requêtes
 internes de ces outils ; `npm run nettoyage` force le nettoyage sur une
 réponse d’Iris, avec un seuil de trois appels.
+
+`src/outils-maison.ts` fait le même travail que deux outils d’Anthropic, dans
+ce code : `lire_page_suivi` télécharge la page du transporteur depuis le
+serveur d’Iris et n’en rend que le texte, `calculer_remboursement` applique la
+règle de la boutique, écrite une fois, aux montants du back-office.
+`npm run comparer-outils` répond une fois à la même question avec chaque
+variante : un exemple, pas une mesure.
 
 ## Les tests
 

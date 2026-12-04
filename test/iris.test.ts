@@ -1,5 +1,6 @@
 import { PORT_BACK_OFFICE, PORT_FAUSSE_API } from "./environnement.ts";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 import type Anthropic from "@anthropic-ai/sdk";
 import { creerBackOffice } from "../kalyo-shop/app.ts";
@@ -7,6 +8,7 @@ import { boucleAgent } from "../src/agent.ts";
 import { demarrerFausseApi, type MessageFaux, type ReponseFausse } from "../src/fausse-api.ts";
 import { LECTURE_PAGE } from "../src/outils-anthropic.ts";
 import { type EvenementOutil, outilsIris } from "../src/outils-iris.ts";
+import { outilsMaison, texteDeLaPage } from "../src/outils-maison.ts";
 
 // Iris contre le vrai back-office de démonstration et la fausse API : les
 // réponses de Claude sont écrites d’avance, les outils s’exécutent pour de vrai.
@@ -81,6 +83,21 @@ describe("les outils d’Iris", () => {
     assert.ok(resultat.includes(` "${lienSuivi}"`));
     // Une adresse écrite par le client, elle, n’est jamais lue
     assert.deepEqual(LECTURE_PAGE.url_sources?.user_input, { type: "none" });
+  });
+});
+
+describe("les outils maison", () => {
+  test("calculer_remboursement : la suspension, et sa part des frais de livraison au prorata", async () => {
+    const { calculerRemboursement } = outilsMaison({ boutique: "atelier-lumen", client: "elise" });
+    const resultat = await calculerRemboursement.run({ numero_commande: "KS-105006", refs: ["AL-HAL-01"] });
+    // 12,90 € × 189 / 212,80 = 11,457 €
+    assert.deepEqual(JSON.parse(String(resultat)), { articles: 189, partLivraison: 11.46, total: 200.46 });
+  });
+
+  test("lire_page_suivi rend le texte de la page, sans ses balises", () => {
+    const texte = texteDeLaPage(readFileSync("transporteur/suivi/BX7731940286.html", "utf8"));
+    assert.match(texte, /INC-48213/);
+    assert.doesNotMatch(texte, /[<>]/);
   });
 });
 
