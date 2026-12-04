@@ -22,6 +22,7 @@
     "transmissions": "tsx src/transmissions.ts",
     "documents": "tsx --env-file=.env src/mesurer-documents.ts",
     "lire-pdf": "tsx --env-file=.env src/lire-pdf.ts",
+    "jetons-image": "tsx --env-file=.env src/jetons-image.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

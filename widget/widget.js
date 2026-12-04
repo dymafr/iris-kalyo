@@ -14,7 +14,11 @@
     bulle: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>',
     envoyer: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5v6.6l12 1.9-12 1.9z"/></svg>',
     arreter: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    joindre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>',
   };
+  // Une photo ou un PDF joint au message, 5 Mo au plus (la limite du serveur)
+  const TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"];
+  const TAILLE_MAX = 5 * 1024 * 1024;
 
   const racine = document.createElement("div");
   racine.className = "iris";
@@ -27,7 +31,9 @@
         <button class="iris-fermer" type="button" aria-label="Fermer">×</button>
       </header>
       <div class="iris-messages" aria-live="polite"></div>
+      <div class="iris-piece" hidden><span></span><button type="button" aria-label="Retirer la pièce jointe">×</button></div>
       <form class="iris-saisie">
+        <label class="iris-joindre" title="Joindre une photo ou un PDF">${icone.joindre}<input type="file" accept="${TYPES.join(",")}" hidden></label>
         <textarea rows="1" placeholder="Écrivez votre message…" aria-label="Votre message"></textarea>
         <button class="iris-envoyer" type="submit" aria-label="Envoyer">${icone.envoyer}</button>
       </form>
@@ -39,8 +45,11 @@
   const formulaire = racine.querySelector(".iris-saisie");
   const champ = racine.querySelector("textarea");
   const bouton = racine.querySelector(".iris-envoyer");
+  const selecteur = racine.querySelector('input[type="file"]');
+  const apercu = racine.querySelector(".iris-piece");
   let enCours = null; // l’AbortController de la réponse en train d’arriver
   let charge = false;
+  let fichier = null; // la pièce jointe choisie, envoyée avec le prochain message
 
   function ajouter(classe, texte) {
     const element = document.createElement("div");
@@ -69,17 +78,42 @@
     bouton.type = attente ? "button" : "submit";
   }
 
+  function choisir(choisi) {
+    fichier = choisi;
+    selecteur.value = "";
+    apercu.hidden = !fichier;
+    apercu.querySelector("span").textContent = fichier?.name ?? "";
+  }
+
+  // La bulle du client montre la photo jointe, ou le nom du PDF
+  function bulleClient(message, piece) {
+    const bulle = ajouter("iris-bulle iris-de-client", message);
+    if (!piece) return;
+    const vignette = document.createElement(piece.type.startsWith("image/") ? "img" : "span");
+    if (vignette.tagName === "IMG") vignette.src = URL.createObjectURL(piece);
+    else vignette.textContent = `PDF · ${piece.name}`;
+    vignette.className = "iris-vignette";
+    bulle.prepend(vignette);
+    liste.scrollTop = liste.scrollHeight;
+  }
+
   // Envoie un message et affiche la réponse au fil de l’eau (Server-Sent Events)
-  async function envoyer(message) {
-    ajouter("iris-bulle iris-de-client", message);
+  async function envoyer(message, piece) {
+    bulleClient(message, piece);
     const bulle = ajouter("iris-bulle iris-de-iris en-cours", "");
     enCours = new AbortController();
     basculer(true);
     try {
+      // Le fichier voyage en base64, dans le corps JSON
+      const corps = { message };
+      if (piece) {
+        const donnees = new Uint8Array(await piece.arrayBuffer()).toBase64();
+        corps.piece = { nom: piece.name, type: piece.type, donnees };
+      }
       const reponse = await fetch(`${api}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify(corps),
         signal: enCours.signal,
       });
       if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
@@ -141,8 +175,21 @@
     const message = champ.value.trim();
     if (!message || enCours) return;
     champ.value = "";
-    envoyer(message);
+    envoyer(message, fichier);
+    choisir(null);
   });
+  selecteur.addEventListener("change", () => {
+    const choisi = selecteur.files[0];
+    if (!choisi) return;
+    if (!TYPES.includes(choisi.type) || choisi.size > TAILLE_MAX) {
+      ajouter("iris-note", "Joignez une photo (JPEG, PNG, GIF, WebP) ou un PDF de 5 Mo au plus.");
+      selecteur.value = "";
+      return;
+    }
+    choisir(choisi);
+    champ.focus();
+  });
+  apercu.querySelector("button").addEventListener("click", () => choisir(null));
   champ.addEventListener("keydown", (evenement) => {
     if (evenement.key === "Enter" && !evenement.shiftKey) {
       evenement.preventDefault();

@@ -63,6 +63,7 @@ git switch chapitre-06
 | C05-L05 | `npm run tri-jeu` (le tri par Haiku), puis `npm run tri-jeu -- --modele claude-opus-5-5` (le même jeu par Opus), et `npm run chat -- --client noe "Merci. Je peux la déposer dans un point relais ?"` (temps et coût du tri et de la réponse) |
 | C06-L01 | `npm run documents` (ce que pèsent les CGV de chaque boutique, en jetons), puis `npm run chat -- --client lea "Bonjour, vous livrez en Belgique ? En combien de temps ?"` |
 | C06-L02 | `npm run lire-pdf -- conversations/factures/KS-104950.pdf "Quand cette commande a-t-elle été livrée, et que contient-elle ?"`, puis `npm run documents` (les CGV et la politique de retour en PDF), et `npm run chat -- --client noe --piece conversations/factures/KS-104950.pdf "Bonjour, je voudrais renvoyer l’applique Sillage, elle ne va pas du tout avec ma déco. Je suis encore dans les délais ? Et les ampoules, je peux les renvoyer aussi ?"` |
+| C06-L03 | `npm run jetons-image -- conversations/photos/boite-the-cabossee.jpg conversations/photos/boite-the-cabossee-petite.jpg` (ce que coûte une photo, selon sa taille), puis `npm run chat -- --boutique thes-de-la-brume --client camille --piece conversations/photos/boite-the-cabossee.jpg "Bonjour, ma boîte de Sencha est arrivée comme ça, commande KS-301536. Je fais comment ?"`, et `npm run serveur` : une photo jointe dans le widget (le trombone) |
 
 ## Les conversations
 
@@ -130,9 +131,13 @@ base64, les CGV chacune dans une balise `<document>`. Elle répond à partir
 d’eux et indique la section ou l’article sur lequel elle s’appuie.
 `npm run documents` compte ce qu’ils ajoutent à chaque requête.
 
-Un client peut joindre une facture à son message (`--piece` dans `npm run chat`,
-`src/pieces.ts`) : elle passe avant sa question, pour cette question seulement.
-Les factures de démonstration sont dans `conversations/factures/`.
+Un client peut joindre une photo (JPEG, PNG, GIF ou WebP) ou un PDF à son
+message, 5 Mo au plus : `--piece` dans `npm run chat`, le trombone dans le
+widget (`src/pieces.ts`). La pièce passe avant sa question, dans un bloc `image`
+ou `document`, pour cette question seulement : la base n’en garde que le nom.
+Les factures et les photos de démonstration sont dans `conversations/factures/`
+et `conversations/photos/` (photos générées, fictives ; la copie réduite de moitié
+vient de `ffmpeg -i boite-the-cabossee.jpg -vf scale=543:-1 boite-the-cabossee-petite.jpg`).
 
 Les PDF sont générés à partir des pages HTML de `outils/pdf/`, imprimées par
 Chromium : `npm install --no-save playwright && npx playwright install chromium`,

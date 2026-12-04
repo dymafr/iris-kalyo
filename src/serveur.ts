@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { lireConversation } from "./conversations.ts";
+import { type Piece, TAILLE_MAX_PIECE, TYPES_PIECES } from "./pieces.ts";
 import { listerBoutiques } from "./prompt.ts";
 import { repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
@@ -11,7 +12,9 @@ import { comprendre, decrireSuite } from "./router.ts";
 // et les deux routes que le widget appelle.
 //   npm run serveur, puis http://localhost:3000
 const PORT = 3000;
-const app = Fastify({ logger: true });
+// Une pièce jointe voyage en base64 dans le corps de la requête : on relève la
+// limite de Fastify (1 Mo par défaut) au-dessus de la taille maximale d’un fichier
+const app = Fastify({ logger: true, bodyLimit: 2 * TAILLE_MAX_PIECE });
 
 // La page de démonstration et les fichiers du widget, servis tels quels
 await app.register(fastifyStatic, { root: resolve("widget") });
@@ -38,20 +41,34 @@ app.get<Conversation>(
 );
 
 // Un nouveau message : la réponse part au navigateur en Server-Sent Events
-app.post<Conversation & { Body: { message: string } }>(
+app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
   "/api/boutiques/:boutique/conversations/:client/messages",
   {
     schema: {
       params: parametres,
       body: {
         type: "object",
-        properties: { message: { type: "string", minLength: 1, maxLength: 2000 } },
+        properties: {
+          message: { type: "string", minLength: 1, maxLength: 2000 },
+          // Une photo ou un PDF joint au message, encodé en base64
+          piece: {
+            type: "object",
+            properties: {
+              nom: { type: "string", minLength: 1, maxLength: 200 },
+              type: { type: "string", enum: TYPES_PIECES },
+              donnees: { type: "string", maxLength: Math.ceil((TAILLE_MAX_PIECE * 4) / 3) },
+            },
+            required: ["nom", "type", "donnees"],
+            additionalProperties: false,
+          },
+        },
         required: ["message"],
       },
     },
   },
   async (requete, reponse) => {
     const { boutique, client } = requete.params;
+    const { message: question, piece } = requete.body;
 
     // On écrit soi-même la réponse HTTP, qui reste ouverte le temps du flux
     reponse.hijack();
@@ -72,12 +89,12 @@ app.post<Conversation & { Body: { message: string } }>(
     });
 
     try {
-      const demande = { boutique, client, question: requete.body.message };
+      const demande = { boutique, client, question, piece };
       // Avant de répondre, Iris comprend la demande et décide de la suite :
       // le widget l’apprend avant le premier mot
       const { tri, suite, duree } = await comprendre(demande);
       requete.log.info(
-        { boutique, client, tri, dureeTri: Math.round(duree) },
+        { boutique, client, tri, piece: piece && { nom: piece.nom, type: piece.type }, dureeTri: Math.round(duree) },
         `Demande triée, suite : ${decrireSuite(suite)}`,
       );
       envoyer("suite", { type: suite.type });
