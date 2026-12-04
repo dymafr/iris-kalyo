@@ -99,12 +99,12 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
       );
       envoyer("suite", { type: suite.type });
 
-      const { message, preparation } = await repondreEnDirect(
-        demande,
-        suite,
-        (texte) => envoyer("texte", { texte }),
-        interruption.signal,
-      );
+      // Le texte au fil de l’eau, et les sources de chaque passage cité
+      const { message, preparation } = await repondreEnDirect(demande, suite, {
+        surTexte: (texte) => envoyer("texte", { texte }),
+        surSources: (sources) => envoyer("sources", { sources }),
+        signal: interruption.signal,
+      });
       envoyer("fin", { stop_reason: message.stop_reason });
       if (preparation.nouveauResume) {
         requete.log.info(

@@ -113,6 +113,32 @@
   opacity: 0.7;
 }
 .iris-erreur { color: #a3261c; }
+
+/* Les sources : un numéro après chaque passage cité, la liste sous la bulle */
+.iris-renvoi {
+  margin-left: 2px;
+  font-size: 0.7em;
+  font-weight: 600;
+  color: var(--accent);
+}
+.iris-sources {
+  align-self: flex-start;
+  max-width: 85%;
+  margin: -4px 0 0;
+  padding: 0 0 0 22px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.iris-sources li { margin-bottom: 4px; }
+.iris-sources li::marker { font-weight: 600; color: var(--accent); }
+.iris-sources strong { display: block; font-weight: 600; }
+.iris-sources q {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  opacity: 0.75;
+}
 .iris-transmise {
   align-self: flex-start;
   padding: 4px 10px;

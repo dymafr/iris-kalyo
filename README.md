@@ -64,6 +64,7 @@ git switch chapitre-06
 | C06-L01 | `npm run documents` (ce que pèsent les CGV de chaque boutique, en jetons), puis `npm run chat -- --client lea "Bonjour, vous livrez en Belgique ? En combien de temps ?"` |
 | C06-L02 | `npm run lire-pdf -- conversations/factures/KS-104950.pdf "Quand cette commande a-t-elle été livrée, et que contient-elle ?"`, puis `npm run documents` (les CGV et la politique de retour en PDF), et `npm run chat -- --client noe --piece conversations/factures/KS-104950.pdf "Bonjour, je voudrais renvoyer l’applique Sillage, elle ne va pas du tout avec ma déco. Je suis encore dans les délais ? Et les ampoules, je peux les renvoyer aussi ?"` |
 | C06-L03 | `npm run jetons-image -- conversations/photos/boite-the-cabossee.jpg conversations/photos/boite-the-cabossee-petite.jpg` (ce que coûte une photo, selon sa taille), puis `npm run chat -- --boutique thes-de-la-brume --client camille --piece conversations/photos/boite-the-cabossee.jpg "Bonjour, ma boîte de Sencha est arrivée comme ça, commande KS-301536. Je fais comment ?"`, et `npm run serveur` : une photo jointe dans le widget (le trombone) |
+| C06-L04 | `npm run citations -- "Je peux renvoyer une ampoule que j’ai essayée ?"` (les citations dans le flux, puis dans le message final), puis `npm run chat -- --client lea "Je peux renvoyer une ampoule que j’ai essayée ?"` (les sources après la réponse), et `npm run serveur` : les sources sous la réponse, dans le widget |
 
 ## Les conversations
 
@@ -126,9 +127,12 @@ traite pas et échanges modèles. `src/prompt.ts` en remplit le gabarit
 Chaque boutique a ses documents dans `boutiques/<slug>/` : ses conditions
 générales de vente (`cgv.md`) et sa politique de retour
 (`politique-de-retour.pdf`). Iris les reçoit à chaque requête, en tête du
-premier message (`src/documents.ts`) : le PDF dans un bloc `document` encodé en
-base64, les CGV chacune dans une balise `<document>`. Elle répond à partir
-d’eux et indique la section ou l’article sur lequel elle s’appuie.
+premier message (`src/documents.ts`), chacun dans un bloc `document` : le PDF
+encodé en base64, les CGV en texte. Les citations y sont activées : chaque
+passage de la réponse qui s’appuie sur un document le cite, au caractère près
+pour un texte, à la page pour un PDF. Le terminal et le widget affichent ces
+sources sous la réponse (`src/sources.ts`, événement SSE `sources`) ; la base
+n’en garde que le texte.
 `npm run documents` compte ce qu’ils ajoutent à chaque requête.
 
 Un client peut joindre une photo (JPEG, PNG, GIF ou WebP) ou un PDF à son

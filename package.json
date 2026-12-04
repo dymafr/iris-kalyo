@@ -23,6 +23,7 @@
     "documents": "tsx --env-file=.env src/mesurer-documents.ts",
     "lire-pdf": "tsx --env-file=.env src/lire-pdf.ts",
     "jetons-image": "tsx --env-file=.env src/jetons-image.ts",
+    "citations": "tsx --env-file=.env src/citations.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

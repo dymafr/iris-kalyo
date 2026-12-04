@@ -10,6 +10,7 @@ import { type Preparation, preparerMessages } from "./historique.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
+import { numeroterSources, type Source } from "./sources.ts";
 
 export const MODELE = "claude-opus-5-5";
 const anthropic = new Anthropic();
@@ -30,16 +31,20 @@ export function texteDe(message: Anthropic.Message): string {
     .join("");
 }
 
-// Répond à un client en direct : surTexte reçoit chaque morceau de texte dès
-// qu’il arrive. À la fin, l’échange rejoint la conversation enregistrée.
-// Le terminal et le serveur du widget appellent tous deux cette fonction.
-// La suite décidée par le tri entre dans le prompt de cette réponse.
-// Quand signal est déclenché, le flux vers l’API s’arrête.
+// Ce que l’appelant reçoit pendant la réponse
+export interface Ecoute {
+  surTexte: (texte: string) => void; // chaque morceau de texte, dès qu’il arrive
+  surSources?: (sources: Source[]) => void; // les sources d’un passage cité, à sa fin
+  signal?: AbortSignal; // quand il est déclenché, le flux vers l’API s’arrête
+}
+
+// Répond à un client en direct. À la fin, l’échange rejoint la conversation
+// enregistrée. Le terminal et le serveur du widget appellent tous deux cette
+// fonction. La suite décidée par le tri entre dans le prompt de cette réponse.
 export async function repondreEnDirect(
   { boutique, client, question, piece }: Demande,
   suite: Suite,
-  surTexte: (texte: string) => void,
-  signal?: AbortSignal,
+  { surTexte, surSources, signal }: Ecoute,
 ): Promise<{ message: Anthropic.Message; preparation: Preparation }> {
   const consigne = consigneDeSuite(suite);
   const systeme =
@@ -82,6 +87,13 @@ export async function repondreEnDirect(
   stream.on("text", (texte) => {
     texteRecu += texte;
     surTexte(texte);
+  });
+
+  // Un passage qui s’appuie sur les documents forme son propre bloc de texte,
+  // avec ses citations : à la fin du bloc, chaque passage cité reçoit un numéro
+  const numeroter = numeroterSources();
+  stream.on("contentBlock", (bloc) => {
+    if (bloc.type === "text" && bloc.citations?.length) surSources?.(numeroter(bloc.citations));
   });
 
   try {

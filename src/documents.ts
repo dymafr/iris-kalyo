@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import type Anthropic from "@anthropic-ai/sdk";
-import { chargerBoutique } from "./prompt.ts";
 
 // Un document de la boutique, qu’Iris consulte pour répondre
 export interface Document {
@@ -10,44 +9,47 @@ export interface Document {
 
 // Les documents texte d’une boutique, rangés dans boutiques/<slug>/ : ses CGV
 export function chargerDocuments(boutique: string): Document[] {
-  const { nom } = chargerBoutique(boutique);
   return [
     {
-      titre: `Conditions générales de vente de ${nom}`,
+      titre: "Conditions générales de vente",
       texte: readFileSync(`boutiques/${boutique}/cgv.md`, "utf8"),
     },
   ];
 }
 
-// Chaque document dans sa balise, avec son titre et son contenu séparés,
-// comme les autres parties du prompt
-export function formaterDocuments(documents: Document[]): string {
-  const balises = documents.map(
-    (document, i) =>
-      `<document index="${i + 1}">\n<source>${document.titre}</source>\n<contenu>\n${document.texte}\n</contenu>\n</document>`,
-  );
-  return `<documents>\n${balises.join("\n")}\n</documents>`;
+// Les citations sont activées sur chaque document : Claude peut alors renvoyer
+// au passage exact sur lequel il s’appuie. Une requête ne mélange pas documents
+// cités et non cités : tous les blocs document les activent, la facture jointe
+// par un client comprise.
+const citations = { enabled: true };
+
+// Un document texte dans un bloc document : son titre à part, son texte cité
+// au caractère près
+export function blocTexte(document: Document): Anthropic.DocumentBlockParam {
+  return {
+    type: "document",
+    source: { type: "text", media_type: "text/plain", data: document.texte },
+    title: document.titre,
+    citations,
+  };
 }
 
 // Un PDF passe tel quel, encodé en base64, dans un bloc document : Claude lit
-// le texte de chaque page et voit aussi la page en image
+// le texte de chaque page et voit aussi la page en image. Il le cite à la page.
 export function blocPdf(donnees: string, titre: string): Anthropic.DocumentBlockParam {
   return {
     type: "document",
     source: { type: "base64", media_type: "application/pdf", data: donnees },
     title: titre,
+    citations,
   };
 }
 
 // Tous les documents d’une boutique, en blocs : sa politique de retour en PDF,
 // puis ses CGV en texte
 export function blocsDocuments(boutique: string): Anthropic.ContentBlockParam[] {
-  const { nom } = chargerBoutique(boutique);
   const politique = readFileSync(`boutiques/${boutique}/politique-de-retour.pdf`).toString("base64");
-  return [
-    blocPdf(politique, `Politique de retour de ${nom}`),
-    { type: "text", text: formaterDocuments(chargerDocuments(boutique)) },
-  ];
+  return [blocPdf(politique, "Politique de retour"), ...chargerDocuments(boutique).map(blocTexte)];
 }
 
 // Ajoute des blocs au début d’un message du client, avant son texte

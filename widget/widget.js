@@ -97,6 +97,32 @@
     liste.scrollTop = liste.scrollHeight;
   }
 
+  // Après un passage cité : le numéro de ses sources dans le texte, et chaque
+  // nouvelle source dans la liste qui suit la bulle
+  function citer(bulle, sources) {
+    const renvoi = document.createElement("sup");
+    renvoi.className = "iris-renvoi";
+    renvoi.textContent = sources.map((source) => source.numero).join(",");
+    bulle.append(renvoi);
+    let notes = bulle.nextElementSibling;
+    if (!notes?.classList.contains("iris-sources")) {
+      notes = document.createElement("ol");
+      notes.className = "iris-sources";
+      bulle.after(notes);
+    }
+    for (const { numero, document: titre, page, extrait } of sources) {
+      if (notes.querySelector(`[value="${numero}"]`)) continue;
+      const element = document.createElement("li");
+      element.value = numero;
+      const nom = document.createElement("strong");
+      nom.textContent = page ? `${titre}, page ${page}` : titre;
+      const cite = document.createElement("q");
+      cite.textContent = extrait;
+      element.append(nom, cite);
+      notes.append(element);
+    }
+  }
+
   // Envoie un message et affiche la réponse au fil de l’eau (Server-Sent Events)
   async function envoyer(message, piece) {
     bulleClient(message, piece);
@@ -137,7 +163,8 @@
             note.textContent = "Demande transmise à un conseiller de la boutique";
             liste.insertBefore(note, bulle);
           }
-          if (evenement === "texte") bulle.textContent += donnees.texte;
+          if (evenement === "texte") bulle.append(donnees.texte);
+          if (evenement === "sources") citer(bulle, donnees.sources);
           if (evenement === "erreur") {
             bulle.textContent = donnees.message;
             bulle.classList.add("iris-erreur");

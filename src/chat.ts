@@ -5,6 +5,7 @@ import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
 import { lirePiece } from "./pieces.ts";
 import { MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
+import type { Source } from "./sources.ts";
 import { MODELE_TRI } from "./tri.ts";
 
 // Un message envoyé dans le chat d’une boutique, comme depuis son site :
@@ -51,14 +52,27 @@ console.log(
 );
 console.log(`Suite : ${decrireSuite(suite)}\n`);
 
-// La réponse s’affiche au fil de l’eau, morceau par morceau
+// La réponse s’affiche au fil de l’eau, morceau par morceau, et chaque passage
+// cité est suivi du numéro de ses sources
 let premierMot = 0;
+const sources = new Map<number, Source>();
 process.stdout.write("Iris : ");
-const { message, preparation } = await repondreEnDirect(demande, suite, (texte) => {
-  premierMot ||= performance.now() - debut;
-  process.stdout.write(texte);
+const { message, preparation } = await repondreEnDirect(demande, suite, {
+  surTexte: (texte) => {
+    premierMot ||= performance.now() - debut;
+    process.stdout.write(texte);
+  },
+  surSources: (cites) => {
+    process.stdout.write(` [${cites.map((source) => source.numero).join(", ")}]`);
+    for (const source of cites) sources.set(source.numero, source);
+  },
 });
 const fin = performance.now() - debut;
+
+if (sources.size > 0) console.log("\n\nSources :");
+for (const { numero, document, page, extrait } of sources.values()) {
+  console.log(`  [${numero}] ${document}${page ? `, page ${page}` : ""} : « ${extrait.replace(/\s+/g, " ")} »`);
+}
 
 console.log(`\n\nstop_reason : ${message.stop_reason}`);
 console.log(
