@@ -37,12 +37,11 @@ export async function boucleAgent(
     messages.push({ role: "assistant", content: message.content });
     if (message.stop_reason !== "tool_use") return { message, tours, messages };
 
-    // Chaque appel demandé reçoit son résultat, et tous repartent dans un seul
-    // message du côté user
-    const resultats: Anthropic.ToolResultBlockParam[] = [];
-    for (const bloc of message.content) {
-      if (bloc.type === "tool_use") resultats.push(await executerOutil(bloc, session));
-    }
+    // Claude peut demander plusieurs outils dans une même réponse : le code les
+    // exécute en même temps. Chaque appel reçoit son résultat, et tous repartent
+    // ensemble, dans un seul message du côté user.
+    const appels = message.content.filter((bloc) => bloc.type === "tool_use");
+    const resultats = await Promise.all(appels.map((appel) => executerOutil(appel, session)));
     messages.push({ role: "user", content: resultats });
   }
 }

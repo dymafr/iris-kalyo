@@ -5,27 +5,49 @@ import { backOffice, type Session } from "./back-office.ts";
 // ce code, contre le back-office. (Le dossier outils/ du projet n’a rien à voir :
 // il génère les PDF de démonstration.)
 
+// L’entrée des outils qui portent sur une commande : son numéro
+const parNumero: Anthropic.Tool.InputSchema = {
+  type: "object",
+  properties: {
+    numero_commande: {
+      type: "string",
+      description: "Le numéro de la commande, au format KS- suivi de six chiffres, par exemple KS-104823",
+      pattern: "^KS-[0-9]{6}$",
+    },
+  },
+  required: ["numero_commande"],
+};
+
+// Chaque description dit ce que fait l’outil, quand s’en servir, et quand ne
+// pas s’en servir
 export const OUTILS: Anthropic.Tool[] = [
   {
-    name: "suivre_commande",
-    // Ce que fait l’outil, quand s’en servir, et quand ne pas s’en servir
+    name: "lister_commandes",
     description:
-      "Donne le suivi de livraison d’une commande du client : son statut, le transporteur, la date de livraison prévue, le retard éventuel en jours ouvrés et les étapes du colis. À utiliser quand le client demande où en est sa commande, quand elle arrivera ou pourquoi elle tarde, et qu’il a donné son numéro de commande. Ne dit pas si un article peut être retourné.",
-    input_schema: {
-      type: "object",
-      properties: {
-        numero_commande: {
-          type: "string",
-          description: "Le numéro de la commande, au format KS- suivi de six chiffres, par exemple KS-104823",
-          pattern: "^KS-[0-9]{6}$",
-        },
-      },
-      required: ["numero_commande"],
-    },
+      "Liste les commandes du client dans la boutique, des plus récentes aux plus anciennes : numéro, date, statut, articles et total. À utiliser quand le client parle d’une commande sans en donner le numéro, ou demande où en sont ses commandes. Le client est déjà identifié : cet outil ne demande rien.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "lire_commande",
+    description:
+      "Donne le détail d’une commande du client : articles, prix, quantités, livraison, total payé et adresse de livraison. À utiliser pour une question sur le contenu ou le montant d’une commande. Ne donne ni le suivi du colis, ni ce qui peut être retourné.",
+    input_schema: parNumero,
+  },
+  {
+    name: "suivre_commande",
+    description:
+      "Donne le suivi de livraison d’une commande du client : son statut, le transporteur, la date de livraison prévue, le retard éventuel en jours ouvrés et les étapes du colis. À utiliser quand le client demande où en est sa commande, quand elle arrivera ou pourquoi elle tarde. Ne dit pas si un article peut être retourné.",
+    input_schema: parNumero,
+  },
+  {
+    name: "verifier_retour",
+    description:
+      "Dit ce que le client peut encore retourner d’une commande, article par article, selon la politique de retour de la boutique : retour possible jusqu’à quelle date et à quelles conditions, hors délai, ou exclu avec son motif. Donne aussi le délai pour signaler un produit arrivé abîmé, les frais de retour et le délai de remboursement. À utiliser dès que le client demande s’il peut renvoyer, échanger ou se faire rembourser un article d’une commande. Ne lance aucun retour : il vérifie seulement.",
+    input_schema: parNumero,
   },
 ];
 
-// L’entrée que décrit le schéma de l’outil
+// L’entrée que décrit le schéma des outils qui portent sur une commande
 interface EntreeCommande {
   numero_commande: string;
 }
@@ -43,9 +65,16 @@ export async function executerOutil(
 // Claude choisit l’outil et donne le numéro de commande ; la session donne la
 // boutique et le client
 function executer({ name, input }: Anthropic.ToolUseBlock, session: Session): Promise<unknown> {
+  const { numero_commande } = input as EntreeCommande;
   switch (name) {
+    case "lister_commandes":
+      return backOffice.commandes(session);
+    case "lire_commande":
+      return backOffice.commande(session, numero_commande);
     case "suivre_commande":
-      return backOffice.suivi(session, (input as EntreeCommande).numero_commande);
+      return backOffice.suivi(session, numero_commande);
+    case "verifier_retour":
+      return backOffice.retour(session, numero_commande);
     default:
       throw new Error(`Outil inconnu : ${name}`);
   }

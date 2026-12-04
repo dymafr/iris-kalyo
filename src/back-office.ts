@@ -20,5 +20,8 @@ async function lire(session: Session, ...chemin: string[]): Promise<unknown> {
 }
 
 export const backOffice = {
+  commandes: (session: Session) => lire(session),
+  commande: (session: Session, numero: string) => lire(session, numero),
   suivi: (session: Session, numero: string) => lire(session, numero, "suivi"),
+  retour: (session: Session, numero: string) => lire(session, numero, "retour"),
 };

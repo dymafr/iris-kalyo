@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import Fastify, { type FastifyReply } from "fastify";
 import { BOUTIQUES, type Commande, commandesDuClient, lireBoutique, statutDe, trouverCommande } from "./base.ts";
 import { AUJOURDHUI } from "./dates.ts";
@@ -10,6 +11,11 @@ import { suivreColis } from "./suivi.ts";
 //   npm run kalyo-shop, puis http://localhost:3100/boutiques/atelier-lumen/clients/lea/commandes
 const { hostname, port } = new URL(process.env.KALYO_SHOP_URL ?? "http://localhost:3100");
 const app = Fastify();
+
+// Une latence simulée, en millisecondes, comme celle d’un vrai back-office :
+// KALYO_SHOP_LATENCE=800 npm run kalyo-shop
+const latence = Number(process.env.KALYO_SHOP_LATENCE ?? 0);
+if (latence > 0) app.addHook("onRequest", () => setTimeout(latence));
 
 // Une ligne par requête : on voit passer les appels des outils d’Iris
 app.addHook("onResponse", async (requete, reponse) => {
@@ -86,4 +92,4 @@ function detail(commande: Commande) {
 }
 
 await app.listen({ host: hostname, port: Number(port) });
-console.log(`Back-office de Kalyo Shop sur http://${hostname}:${port}, date du jour : ${AUJOURDHUI}`);
+console.log(`Back-office de Kalyo Shop sur http://${hostname}:${port}, date du jour : ${AUJOURDHUI}, latence : ${latence} ms`);

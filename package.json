@@ -32,6 +32,7 @@
     "kalyo-shop": "tsx --env-file=.env kalyo-shop/serveur.ts",
     "executer-outil": "tsx --env-file=.env src/executer-outil.ts",
     "boucle": "tsx --env-file=.env src/boucle.ts",
+    "paralleles": "tsx --env-file=.env src/paralleles.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
