@@ -68,6 +68,7 @@ git switch chapitre-06
 | C06-L05 | `npm run cache` (deux messages d’un client, puis le premier d’un autre : ce que le cache écrit et relit, et ce que chaque message coûte), puis `npm run chat -- --client lea "Et la livraison en Corse ?"` (les jetons lus dans le cache) |
 | C06-L06 | `npm run televerser` (les documents des boutiques dans l’API Files, et le poids d’une requête avant et après), puis `npm run chat -- --client lea "Et la livraison en Corse, ça prend combien de temps ?"` (les documents désignés par leur identifiant), et `npm run televerser -- --supprimer` |
 | C06-L07 | `npm run catalogue` (le catalogue de Bivouac Boréal en jetons, face à la fenêtre de contexte), puis `npm run chercher -- "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` (les fiches trouvées, en blocs `search_result`), et `npm run chat -- --boutique bivouac-boreal --client tom "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` |
+| C07-L01 | `npm run outil -- "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la suite décidée par le tri, puis la réponse de Claude telle quelle : un bloc `tool_use` et `stop_reason: "tool_use"`) |
 
 ## Les conversations
 
