@@ -1,0 +1,82 @@
+/* Bécasseau Express, transporteur fictif : la feuille de style de ses pages */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1d2733;
+  background: #f4f6f8;
+  line-height: 1.5;
+}
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.5rem;
+  background: #0f4c75;
+}
+.entete a {
+  color: #fff;
+  text-decoration: none;
+  margin-left: 1rem;
+}
+.entete .marque {
+  margin-left: 0;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.fil {
+  color: #5b6b7b;
+  font-size: 0.9rem;
+}
+.statut {
+  padding: 1rem;
+  border-left: 4px solid #d98e04;
+  background: #fff;
+}
+.statut .etat {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.details dt {
+  color: #5b6b7b;
+}
+.details dd {
+  margin: 0;
+}
+.incident {
+  padding: 0.5rem 1rem;
+  border: 1px solid #e3b04b;
+  background: #fff8e6;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #dde3e9;
+  text-align: left;
+  vertical-align: top;
+}
+.avertissement {
+  color: #5b6b7b;
+  font-size: 0.9rem;
+}
+footer {
+  padding: 1.5rem;
+  color: #5b6b7b;
+  font-size: 0.85rem;
+  text-align: center;
+}
