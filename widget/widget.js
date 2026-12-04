@@ -174,7 +174,8 @@
           if (evenement === "outil" && donnees.etat === "fin") document.getElementById(donnees.id)?.classList.add("fini");
           if (evenement === "texte") bulle.append(donnees.texte);
           if (evenement === "sources") citer(bulle, donnees.sources);
-          if (evenement === "erreur") {
+          // Une erreur, ou un refus : le message remplace le texte déjà reçu
+          if (evenement === "erreur" || evenement === "refus") {
             bulle.textContent = donnees.message;
             bulle.classList.add("iris-erreur");
           }

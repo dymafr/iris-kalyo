@@ -6,7 +6,7 @@ import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { type Piece, TAILLE_MAX_PIECE, TYPES_PIECES } from "./pieces.ts";
 import { listerBoutiques } from "./prompt.ts";
-import { MODELE, repondreEnDirect } from "./repondre.ts";
+import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { decrireAppel } from "./outils-iris.ts";
 import { detailDePanne, estPassagere, messageDePanne } from "./pannes.ts";
 import { comprendre, decrireSuite } from "./router.ts";
@@ -111,7 +111,14 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
         surOutil: ({ etat, appel }) => envoyer("outil", { etat, id: appel.id, libelle: decrireAppel(appel) }),
         signal: interruption.signal,
       });
-      envoyer("fin", { stop_reason: message.stop_reason });
+      if (message.stop_reason === "refusal") {
+        // Le client a peut-être lu un début de réponse : le widget le remplace
+        envoyer("refus", { message: MESSAGE_REFUS });
+        // La catégorie seule : stop_details porte un fallback_credit_token, un crédit de l’organisation
+        requete.log.warn({ boutique, client, refus: message.stop_details?.category }, "Réponse refusée");
+      } else {
+        envoyer("fin", { stop_reason: message.stop_reason });
+      }
       // Les jetons de chaque tour de la boucle, cache compris, les outils
       // appelés, et ce que la réponse a coûté
       requete.log.info(
@@ -125,6 +132,8 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
             output_tokens: usage.output_tokens,
           })),
           outils: tours.flatMap((tour) => tour.content.filter((bloc) => bloc.type === "tool_use").map((appel) => appel.name)),
+          // Le modèle qui a répondu : un autre que celui d’Iris après un repli
+          modeles: [...new Set(tours.map((tour) => tour.model))],
           cout: Number(tours.reduce((cout, tour) => cout + calculerCout(MODELE, tour.usage), 0).toFixed(6)),
         },
         "Réponse envoyée",

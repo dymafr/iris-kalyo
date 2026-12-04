@@ -3,7 +3,7 @@ import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
 import { lirePiece } from "./pieces.ts";
-import { MODELE, repondreEnDirect } from "./repondre.ts";
+import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 import type { Source } from "./sources.ts";
 import { MODELE_TRI } from "./tri.ts";
@@ -84,6 +84,14 @@ if (appels.length > 0) console.log("\n\nOutils appelés :");
 for (const appel of appels) console.log(`  ${appel.name} ${JSON.stringify(appel.input)}`);
 
 console.log(`\n\nstop_reason : ${message.stop_reason}, après ${tours.length} tour(s) de la boucle`);
+// Un refus : le texte déjà affiché est à jeter, et l’échange n’est pas enregistré
+if (message.stop_reason === "refusal") {
+  // La catégorie seule : stop_details porte un fallback_credit_token, un crédit de l’organisation
+  console.log(`Réponse refusée, catégorie ${message.stop_details?.category ?? "non précisée"}`);
+  console.log(`Le client lit à la place : « ${MESSAGE_REFUS} »`);
+}
+// Après un repli, un autre modèle a répondu
+if (message.model !== MODELE) console.log(`Réponse servie par ${message.model}, après un repli`);
 console.log(
   `Prompt et conversation, comptés avant l’envoi : ${preparation.jetons} jetons (limite : ${LIMITE_JETONS})`,
 );

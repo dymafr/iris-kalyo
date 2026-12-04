@@ -39,6 +39,8 @@
     "erreurs-api": "tsx --env-file=.env src/erreurs-api.ts",
     "fausse-api": "tsx src/lancer-fausse-api.ts",
     "limites": "tsx --env-file=.env src/limites.ts",
+    "refus": "tsx --env-file=.env src/refus.ts",
+    "repli": "tsx src/repli.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

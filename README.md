@@ -78,6 +78,7 @@ git switch chapitre-06
 | C08-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-boucles -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (la même question, avec la boucle écrite à la main puis avec le Tool Runner du SDK), et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris sur le Tool Runner) |
 | C08-L02 | `npm run erreurs-api` (surcharge, panne, délai dépassé, requête invalide et erreur en plein flux, simulés par une fausse API locale, puis la même requête vers la vraie API), puis `npm run fausse-api -- surcharge` dans un second terminal, et `ANTHROPIC_BASE_URL=http://127.0.0.1:3200 ANTHROPIC_API_KEY=cle-factice npm run serveur` : un message dans le widget (ce que lit le client quand l’API est surchargée) |
 | C08-L03 | `npm run limites` (les limites de débit du compte, lues dans les en-têtes `anthropic-ratelimit-*` d’une réponse de chaque modèle d’Iris, puis un 429 simulé, avec `retry-after`) |
+| C08-L04 | `npm run kalyo-shop` dans un second terminal, puis `npm run refus` (un refus sur la vraie API : le client demande à Iris de recopier son raisonnement), et `npm run repli` (un repli sur un autre modèle en plein flux, simulé par la fausse API) ; `npm run serveur` : la même demande dans le widget |
 
 ## Les conversations
 
@@ -207,6 +208,19 @@ Chaque réponse porte les limites de débit du compte dans ses en-têtes
 ce qu’il en reste et quand elles se rechargent. Chaque modèle a les siennes. Un
 429 porte `retry-after`, en secondes : le SDK attend ce délai avant de
 réessayer, et le serveur du chat le note dans son journal.
+
+## Quand Claude refuse
+
+Un refus n’est pas une erreur : la réponse arrive en HTTP 200, avec
+`stop_reason: "refusal"` et `stop_details` (sa catégorie, son explication). Le
+texte déjà reçu est à jeter : le widget le remplace par un message (événement
+`refus`), et l’échange n’entre pas dans l’historique. Iris demande le repli
+côté serveur (`fallbacks: "default"`, en bêta) : quand Claude Opus 5.5 refuse,
+l’API refait la requête sur le modèle recommandé pour ce type de refus, s’il y
+en a un. Un bloc `fallback` marque alors le passage d’un modèle à l’autre, et
+`usage.iterations` détaille chaque tentative, que `src/cout.ts` compte au prix
+de son modèle. Un refus du tri (Claude Haiku 5.5, sans repli côté serveur)
+laisse la demande suivre le chemin par défaut.
 
 `src/fausse-api.ts` est une fausse API Messages, en local : elle répond ce que
 son scénario lui dit (une erreur, un délai, une réponse de Claude), avec une

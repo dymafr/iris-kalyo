@@ -7,11 +7,17 @@ import type { AddressInfo } from "node:net";
 // code quand l’API est surchargée, en panne, lente ou limitée, ou quand Claude
 // refuse : des cas qu’on ne provoque pas à la demande sur la vraie API.
 
-// Une réponse de Claude : ses blocs de contenu et sa raison d’arrêt
+// Une réponse de Claude : ses blocs de contenu, sa raison d’arrêt, et son usage
+// (des zéros par défaut). Un bloc fallback marque un repli sur un autre modèle.
 export interface MessageFaux {
-  content: ({ type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: object })[];
+  content: (
+    | { type: "text"; text: string }
+    | { type: "tool_use"; id: string; name: string; input: object }
+    | { type: "fallback"; from: { model: string }; to: { model: string }; trigger: object }
+  )[];
   stop_reason: "end_turn" | "tool_use" | "max_tokens" | "refusal";
   stop_details?: object;
+  usage?: object;
 }
 
 // Ce que la fausse API répond à une requête : une erreur au format de l’API, ou
@@ -73,7 +79,7 @@ export async function demarrerFausseApi(
       return;
     }
 
-    const { content = [], stop_reason = "end_turn", stop_details = null } = reponse.message ?? {};
+    const { content = [], stop_reason = "end_turn", stop_details = null, usage = {} } = reponse.message ?? {};
     const message = {
       id: `msg_faux_${numero}`,
       type: "message",
@@ -83,7 +89,7 @@ export async function demarrerFausseApi(
       stop_reason,
       stop_sequence: null,
       stop_details,
-      usage: { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+      usage: { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, ...usage },
     };
     if (!requete.corps.stream) {
       res.writeHead(200, { "content-type": "application/json", "request-id": requestId, ...reponse.entetes });
@@ -102,16 +108,19 @@ export async function demarrerFausseApi(
       if (bloc.type === "text") {
         envoyer({ type: "content_block_start", index, content_block: { type: "text", text: "" } });
         envoyer({ type: "content_block_delta", index, delta: { type: "text_delta", text: bloc.text } });
-      } else {
+      } else if (bloc.type === "tool_use") {
         envoyer({ type: "content_block_start", index, content_block: { ...bloc, input: {} } });
         envoyer({ type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(bloc.input) } });
+      } else {
+        // Un bloc fallback : son début et sa fin, sans delta
+        envoyer({ type: "content_block_start", index, content_block: bloc });
       }
       envoyer({ type: "content_block_stop", index });
     }
     envoyer({
       type: "message_delta",
       delta: { stop_reason: message.stop_reason, stop_sequence: null, stop_details: message.stop_details },
-      usage: { output_tokens: 0 },
+      usage: message.usage,
     });
     envoyer({ type: "message_stop" });
     res.end();

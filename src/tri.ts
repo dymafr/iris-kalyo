@@ -74,6 +74,12 @@ export async function trier(
     output_config: { effort: "low", format: zodOutputFormat(schemaTri) },
   });
 
+  // Un refus du modèle de tri n’arrête pas la réponse : la demande suit le
+  // chemin par défaut, et Iris (un autre modèle) en juge
+  if (reponse.stop_reason === "refusal") {
+    const tri: Tri = { intention: "autre", numeroCommande: null, urgence: "normale", clarification: null, resume: message };
+    return { tri, reponse, duree: performance.now() - debut };
+  }
   // parsed_output est typé Tri ; il vaut null si la réponse n’a aucun bloc de texte
   if (!reponse.parsed_output) {
     throw new Error(`Tri impossible, stop_reason : ${reponse.stop_reason}`);

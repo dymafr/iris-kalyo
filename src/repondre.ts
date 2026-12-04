@@ -17,6 +17,10 @@ import { numeroterSources, type Source } from "./sources.ts";
 
 export const MODELE = "claude-opus-5-5";
 
+// Ce que lit le client quand Claude refuse de répondre
+export const MESSAGE_REFUS =
+  "Je ne peux pas répondre à cette demande telle qu’elle est formulée. Reformulez-la, ou demandez à parler à un conseiller de la boutique.";
+
 // Un message reçu dans le chat d’une boutique
 export interface Demande {
   boutique: string;
@@ -122,13 +126,23 @@ export async function repondreEnDirect(
         // bloc, et le déplace à chaque message. Toute la conversation déjà
         // envoyée se relit dans le cache, pendant 5 minutes.
         cache_control: { type: "ephemeral" },
+        // Le repli côté serveur (bêta) : si Claude Opus 5.5 refuse, l’API refait
+        // la requête sur le modèle qu’Anthropic recommande pour ce type de refus,
+        // quand il y en a un. Seul un refus le déclenche, pas une surcharge.
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
       },
       // La session : la boutique et le client, pour les outils
       { boutique, client },
       // Les appels d’outils, et le signal qui permet d’interrompre la requête
       { ecouter, surOutil, signal },
     );
-    enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteRecu);
+    // Un refus (stop_reason « refusal ») : le texte déjà reçu est à jeter, et
+    // l’échange n’entre pas dans l’historique, pour que le tour suivant reparte
+    // sans lui
+    if (message.stop_reason !== "refusal") {
+      enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteRecu);
+    }
     return { message, tours, preparation, produits };
   } catch (erreur) {
     // Interrompue : le client a déjà lu le début, il entre dans l’historique
