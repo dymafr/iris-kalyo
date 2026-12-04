@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
-import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
+import { LIMITE_JETONS } from "./historique.ts";
 import { decrireEntree, decrireResultat } from "./outils-anthropic.ts";
 import { lirePiece } from "./pieces.ts";
 import { LONGUEUR_MAX_MESSAGE } from "./plafonds.ts";
@@ -127,24 +127,37 @@ console.log(
 );
 // Avec le cache, input_tokens ne compte plus que les jetons lus hors du cache.
 // Chaque tour est une requête, qui renvoie toute la conversation.
-for (const [i, { usage }] of tours.entries()) {
+// Un nettoyage du contexte, s’il s’est déclenché, dit ce qu’il a retiré de la
+// requête de ce tour
+for (const [i, { usage, context_management }] of tours.entries()) {
   console.log(
     `Jetons en entrée, tour ${i + 1} : ${usage.input_tokens} hors cache, ${usage.cache_creation_input_tokens ?? 0} écrits dans le cache, ${usage.cache_read_input_tokens ?? 0} lus dans le cache`,
   );
+  for (const nettoyage of context_management?.applied_edits ?? []) {
+    if (nettoyage.type === "clear_tool_uses_20250919") {
+      console.log(`  Nettoyage du contexte : ${nettoyage.cleared_tool_uses} résultat(s) d’outils retiré(s), ${nettoyage.cleared_input_tokens} jetons`);
+    }
+  }
 }
 // Les recherches web sont facturées à part, en plus des jetons de leurs résultats
 const recherches = tours.reduce((total, tour) => total + (tour.usage.server_tool_use?.web_search_requests ?? 0), 0);
 if (recherches > 0) console.log(`Recherches web : ${recherches}, à 0,01 $ chacune (comprises dans le coût)`);
-if (preparation.nouveauResume) {
+// La compaction : le bloc signé qui remplace les plus anciens messages, et ce
+// qu’a coûté la requête qui l’a écrit
+if (preparation.nouvelleCompaction) {
   console.log(
-    `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,
+    `Conversation compactée par l’API (${MODELE}) : ${preparation.nouvelleCompaction.messages} messages remplacés par un bloc signé (${preparation.coutCompaction.toFixed(6)} $)`,
   );
+  console.log(`  Résumé du bloc : ${preparation.bloc?.content}`);
+} else if (preparation.bloc) {
+  console.log("Conversation ouverte par le bloc de compaction déjà enregistré");
 }
 
 // Le temps et le coût de chaque modèle : le tri, puis la réponse
 const coutTri = calculerCout(MODELE_TRI, compris.reponse.usage);
-const coutReponse = tours.reduce((cout, tour) => cout + calculerCout(MODELE, tour.usage), 0);
+const coutReponse =
+  tours.reduce((cout, tour) => cout + calculerCout(MODELE, tour.usage), 0) + preparation.coutCompaction;
 console.log(`\nTri (${MODELE_TRI}) : ${Math.round(compris.duree)} ms, ${coutTri.toFixed(6)} $`);
 console.log(
-  `Réponse (${MODELE}) : premier mot après ${Math.round(premierMot)} ms, fin après ${Math.round(fin)} ms (tri compris), ${coutReponse.toFixed(6)} $`,
+  `Réponse (${MODELE}) : premier mot après ${Math.round(premierMot)} ms, fin après ${Math.round(fin)} ms (tri compris), ${coutReponse.toFixed(6)} $${preparation.coutCompaction ? " (compaction comprise)" : ""}`,
 );

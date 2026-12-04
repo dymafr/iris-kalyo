@@ -158,10 +158,16 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
         },
         "Réponse envoyée",
       );
-      if (preparation.nouveauResume) {
+      if (preparation.nouvelleCompaction) {
         requete.log.info(
-          { boutique, client, messagesResumes: preparation.nouveauResume.messages, jetons: preparation.jetons },
-          "Conversation longue : anciens messages résumés",
+          {
+            boutique,
+            client,
+            messagesCompactes: preparation.nouvelleCompaction.messages,
+            jetons: preparation.jetons,
+            cout: Number(preparation.coutCompaction.toFixed(6)),
+          },
+          "Conversation longue : anciens messages compactés par l’API",
         );
       }
     } catch (erreur) {

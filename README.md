@@ -86,6 +86,7 @@ git switch chapitre-06
 | C09-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, ma commande KS-105006 est arrivée hier avec le carton écrasé et la suspension Halo cabossée. Le livreur m’a dit que c’était à moi de faire une réclamation auprès du transporteur : c’est vrai ? Que dit la loi ?"` (la recherche web d’Iris : ses requêtes, ses résultats, les pages citées dans sa réponse, et ce qu’elles coûtent) |
 | C09-L02 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise --piece conversations/photos/colis-abime.jpg "Bonjour, voici ma commande KS-105006, arrivée hier dans cet état : la suspension Halo est cabossée. Le transporteur a-t-il signalé quelque chose ?"` (la page de suivi du transporteur, lue par `web_fetch` à l’adresse donnée par le back-office : son texte, les passages cités dans la réponse, et ce qu’elle coûte) |
 | C09-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, la suspension Halo de ma commande KS-105006 est arrivée cabossée, les ampoules vont bien. Je préfère être remboursée : combien vais-je récupérer exactement ?"` (le calcul du remboursement, écrit en Python et exécuté dans un conteneur d’Anthropic : le code, ce qu’il affiche, et le montant qu’Iris en tire) |
+| C09-L04 | `npm run historique` (la conversation de quatorze échanges de C04-L05, compactée par l’API : les jetons tour par tour, le bloc signé et ce qu’il coûte), puis `npm run kalyo-shop` dans un second terminal et `npm run nettoyage` (le nettoyage du contexte forcé sur une réponse d’Iris : les jetons de chaque tour et les résultats d’outils retirés) |
 
 ## Les conversations
 
@@ -95,10 +96,12 @@ client dans une boutique, dans l’ordre. Le dossier `donnees/` est exclu du
 dépôt ; supprimez-le pour repartir de zéro.
 
 Quand une conversation dépasse `LIMITE_JETONS` jetons en entrée (comptés avant
-l’envoi avec `messages.countTokens`), ses plus anciens messages sont résumés
-par un modèle moins cher, et seul ce résumé les remplace dans les requêtes
-suivantes (`src/historique.ts`). La base garde tous les messages ; le résumé
-est enregistré à part.
+l’envoi avec `messages.countTokens`), l’API compacte ses plus anciens
+messages (compaction à la demande, en bêta : paramètre `compaction`, en-tête
+`compact-2026-09-04`). Elle rend un bloc `compaction` signé, qui les remplace
+en tête des requêtes suivantes ; les quatre derniers messages restent entiers
+(`src/historique.ts`). La base garde tous les messages ; le bloc est
+enregistré à part, tel que l’API l’a rendu : un bloc modifié serait refusé.
 
 ## Le chat du site
 
@@ -299,6 +302,16 @@ télécharge la page : une adresse locale (`localhost`) ne lui servirait à rien
 
 Élise, une cliente de démonstration en Corse, a reçu sa commande KS-105006
 abîmée ; dans le widget, `localStorage.setItem("iris-client-atelier-lumen", "elise")`.
+
+Les résultats des outils ne restent que le temps d’une réponse : la base ne
+garde que le texte de la conversation. Dans une réponse, chaque tour renvoie
+tous les résultats déjà reçus. Au-delà de 100 000 jetons en entrée, le
+nettoyage du contexte (bêta `context-management-2025-06-27`, stratégie
+`clear_tool_uses_20250919`) retire les plus anciens et garde les trois
+derniers ; `suivre_commande` n’est jamais retiré. Une réponse qui lit la page
+du transporteur et calcule en reste loin, même en additionnant les requêtes
+internes de ces outils ; `npm run nettoyage` force le nettoyage sur une
+réponse d’Iris, avec un seuil de trois appels.
 
 ## Les tests
 

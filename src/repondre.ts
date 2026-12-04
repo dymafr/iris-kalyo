@@ -2,22 +2,26 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
 import { boucleAgent, type EvenementOutil } from "./agent.ts";
 import {
+  enregistrerCompaction,
   enregistrerEchange,
-  enregistrerResume,
+  lireCompaction,
   lireConversation,
-  lireResume,
 } from "./conversations.ts";
 import { avecResultats, chercherProduits, type Produit } from "./catalogue.ts";
 import { avecDocuments, blocsDocuments } from "./documents.ts";
-import { type Preparation, preparerMessages } from "./historique.ts";
+import { avecCompaction, BETA_COMPACTION, type Preparation, preparerMessages } from "./historique.ts";
 import { EXECUTION_CODE, LECTURE_PAGE, RECHERCHE_WEB } from "./outils-anthropic.ts";
-import type { Appel } from "./outils-iris.ts";
+import { type Appel, outilsIris } from "./outils-iris.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
 import { numeroterSources, type Source } from "./sources.ts";
 
 export const MODELE = "claude-opus-5-5";
+
+// Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web, la lecture
+// de la page de suivi du transporteur, et l’exécution de code
+const OUTILS_ANTHROPIC = [RECHERCHE_WEB, LECTURE_PAGE, EXECUTION_CODE];
 
 // Ce que lit le client quand Claude refuse de répondre
 export const MESSAGE_REFUS =
@@ -66,18 +70,19 @@ export async function repondreEnDirect(
     construirePromptSysteme(chargerBoutique(boutique)) +
     (consigne ? `\n\n<suite>\n${consigne}\n</suite>` : "");
 
-  // Une conversation trop longue est résumée avant l’envoi
+  // Une conversation trop longue est compactée par l’API avant l’envoi
   const preparation = await preparerMessages(
     {
       modele: MODELE,
       systeme,
+      outils: [...outilsIris({ boutique, client }), ...OUTILS_ANTHROPIC],
       historique: lireConversation(boutique, client),
-      resume: lireResume(boutique, client),
+      compaction: lireCompaction(boutique, client),
     },
     question,
   );
-  if (preparation.nouveauResume) {
-    enregistrerResume(boutique, client, preparation.nouveauResume);
+  if (preparation.nouvelleCompaction) {
+    enregistrerCompaction(boutique, client, preparation.nouvelleCompaction);
   }
 
   // Une question produit : les quelques fiches du catalogue qui y répondent
@@ -86,10 +91,12 @@ export async function repondreEnDirect(
 
   // Les documents de la boutique s’ajoutent ensuite, en tête, et la pièce
   // jointe avec la question : la limite de l’historique porte sur la
-  // conversation, pas sur eux
-  const messages = avecDocuments(
-    blocsDocuments(boutique),
-    avecResultats(produits, avecPiece(piece, preparation.messages)),
+  // conversation, pas sur eux. Le bloc de compaction, s’il y en a un, passe
+  // devant tout : l’API l’exige en premier. Les documents le suivent, et leur
+  // cache devient propre à cette conversation.
+  const messages = avecCompaction(
+    preparation.bloc,
+    avecDocuments(blocsDocuments(boutique), avecResultats(produits, avecPiece(piece, preparation.messages))),
   );
 
   // Chaque tour de la boucle a son flux : on y écoute le texte, les citations
@@ -137,19 +144,37 @@ export async function repondreEnDirect(
         system: systeme,
         messages,
         output_config: { effort: "low" },
-        // Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web, la
-        // lecture de la page de suivi du transporteur, et l’exécution de code
-        tools: [RECHERCHE_WEB, LECTURE_PAGE, EXECUTION_CODE],
+        tools: OUTILS_ANTHROPIC,
         // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
         // défaut, et none. Les consignes du prompt le guident vers ses outils.
         // Le cache automatique : l’API place un point de cache sur le dernier
         // bloc, et le déplace à chaque message. Toute la conversation déjà
         // envoyée se relit dans le cache, pendant 5 minutes.
         cache_control: { type: "ephemeral" },
+        // Le nettoyage du contexte (bêta), en garde-fou : si une réponse enchaîne
+        // assez d’outils pour dépasser 100 000 jetons en entrée (une réponse qui
+        // lit la page du transporteur et calcule en reste loin, même en
+        // additionnant les requêtes internes de ces outils), l’API retire les plus
+        // anciens résultats d’outils, et n’en garde que les trois derniers. Chaque
+        // nettoyage invalide le cache qui suit : il ne se fait que s’il retire au
+        // moins 5 000 jetons. suivre_commande reste : web_fetch ne lit que
+        // l’adresse que ce résultat donne.
+        context_management: {
+          edits: [
+            {
+              type: "clear_tool_uses_20250919",
+              trigger: { type: "input_tokens", value: 100_000 },
+              keep: { type: "tool_uses", value: 3 },
+              clear_at_least: { type: "input_tokens", value: 5_000 },
+              exclude_tools: ["suivre_commande"],
+            },
+          ],
+        },
         // Le repli côté serveur (bêta) : si Claude Opus 5.5 refuse, l’API refait
         // la requête sur le modèle qu’Anthropic recommande pour ce type de refus,
         // quand il y en a un. Seul un refus le déclenche, pas une surcharge.
-        betas: ["server-side-fallback-2026-07-01"],
+        // Les deux autres bêtas : le nettoyage du contexte, et la compaction.
+        betas: ["server-side-fallback-2026-07-01", "context-management-2025-06-27", BETA_COMPACTION],
         fallbacks: "default",
       },
       // La session : la boutique et le client, pour les outils
