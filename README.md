@@ -72,6 +72,7 @@ git switch chapitre-06
 | C07-L02 | `npm run kalyo-shop` (le back-office, dans un second terminal), puis `curl http://localhost:3100/boutiques/atelier-lumen/clients/lea/commandes/KS-104823/suivi`, et `npm run executer-outil -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (l’appel demandé par Claude, exécuté contre le back-office) |
 | C07-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run boucle -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la boucle tour par tour : l’appel, son résultat, la réponse), et `npm run chat -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la même question, dans le chat d’Iris) |
 | C07-L04 | `KALYO_SHOP_LATENCE=800 npm run kalyo-shop` dans un second terminal, puis `npm run paralleles -- --client lea "Ma suspension Halo, commande KS-104823 : elle arrive quand ? Et je pourrai la renvoyer si elle ne me plaît pas ?"` (deux appels dans une même réponse, exécutés l’un après l’autre puis en même temps, et leurs résultats dans un seul message), puis `npm run boucle -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (la commande retrouvée, puis le suivi et le retour vérifiés ensemble) |
+| C07-L05 | `npm run choix-outil` (la même question avec `tool_choice` forcé sur Claude Opus 5.5 puis sur Claude Haiku 5.5, en `auto` et en `none`), puis `npm run kalyo-shop` dans un second terminal, et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (outils stricts, guidés par les consignes `<outils>` du prompt) |
 
 ## Les conversations
 
@@ -201,7 +202,10 @@ Iris a quatre outils (`src/outils-iris.ts`, à ne pas confondre avec le dossier
 `outils/`, qui génère les PDF) : `lister_commandes`, `lire_commande`,
 `suivre_commande` et `verifier_retour`. Ils appellent ce back-office par
 `src/back-office.ts`. La boutique et le client viennent de la session ; Claude
-ne donne que le numéro de commande.
+ne donne que le numéro de commande. Les définitions sont en mode strict : l’API
+garantit que l’entrée de chaque appel respecte son schéma. Claude Opus 5.5
+refuse qu’on lui impose un outil (`tool_choice` de type `tool` ou `any`) : les
+consignes `<outils>` de `prompts/systeme.md` le guident (`npm run choix-outil`).
 
 Iris répond dans une boucle (`src/agent.ts`) : tant que Claude demande des
 outils (`stop_reason: "tool_use"`), le code les exécute et lui renvoie leurs

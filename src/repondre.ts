@@ -110,6 +110,8 @@ export async function repondreEnDirect(
         system: systeme,
         messages,
         output_config: { effort: "low" },
+        // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
+        // défaut, et none. Les consignes du prompt le guident vers ses outils.
         // Le cache automatique : l’API place un point de cache sur le dernier
         // bloc, et le déplace à chaque message. Toute la conversation déjà
         // envoyée se relit dans le cache, pendant 5 minutes.
