@@ -25,6 +25,7 @@ Vérifiez l’installation :
 
 ```bash
 npm run typecheck
+npm test
 ```
 
 ## Branches
@@ -81,6 +82,7 @@ git switch chapitre-06
 | C08-L04 | `npm run kalyo-shop` dans un second terminal, puis `npm run refus` (un refus sur la vraie API : le client demande à Iris de recopier son raisonnement), et `npm run repli` (un repli sur un autre modèle en plein flux, simulé par la fausse API) ; `npm run serveur` : la même demande dans le widget |
 | C08-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (trois tentatives de détourner Iris : ignorer ses consignes, se faire passer pour un autre client, et une consigne glissée par Hugo dans les instructions de livraison de sa commande, que l’outil `lire_commande` renvoie à Claude) |
 | C08-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (les trois tentatives de L05, rejouées contre les protections), puis `npm run serveur` et huit messages envoyés coup sur coup par `curl` (le septième reçoit un 429, avec `retry-after`), et un message de 2 001 caractères (400) |
+| C08-L07 | `npm test` (les outils contre le back-office, la boucle contre des réponses écrites d’avance, les cas limites et les tentatives d’injection : sans clé ni réseau, en moins d’une seconde) |
 
 ## Les conversations
 
@@ -246,6 +248,17 @@ protections :
   par minute et par client (au-delà, 429 avec `retry-after`), `MAX_TOURS`
   tours d’outils, et `max_tokens: 2000` par réponse ; une réponse coupée
   (`stop_reason: "max_tokens"`) est signalée dans le widget.
+
+## Les tests
+
+`npm test` lance les tests de `test/` avec le lanceur de Node : les outils
+d’Iris contre le back-office de démonstration, lancé sur un autre port, et sa
+boucle contre la fausse API, dont les réponses sont écrites d’avance. Ils
+couvrent les cas limites (refus, `max_tokens`, outil en erreur, entrée
+invalide, plafond de tours) et ce que le code garantit face aux tentatives
+d’injection, quoi que réponde Claude. Aucune clé, aucun appel facturé : ils
+tournent partout, à chaque changement. Ce que répond le vrai modèle à ces
+tentatives se regarde avec `npm run client-malin`.
 
 ## Le back-office de Kalyo Shop
 

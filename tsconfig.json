@@ -10,5 +10,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "kalyo-shop"]
+  "include": ["src", "kalyo-shop", "test"]
 }
