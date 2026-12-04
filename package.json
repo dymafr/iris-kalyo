@@ -36,6 +36,8 @@
     "choix-outil": "tsx --env-file=.env src/choix-outil.ts",
     "garde-fous": "tsx --env-file=.env src/garde-fous.ts",
     "comparer-boucles": "tsx --env-file=.env src/comparer-boucles.ts",
+    "erreurs-api": "tsx --env-file=.env src/erreurs-api.ts",
+    "fausse-api": "tsx src/lancer-fausse-api.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

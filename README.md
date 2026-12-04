@@ -76,6 +76,7 @@ git switch chapitre-06
 | C07-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run garde-fous` (la commande d’un autre client, rendue à Claude en `is_error`, puis le plafond de tours), puis, le back-office arrêté (Ctrl+C), `npm run chat -- --client lea "Bonjour, ma suspension Halo arrive quand ?"` |
 | C07-L07 | `KALYO_SHOP_LATENCE=1500 npm run kalyo-shop` dans un second terminal, puis `npm run serveur`, et http://localhost:3000 en Léa (`localStorage.setItem("iris-client-atelier-lumen", "lea")` dans la console, puis recharger) : « Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ? » (une ligne d’attente par appel d’outil, cochée à sa fin) |
 | C08-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-boucles -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (la même question, avec la boucle écrite à la main puis avec le Tool Runner du SDK), et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris sur le Tool Runner) |
+| C08-L02 | `npm run erreurs-api` (surcharge, panne, délai dépassé, requête invalide et erreur en plein flux, simulés par une fausse API locale, puis la même requête vers la vraie API), puis `npm run fausse-api -- surcharge` dans un second terminal, et `ANTHROPIC_BASE_URL=http://127.0.0.1:3200 ANTHROPIC_API_KEY=cle-factice npm run serveur` : un message dans le widget (ce que lit le client quand l’API est surchargée) |
 
 ## Les conversations
 
@@ -188,6 +189,22 @@ envoie la demande vers le catalogue : une recherche locale, par mots, en retient
 les cinq fiches les plus proches (`npm run chercher`), qui rejoignent la question
 du client en blocs `search_result`, citations activées. Les autres boutiques
 n’ont pas de catalogue.
+
+## Quand l’API échoue
+
+Le SDK réessaie seul, deux fois par défaut, une requête qui échoue par
+surcharge (529), panne (500), limite de débit (429), réseau ou délai dépassé,
+en attendant un peu plus à chaque fois. Ensuite, ou pour une erreur qu’une
+nouvelle tentative ne changerait pas (400, 401…), il lève une erreur typée :
+`Anthropic.OverloadedError`, `Anthropic.RateLimitError`,
+`Anthropic.APIConnectionTimeoutError`… Le serveur du chat en garde le détail
+dans son journal (classe, statut, type, `request-id`) et envoie au widget une
+phrase pour le client (`src/pannes.ts`).
+
+`src/fausse-api.ts` est une fausse API Messages, en local : elle répond ce que
+son scénario lui dit (une erreur, un délai, une réponse de Claude), avec une
+clé factice. Rien n’y est facturé, et la vraie clé n’y passe jamais :
+`ANTHROPIC_API_KEY=cle-factice` devant la commande l’emporte sur `.env`.
 
 ## Le back-office de Kalyo Shop
 

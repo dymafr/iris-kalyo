@@ -6,7 +6,12 @@ import { type EvenementOutil, outilsIris } from "./outils-iris.ts";
 
 export type { EvenementOutil };
 
-const anthropic = new Anthropic();
+// Le SDK réessaie seul, deux fois par défaut, une requête qui échoue par
+// surcharge, panne, limite de débit ou délai dépassé, en attendant un peu plus
+// à chaque fois. timeout : le délai d’attente d’une requête, 10 minutes par
+// défaut ; pour une réponse en flux, il court jusqu’à ses en-têtes. Un client
+// du chat n’attend pas si longtemps.
+const anthropic = new Anthropic({ timeout: 30_000 });
 
 // Les appels d’outils de MAX_TOURS réponses au plus sont exécutés
 export const MAX_TOURS = 5;

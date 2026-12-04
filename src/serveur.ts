@@ -8,6 +8,7 @@ import { type Piece, TAILLE_MAX_PIECE, TYPES_PIECES } from "./pieces.ts";
 import { listerBoutiques } from "./prompt.ts";
 import { MODELE, repondreEnDirect } from "./repondre.ts";
 import { decrireAppel } from "./outils-iris.ts";
+import { detailDePanne, estPassagere, messageDePanne } from "./pannes.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 
 // Le serveur du chat : la page de démonstration d’une boutique avec son widget,
@@ -137,9 +138,17 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
     } catch (erreur) {
       if (erreur instanceof Anthropic.APIUserAbortError) {
         requete.log.info({ boutique, client }, "Réponse interrompue par le client, flux vers l’API arrêté");
+      } else if (erreur instanceof Anthropic.APIError) {
+        // L’API n’a pas pu répondre, même après les nouvelles tentatives du SDK.
+        // Une panne passagère est un avertissement ; le reste, une erreur à corriger.
+        requete.log[estPassagere(erreur) ? "warn" : "error"](
+          { boutique, client, ...detailDePanne(erreur) },
+          "L’API n’a pas pu répondre",
+        );
+        envoyer("erreur", { message: messageDePanne(erreur) });
       } else {
         requete.log.error(erreur);
-        envoyer("erreur", { message: "Iris est indisponible pour le moment. Réessayez dans un instant." });
+        envoyer("erreur", { message: messageDePanne(erreur) });
       }
     }
     reponse.raw.end();
