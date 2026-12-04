@@ -69,6 +69,7 @@ git switch chapitre-06
 | C06-L06 | `npm run televerser` (les documents des boutiques dans l’API Files, et le poids d’une requête avant et après), puis `npm run chat -- --client lea "Et la livraison en Corse, ça prend combien de temps ?"` (les documents désignés par leur identifiant), et `npm run televerser -- --supprimer` |
 | C06-L07 | `npm run catalogue` (le catalogue de Bivouac Boréal en jetons, face à la fenêtre de contexte), puis `npm run chercher -- "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` (les fiches trouvées, en blocs `search_result`), et `npm run chat -- --boutique bivouac-boreal --client tom "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` |
 | C07-L01 | `npm run outil -- "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la suite décidée par le tri, puis la réponse de Claude telle quelle : un bloc `tool_use` et `stop_reason: "tool_use"`) |
+| C07-L02 | `npm run kalyo-shop` (le back-office, dans un second terminal), puis `curl http://localhost:3100/boutiques/atelier-lumen/clients/lea/commandes/KS-104823/suivi`, et `npm run executer-outil -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (l’appel demandé par Claude, exécuté contre le back-office) |
 
 ## Les conversations
 
@@ -175,6 +176,29 @@ envoie la demande vers le catalogue : une recherche locale, par mots, en retient
 les cinq fiches les plus proches (`npm run chercher`), qui rejoignent la question
 du client en blocs `search_result`, citations activées. Les autres boutiques
 n’ont pas de catalogue.
+
+## Le back-office de Kalyo Shop
+
+`npm run kalyo-shop` lance à part le back-office de la plateforme, sur
+http://localhost:3100 (`KALYO_SHOP_URL` dans `.env` pour une autre adresse) :
+une petite API Fastify, en lecture seule, sur les commandes des boutiques de
+démonstration (`kalyo-shop/base/<slug>.json`). Toutes ses routes partent d’un
+client dans une boutique :
+
+- `GET /boutiques/:boutique/clients/:client/commandes` : ses commandes ;
+- `…/commandes/:numero` : le détail d’une commande ;
+- `…/commandes/:numero/suivi` : le suivi du colis, avec le retard en jours ouvrés ;
+- `…/commandes/:numero/retour` : ce qui peut encore être retourné, article par
+  article, selon la politique de retour de la boutique.
+
+La commande d’un autre client répond 404, comme une commande qui n’existe pas.
+La date du jour est figée au 4 décembre 2026 (`KALYO_SHOP_AUJOURDHUI` la
+change) : les démonstrations donnent toujours le même résultat.
+
+Les outils d’Iris (`src/outils-iris.ts`, à ne pas confondre avec le dossier
+`outils/`, qui génère les PDF) appellent ce back-office par `src/back-office.ts`.
+La boutique et le client viennent de la session ; Claude ne donne que le
+numéro de commande.
 
 ## Versionner et comparer les prompts
 

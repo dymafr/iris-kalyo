@@ -1,0 +1,164 @@
+{
+  "retours": {
+    "politique": "Politique de retour d’Atelier Lumen, version du 1er octobre 2026",
+    "delai": 30,
+    "conditions": "non installé (ni fixé, ni raccordé), complet, dans son emballage d’origine",
+    "categories": {
+      "sur_mesure": { "exclu": "luminaire réalisé sur mesure (longueur de câble, finition ou teinte choisies à la commande)" },
+      "ampoule": { "conditions": "emballage scellé intact : une ampoule dont l’emballage scellé a été ouvert n’est pas reprise" },
+      "carte_cadeau": { "exclu": "carte cadeau" }
+    },
+    "produitAbime": { "delai": 3, "joursOuvres": true },
+    "frais": "étiquette Colissimo offerte en France métropolitaine ; à la charge du client depuis la Corse, la Belgique et le Luxembourg",
+    "remboursement": "au plus tard 14 jours après la réception du retour, avec le moyen de paiement de la commande",
+    "notes": ["Pas d’échange direct : le client retourne le produit et passe une nouvelle commande."]
+  },
+  "commandes": [
+    {
+      "numero": "KS-104655",
+      "client": "lea",
+      "passeeLe": "2026-10-15",
+      "destinataire": "Léa Garnier, 17 rue Fouré, 44000 Nantes",
+      "articles": [{ "ref": "AL-DUN-01", "nom": "Lampe à poser Dune, céramique sable", "prix": 139, "quantite": 1 }],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 139,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810410587",
+        "prevueLe": "2026-10-21",
+        "evenements": [
+          { "le": "2026-10-16T15:20:00+02:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-10-19T08:05:00+02:00", "lieu": "Carquefou (44)", "etape": "Colis arrivé sur le site de distribution", "statut": "en_transit" },
+          { "le": "2026-10-20T11:42:00+02:00", "lieu": "Nantes (44)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-104823",
+      "client": "lea",
+      "passeeLe": "2026-11-12",
+      "destinataire": "Léa Garnier, 17 rue Fouré, 44000 Nantes",
+      "articles": [
+        {
+          "ref": "AL-HAL-01-SM",
+          "nom": "Suspension Halo, finition laiton fumé réalisée à la commande",
+          "prix": 229,
+          "quantite": 1,
+          "categorie": "sur_mesure"
+        }
+      ],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 229,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810446219",
+        "prevueLe": "2026-12-02",
+        "evenements": [
+          { "le": "2026-11-27T14:10:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-11-28T05:35:00+01:00", "lieu": "Saint-Priest (69)", "etape": "Colis en transit sur la plateforme", "statut": "en_transit" },
+          { "le": "2026-11-30T07:55:00+01:00", "lieu": "Carquefou (44)", "etape": "Colis arrivé sur le site de distribution", "statut": "en_transit" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-104877",
+      "client": "ines",
+      "passeeLe": "2026-11-14",
+      "destinataire": "Inès Moreau, 5 rue de Gand, 59800 Lille",
+      "articles": [{ "ref": "AL-OPA-01", "nom": "Suspension Opaline, verre soufflé", "prix": 159, "quantite": 1 }],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 159,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810431976",
+        "prevueLe": "2026-11-19",
+        "evenements": [
+          { "le": "2026-11-17T16:02:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-11-19T10:18:00+01:00", "lieu": "Lille (59)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-104950",
+      "client": "noe",
+      "passeeLe": "2026-11-18",
+      "destinataire": "Noé Lefebvre, 8 rue Paul-Bert, 35000 Rennes",
+      "articles": [
+        { "ref": "AL-SIL-01", "nom": "Applique Sillage, verre soufflé opalin, laiton brossé", "prix": 95, "quantite": 1 },
+        {
+          "ref": "AL-AMP-E14",
+          "nom": "Ampoule LED filament E14 4 W, 2 700 K, emballage scellé",
+          "prix": 9.9,
+          "quantite": 2,
+          "categorie": "ampoule"
+        }
+      ],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 114.8,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810437754",
+        "prevueLe": "2026-11-24",
+        "evenements": [
+          { "le": "2026-11-20T14:45:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-11-21T06:10:00+01:00", "lieu": "Saint-Priest (69)", "etape": "Colis en transit sur la plateforme", "statut": "en_transit" },
+          { "le": "2026-11-23T12:31:00+01:00", "lieu": "Rennes (35)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-104990",
+      "client": "manon",
+      "passeeLe": "2026-11-21",
+      "destinataire": "Manon Petit, 40 cours Victor-Hugo, 33000 Bordeaux",
+      "articles": [{ "ref": "AL-DUN-01", "nom": "Lampe à poser Dune, céramique sable", "prix": 139, "quantite": 1 }],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 139,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810440308",
+        "prevueLe": "2026-11-27",
+        "evenements": [
+          { "le": "2026-11-24T15:30:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-11-26T11:04:00+01:00", "lieu": "Bordeaux (33)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-105012",
+      "client": "jules",
+      "passeeLe": "2026-11-28",
+      "destinataire": "Jules Bernard, 3 place Bellecour, 69002 Lyon",
+      "articles": [{ "ref": "AL-ATL-01", "nom": "Lampe de bureau Atlas, acier laqué noir", "prix": 119, "quantite": 1 }],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 119,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810449170",
+        "prevueLe": "2026-12-04",
+        "evenements": [
+          { "le": "2026-12-01T14:55:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-12-03T09:47:00+01:00", "lieu": "Lyon (69)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-105031",
+      "client": "sarah",
+      "passeeLe": "2026-11-30",
+      "destinataire": "Sarah Lambert, 22 rue Nationale, 37000 Tours",
+      "articles": [{ "ref": "AL-SIL-01", "nom": "Applique Sillage, verre soufflé opalin, laiton brossé", "prix": 95, "quantite": 1 }],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 95,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810452391",
+        "prevueLe": "2026-12-04",
+        "evenements": [
+          { "le": "2026-12-02T15:12:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-12-04T09:26:00+01:00", "lieu": "Tours (37)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    }
+  ]
+}

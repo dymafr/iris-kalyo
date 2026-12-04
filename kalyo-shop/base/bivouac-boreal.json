@@ -1,0 +1,63 @@
+{
+  "retours": {
+    "politique": "Retours et échanges de Bivouac Boréal, version du 1er septembre 2026",
+    "delai": 60,
+    "conditions": "non utilisé, avec ses étiquettes, dans son emballage d’origine",
+    "categories": {
+      "cartouche_gaz": { "exclu": "cartouche de gaz, qui ne voyage pas en retour" },
+      "aliment": { "exclu": "aliment de randonnée" },
+      "sous_vetement": { "conditions": "emballage non ouvert : un sous-vêtement ou des chaussettes dont l’emballage a été ouvert ne sont pas repris" },
+      "personnalise": { "exclu": "article personnalisé (broderie, découpe sur mesure)" }
+    },
+    "produitAbime": { "delai": 7, "joursOuvres": false },
+    "frais": "gratuit en point relais en France métropolitaine ; enlèvement à domicile 6,90 €, déduits du remboursement",
+    "remboursement": "au plus tard 14 jours après la réception du retour, avec le moyen de paiement de la commande",
+    "notes": [
+      "Pendant les 14 premiers jours après la réception, un article qui a servi reste repris, avec une décote de 20 % (trace d’usage légère) ou de 50 % (article sali ou marqué).",
+      "L’échange contre une autre taille ou une autre couleur du même modèle est gratuit, dans le délai de retour."
+    ]
+  },
+  "commandes": [
+    {
+      "numero": "KS-203344",
+      "client": "chloe",
+      "passeeLe": "2026-11-15",
+      "destinataire": "Chloé Martin, point relais Tabac de la Halle, 38000 Grenoble",
+      "articles": [{ "ref": "BB-SC-02794", "nom": "Sac de couchage Givre taille M, gris granit", "prix": 289, "quantite": 1 }],
+      "livraison": { "mode": "Mondial Relay, point relais", "prix": 0 },
+      "total": 289,
+      "colis": {
+        "transporteur": "Mondial Relay",
+        "numeroSuivi": "84159302",
+        "prevueLe": "2026-11-18",
+        "evenements": [
+          { "le": "2026-11-16T17:40:00+01:00", "lieu": "Chambéry (73)", "etape": "Colis pris en charge", "statut": "expediee" },
+          { "le": "2026-11-18T10:15:00+01:00", "lieu": "Grenoble (38)", "etape": "Colis disponible en point relais", "statut": "en_livraison" },
+          { "le": "2026-11-18T18:22:00+01:00", "lieu": "Grenoble (38)", "etape": "Colis retiré par le destinataire", "statut": "livree" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-203391",
+      "client": "tom",
+      "passeeLe": "2026-12-01",
+      "destinataire": "Tom Girard, 9 avenue de Chevêne, 74000 Annecy",
+      "articles": [
+        { "ref": "BB-TE-00001", "nom": "Tente Arête 2 places", "prix": 349, "quantite": 1 },
+        { "ref": "BB-RE-00001", "nom": "Réchaud Brasero", "prix": 64.9, "quantite": 1 },
+        { "ref": "BB-CA-00001", "nom": "Cartouche à visser 230 g", "prix": 6.5, "quantite": 2, "categorie": "cartouche_gaz" }
+      ],
+      "livraison": { "mode": "Colissimo, à domicile", "prix": 0 },
+      "total": 426.9,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23862201947",
+        "prevueLe": "2026-12-04",
+        "evenements": [
+          { "le": "2026-12-02T16:25:00+01:00", "lieu": "Chambéry (73)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-12-04T06:50:00+01:00", "lieu": "Annecy (74)", "etape": "Colis en cours de livraison", "statut": "en_livraison" }
+        ]
+      }
+    }
+  ]
+}

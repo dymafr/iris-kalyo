@@ -1,0 +1,77 @@
+{
+  "retours": {
+    "politique": "Politique de retour de Thés de la Brume, version du 15 octobre 2026",
+    "delai": 14,
+    "conditions": "paquet non ouvert, à la fermeture d’origine intacte",
+    "categories": {
+      "accessoire": { "conditions": "repris s’il n’a pas servi" }
+    },
+    "produitAbime": { "delai": 7, "joursOuvres": false },
+    "frais": "à la charge du client, par le transporteur de son choix, avec suivi",
+    "remboursement": "au plus tard 14 jours après la réception du retour, avec le moyen de paiement de la commande",
+    "notes": ["Un produit arrivé abîmé n’est pas renvoyé : il est remplacé ou remboursé sur photo."]
+  },
+  "commandes": [
+    {
+      "numero": "KS-301455",
+      "client": "margaux",
+      "passeeLe": "2026-10-26",
+      "destinataire": "Margaux Fontaine, 6 rue Saint-Michel, 29200 Brest",
+      "articles": [{ "ref": "TB-OGL-100S", "nom": "Oolong Grand Large, 100 g, sachet kraft", "prix": 18.5, "quantite": 2 }],
+      "livraison": { "mode": "Colissimo, colis suivi", "prix": 5.9 },
+      "total": 42.9,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23790218845",
+        "prevueLe": "2026-10-29",
+        "evenements": [
+          { "le": "2026-10-27T11:30:00+01:00", "lieu": "Brest (29)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-10-29T10:12:00+01:00", "lieu": "Brest (29)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      },
+      "retour": { "demandeLe": "2026-11-06", "recuLe": "2026-11-13", "rembourseLe": null }
+    },
+    {
+      "numero": "KS-301502",
+      "client": "julie",
+      "passeeLe": "2026-11-24",
+      "destinataire": "Julie Roux, 14 rue des Tanneurs, 67000 Strasbourg",
+      "articles": [
+        { "ref": "TB-EGB-100B", "nom": "Earl Grey de la Brume, 100 g, boîte métal", "prix": 15.9, "quantite": 1 },
+        { "ref": "TB-THF-08", "nom": "Théière en fonte, 0,8 L", "prix": 39, "quantite": 1, "categorie": "accessoire" }
+      ],
+      "livraison": { "mode": "Colissimo, colis suivi", "prix": 0 },
+      "total": 54.9,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810442760",
+        "prevueLe": "2026-11-27",
+        "evenements": [
+          { "le": "2026-11-24T16:05:00+01:00", "lieu": "Brest (29)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-11-27T13:48:00+01:00", "lieu": "Strasbourg (67)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    },
+    {
+      "numero": "KS-301536",
+      "client": "camille",
+      "passeeLe": "2026-11-25",
+      "destinataire": "Camille Rousseau, 21 avenue Jean-Jaurès, 31000 Toulouse",
+      "articles": [
+        { "ref": "TB-SEN-100B", "nom": "Sencha de la Brume, thé vert, 100 g, boîte métal", "prix": 16.9, "quantite": 1 },
+        { "ref": "TB-SOB-80S", "nom": "Sous-bois, infusion, 80 g, sachet kraft", "prix": 9.5, "quantite": 1 }
+      ],
+      "livraison": { "mode": "Colissimo, colis suivi", "prix": 5.9 },
+      "total": 32.3,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23810444105",
+        "prevueLe": "2026-11-28",
+        "evenements": [
+          { "le": "2026-11-26T15:40:00+01:00", "lieu": "Brest (29)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-11-28T11:16:00+01:00", "lieu": "Toulouse (31)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    }
+  ]
+}

@@ -29,6 +29,8 @@
     "catalogue": "tsx --env-file=.env src/mesurer-catalogue.ts",
     "chercher": "tsx --env-file=.env src/chercher.ts",
     "outil": "tsx --env-file=.env src/premier-outil.ts",
+    "kalyo-shop": "tsx --env-file=.env kalyo-shop/serveur.ts",
+    "executer-outil": "tsx --env-file=.env src/executer-outil.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
