@@ -17,18 +17,25 @@ const PRIX: Record<string, { entree: number; ecriture5m: number; ecriture1h: num
     "claude-haiku-5-5": { entree: 0.1, ecriture5m: 0.125, ecriture1h: 0.2, lecture: 0.01, sortie: 0.5 },
   };
 
+// Une recherche web coûte 10 $ les 1 000, en plus des jetons de ses résultats.
+// Une recherche en erreur n’est pas facturée.
+const PRIX_RECHERCHE_WEB = 10 / 1000;
+
 // Les compteurs de jetons d’une réponse ; ceux du cache sont absents des
 // jetons comptés avant l’envoi
 type Compteurs = Pick<Anthropic.Usage, "input_tokens" | "output_tokens"> &
   Partial<Pick<Anthropic.Usage, "cache_creation_input_tokens" | "cache_read_input_tokens" | "cache_creation">> & {
     // Chaque tentative d’une réponse, avec son modèle (bêta)
     iterations?: (Compteurs & { type: string; model?: string | null })[] | null;
+    // Les appels aux outils d’Anthropic, comptés par la réponse
+    server_tool_use?: { web_search_requests?: number } | null;
   };
 
 // Coût d’une requête en dollars. La réflexion du modèle est comptée dans
 // output_tokens, et facturée comme de la sortie. input_tokens ne compte que
 // les jetons lus hors du cache : ceux du cache ont leurs propres compteurs.
 export function calculerCout(modele: string, usage: Compteurs): number {
+  const recherches = (usage.server_tool_use?.web_search_requests ?? 0) * PRIX_RECHERCHE_WEB;
   // Après un repli, usage.iterations détaille chaque tentative, au prix de son
   // modèle ; l’usage de tête ne compte que la dernière. Une tentative refusée
   // avant toute sortie n’est facturée que pour certaines catégories de refus :
@@ -36,7 +43,7 @@ export function calculerCout(modele: string, usage: Compteurs): number {
   if (usage.iterations?.some((tentative) => tentative.type === "fallback_message")) {
     return usage.iterations.reduce(
       (cout, tentative) => cout + calculerCout(tentative.model ?? modele, { ...tentative, iterations: null }),
-      0,
+      recherches,
     );
   }
   const prix = PRIX[modele];
@@ -52,6 +59,7 @@ export function calculerCout(modele: string, usage: Compteurs): number {
       ecriture1h * prix.ecriture1h +
       (usage.cache_read_input_tokens ?? 0) * prix.lecture +
       usage.output_tokens * prix.sortie) /
-    1_000_000
+      1_000_000 +
+    recherches
   );
 }

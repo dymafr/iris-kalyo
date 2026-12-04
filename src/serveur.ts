@@ -148,7 +148,10 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
             cache_read_input_tokens: usage.cache_read_input_tokens,
             output_tokens: usage.output_tokens,
           })),
-          outils: tours.flatMap((tour) => tour.content.filter((bloc) => bloc.type === "tool_use").map((appel) => appel.name)),
+          // Les outils d’Iris (tool_use) et ceux d’Anthropic (server_tool_use)
+          outils: tours.flatMap((tour) =>
+            tour.content.filter((bloc) => bloc.type === "tool_use" || bloc.type === "server_tool_use").map((appel) => appel.name),
+          ),
           // Le modèle qui a répondu : un autre que celui d’Iris après un repli
           modeles: [...new Set(tours.map((tour) => tour.model))],
           cout: Number(tours.reduce((cout, tour) => cout + calculerCout(MODELE, tour.usage), 0).toFixed(6)),

@@ -10,6 +10,8 @@ import {
 import { avecResultats, chercherProduits, type Produit } from "./catalogue.ts";
 import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { type Preparation, preparerMessages } from "./historique.ts";
+import { RECHERCHE_WEB } from "./outils-anthropic.ts";
+import type { Appel } from "./outils-iris.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
@@ -90,9 +92,11 @@ export async function repondreEnDirect(
     avecResultats(produits, avecPiece(piece, preparation.messages)),
   );
 
-  // Chaque tour de la boucle a son flux : on y écoute le texte et les citations
+  // Chaque tour de la boucle a son flux : on y écoute le texte, les citations
+  // et les outils d’Anthropic
   let texteRecu = "";
   const numeroter = numeroterSources();
+  const appelsServeur = new Map<string, Appel>();
   const ecouter = (flux: BetaMessageStream) => {
     // L’événement text du SDK ne transmet que les morceaux de texte. Le texte
     // d’un nouveau tour commence un nouveau paragraphe.
@@ -108,6 +112,17 @@ export async function repondreEnDirect(
     // avec ses citations : à la fin du bloc, chaque passage cité reçoit un numéro
     flux.on("contentBlock", (bloc) => {
       if (bloc.type === "text" && bloc.citations?.length) surSources?.(numeroter(bloc.citations));
+      // Un outil d’Anthropic s’exécute pendant le flux : son appel complet
+      // (server_tool_use), puis son résultat, qui porte l’identifiant de l’appel.
+      // Le texte qui suit un résultat commence un nouveau paragraphe.
+      if (bloc.type === "server_tool_use") {
+        appelsServeur.set(bloc.id, bloc);
+        surOutil?.({ etat: "debut", appel: bloc });
+      } else if ("tool_use_id" in bloc) {
+        const appel = appelsServeur.get(bloc.tool_use_id);
+        if (appel) surOutil?.({ etat: "fin", appel });
+        debutDuTour = true;
+      }
     });
   };
 
@@ -122,6 +137,8 @@ export async function repondreEnDirect(
         system: systeme,
         messages,
         output_config: { effort: "low" },
+        // Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web
+        tools: [RECHERCHE_WEB],
         // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
         // défaut, et none. Les consignes du prompt le guident vers ses outils.
         // Le cache automatique : l’API place un point de cache sur le dernier

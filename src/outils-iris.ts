@@ -61,10 +61,13 @@ export interface EvenementOutil {
   appel: Appel;
 }
 
-// Ce que le chat affiche pendant un appel, à la première personne
+// Ce que le chat affiche pendant un appel, à la première personne : un outil
+// d’Iris, ou un outil d’Anthropic (server_tool_use)
 export function decrireAppel({ name, input }: Omit<Appel, "id">): string {
   const { numero_commande } = input as EntreeCommande;
   switch (name) {
+    case "web_search":
+      return `Je cherche « ${(input as { query: string }).query} » sur les sites officiels…`;
     case "lister_commandes":
       return "Je retrouve les commandes du compte…";
     case "lire_commande":

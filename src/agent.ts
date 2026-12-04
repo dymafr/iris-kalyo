@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
-import type { BetaToolRunnerParams } from "@anthropic-ai/sdk/resources/beta/messages";
+import type { BetaToolRunnerParams, BetaToolUnion } from "@anthropic-ai/sdk/resources/beta/messages";
 import type { Session } from "./back-office.ts";
 import { type EvenementOutil, outilsIris } from "./outils-iris.ts";
 
@@ -43,9 +43,10 @@ const plafondAtteint = (appel: Anthropic.Beta.BetaToolUseBlock): Anthropic.Beta.
 // Le code garde la main à chaque tour, dans le corps de la boucle : il y écoute
 // le flux et, au-delà du plafond, répond lui-même aux appels.
 // Elle rend la dernière réponse de Claude, celle de chaque tour, et toute la
-// conversation.
+// conversation. Les outils de la requête, ceux d’Anthropic, rejoignent ceux
+// d’Iris : l’API les exécute elle-même, le runner n’en voit que les résultats.
 export async function boucleAgent(
-  requete: Omit<BetaToolRunnerParams, "tools">,
+  requete: Omit<BetaToolRunnerParams, "tools"> & { tools?: BetaToolUnion[] },
   session: Session,
   { ecouter, surOutil, signal, maxTours = MAX_TOURS }: Options = {},
 ): Promise<{
@@ -56,8 +57,9 @@ export async function boucleAgent(
   const runner = anthropic.beta.messages.toolRunner(
     {
       ...requete,
-      // Les outils d’Iris, définition et exécution, pour le client de la session
-      tools: outilsIris(session, surOutil),
+      // Les outils d’Iris, définition et exécution, pour le client de la session,
+      // puis ceux d’Anthropic, simples définitions
+      tools: [...outilsIris(session, surOutil), ...(requete.tools ?? [])],
       // Chaque tour est un flux, qu’on écoute comme au chapitre 7
       stream: true,
       // Le runner passe par défaut par un fil de messages (message threads, en

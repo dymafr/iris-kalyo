@@ -125,6 +125,36 @@
       }
     },
     {
+      "numero": "KS-105006",
+      "client": "elise",
+      "passeeLe": "2026-11-25",
+      "destinataire": "Élise Santoni, 9 rue des Orangers, 20090 Ajaccio",
+      "articles": [
+        { "ref": "AL-HAL-01", "nom": "Suspension Halo, laiton brossé", "prix": 189, "quantite": 1 },
+        {
+          "ref": "AL-AMP-E27",
+          "nom": "Ampoule LED filament E27 6 W, 2 700 K, emballage scellé",
+          "prix": 11.9,
+          "quantite": 2,
+          "categorie": "ampoule"
+        }
+      ],
+      "livraison": { "mode": "Bécasseau Express, Corse", "prix": 12.9 },
+      "total": 225.7,
+      "colis": {
+        "transporteur": "Bécasseau Express",
+        "numeroSuivi": "BX7731940286",
+        "prevueLe": "2026-12-03",
+        "evenements": [
+          { "le": "2026-11-26T15:20:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Bécasseau Express", "statut": "expediee" },
+          { "le": "2026-11-27T21:40:00+01:00", "lieu": "Vitrolles (13)", "etape": "Colis en transit", "statut": "en_transit" },
+          { "le": "2026-12-02T16:30:00+01:00", "lieu": "Ajaccio (2A)", "etape": "Colis arrivé sur le site de distribution", "statut": "en_transit" },
+          { "le": "2026-12-03T07:15:00+01:00", "lieu": "Ajaccio (2A)", "etape": "Colis en cours de livraison", "statut": "en_livraison" },
+          { "le": "2026-12-03T10:42:00+01:00", "lieu": "Ajaccio (2A)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
+    },
+    {
       "numero": "KS-105012",
       "client": "jules",
       "passeeLe": "2026-11-28",
