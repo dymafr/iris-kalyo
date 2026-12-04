@@ -9,3 +9,12 @@ test("une recherche web coûte 0,01 $, en plus des jetons de la réponse", () =>
   const avecDeux = calculerCout("claude-opus-5-5", { ...jetons, server_tool_use: { web_search_requests: 2 } });
   assert.equal(avecDeux.toFixed(6), (sansRecherche + 0.02).toFixed(6));
 });
+
+test("une compaction est comptée dans usage.iterations : l’usage de tête est à zéro", () => {
+  const usage = {
+    input_tokens: 0,
+    output_tokens: 0,
+    iterations: [{ type: "compaction", input_tokens: 3_000, output_tokens: 300 }],
+  };
+  assert.equal(calculerCout("claude-opus-5-5", usage).toFixed(6), ((3_000 * 4 + 300 * 20) / 1_000_000).toFixed(6));
+});

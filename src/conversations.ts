@@ -10,7 +10,7 @@ const base = new DatabaseSync("donnees/iris.sqlite");
 
 // Une ligne par message. Une conversation, ce sont les messages d’un client
 // dans une boutique, dans l’ordre où ils ont été écrits.
-// Une conversation longue a aussi un résumé de ses premiers messages.
+// Une conversation longue a aussi la compaction de ses premiers messages.
 base.exec(`
   CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -21,10 +21,10 @@ base.exec(`
     cree_le TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS messages_par_conversation ON messages (boutique, client, id);
-  CREATE TABLE IF NOT EXISTS resumes (
+  CREATE TABLE IF NOT EXISTS compactions (
     boutique TEXT NOT NULL,
     client TEXT NOT NULL,
-    texte TEXT NOT NULL,
+    bloc TEXT NOT NULL,
     messages INTEGER NOT NULL,
     PRIMARY KEY (boutique, client)
   );
@@ -43,9 +43,11 @@ base.exec(`
 // Un message enregistré : son contenu est toujours du texte
 export type MessageTexte = Anthropic.MessageParam & { content: string };
 
-// Le résumé des premiers messages d’une conversation, et combien il en remplace
-export interface Resume {
-  texte: string;
+// La compaction des premiers messages d’une conversation : le bloc rendu par
+// l’API, gardé tel quel (son résumé et sa signature), et combien de messages
+// enregistrés il remplace
+export interface Compaction {
+  bloc: Anthropic.Beta.BetaCompactionBlockParam;
   messages: number;
 }
 
@@ -73,20 +75,22 @@ export function enregistrerEchange(
     .run(boutique, client, question, boutique, client, reponse);
 }
 
-export function lireResume(boutique: string, client: string): Resume | undefined {
-  return base
-    .prepare("SELECT texte, messages FROM resumes WHERE boutique = ? AND client = ?")
-    .get(boutique, client) as Resume | undefined;
+export function lireCompaction(boutique: string, client: string): Compaction | undefined {
+  const ligne = base
+    .prepare("SELECT bloc, messages FROM compactions WHERE boutique = ? AND client = ?")
+    .get(boutique, client) as { bloc: string; messages: number } | undefined;
+  return ligne && { bloc: JSON.parse(ligne.bloc), messages: ligne.messages };
 }
 
-// Un nouveau résumé remplace le précédent : il le contient déjà
-export function enregistrerResume(boutique: string, client: string, resume: Resume): void {
+// Une nouvelle compaction remplace la précédente : son bloc résume déjà l’ancien.
+// Le bloc est enregistré en JSON, tel que l’API l’a rendu : un bloc modifié serait refusé.
+export function enregistrerCompaction(boutique: string, client: string, compaction: Compaction): void {
   base
     .prepare(
-      `INSERT INTO resumes (boutique, client, texte, messages) VALUES (?, ?, ?, ?)
-       ON CONFLICT (boutique, client) DO UPDATE SET texte = excluded.texte, messages = excluded.messages`,
+      `INSERT INTO compactions (boutique, client, bloc, messages) VALUES (?, ?, ?, ?)
+       ON CONFLICT (boutique, client) DO UPDATE SET bloc = excluded.bloc, messages = excluded.messages`,
     )
-    .run(boutique, client, resume.texte, resume.messages);
+    .run(boutique, client, JSON.stringify(compaction.bloc), compaction.messages);
 }
 
 // Une demande transmise à un conseiller, avec le tri qui la résume

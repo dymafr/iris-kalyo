@@ -39,8 +39,9 @@ export function calculerCout(modele: string, usage: Compteurs): number {
   // Après un repli, usage.iterations détaille chaque tentative, au prix de son
   // modèle ; l’usage de tête ne compte que la dernière. Une tentative refusée
   // avant toute sortie n’est facturée que pour certaines catégories de refus :
-  // la somme est un majorant.
-  if (usage.iterations?.some((tentative) => tentative.type === "fallback_message")) {
+  // la somme est un majorant. Une compaction (bêta) a un usage de tête à zéro :
+  // le résumé est compté dans usage.iterations, qui se somment de même.
+  if (usage.iterations?.some((tentative) => tentative.type === "fallback_message" || tentative.type === "compaction")) {
     return usage.iterations.reduce(
       (cout, tentative) => cout + calculerCout(tentative.model ?? modele, { ...tentative, iterations: null }),
       recherches,
