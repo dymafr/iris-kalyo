@@ -20,7 +20,8 @@ const compterPages = (pdf: Buffer) => pdf.toString("latin1").match(/\/Type\s*\/P
 console.log(`Modèle : ${MODELE}, une première question avec le prompt d’Iris`);
 for (const boutique of listerBoutiques()) {
   const systeme = construirePromptSysteme(chargerBoutique(boutique));
-  const [politique, cgv] = blocsDocuments(boutique);
+  // countTokens n’accepte pas les fichiers téléversés : les documents partent en entier
+  const [politique, cgv] = blocsDocuments(boutique, { televerses: false });
   if (!politique || !cgv) throw new Error(`${boutique} : documents manquants`);
   const mots = chargerDocuments(boutique).reduce((total, document) => total + document.texte.split(/\s+/).length, 0);
   const pdf = readFileSync(`boutiques/${boutique}/politique-de-retour.pdf`);

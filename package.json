@@ -25,6 +25,7 @@
     "jetons-image": "tsx --env-file=.env src/jetons-image.ts",
     "citations": "tsx --env-file=.env src/citations.ts",
     "cache": "tsx --env-file=.env src/mesurer-cache.ts",
+    "televerser": "tsx --env-file=.env src/televerser.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

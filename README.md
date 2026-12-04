@@ -66,6 +66,7 @@ git switch chapitre-06
 | C06-L03 | `npm run jetons-image -- conversations/photos/boite-the-cabossee.jpg conversations/photos/boite-the-cabossee-petite.jpg` (ce que coûte une photo, selon sa taille), puis `npm run chat -- --boutique thes-de-la-brume --client camille --piece conversations/photos/boite-the-cabossee.jpg "Bonjour, ma boîte de Sencha est arrivée comme ça, commande KS-301536. Je fais comment ?"`, et `npm run serveur` : une photo jointe dans le widget (le trombone) |
 | C06-L04 | `npm run citations -- "Je peux renvoyer une ampoule que j’ai essayée ?"` (les citations dans le flux, puis dans le message final), puis `npm run chat -- --client lea "Je peux renvoyer une ampoule que j’ai essayée ?"` (les sources après la réponse), et `npm run serveur` : les sources sous la réponse, dans le widget |
 | C06-L05 | `npm run cache` (deux messages d’un client, puis le premier d’un autre : ce que le cache écrit et relit, et ce que chaque message coûte), puis `npm run chat -- --client lea "Et la livraison en Corse ?"` (les jetons lus dans le cache) |
+| C06-L06 | `npm run televerser` (les documents des boutiques dans l’API Files, et le poids d’une requête avant et après), puis `npm run chat -- --client lea "Et la livraison en Corse, ça prend combien de temps ?"` (les documents désignés par leur identifiant), et `npm run televerser -- --supprimer` |
 
 ## Les conversations
 
@@ -154,6 +155,13 @@ dernier document, gardé une heure, que partagent tous les clients d’une
 boutique, et le cache automatique de la requête, qui suit la conversation et
 expire après 5 minutes sans message. `src/cout.ts` compte chaque jeton à son
 prix : lu hors du cache, écrit dans le cache (selon sa durée) ou relu.
+
+`npm run televerser` téléverse les documents de chaque boutique dans l’API
+Files (`src/fichiers.ts`) : les requêtes les désignent ensuite par leur
+identifiant, sans transporter leur contenu. Les identifiants vont dans
+`fichiers.local.json`, ignoré par Git : ils ne valent que dans le workspace de
+votre clé. Sans ce fichier, les documents partent en entier, comme avant.
+`npm run televerser -- --supprimer` efface les fichiers du workspace.
 
 ## Versionner et comparer les prompts
 

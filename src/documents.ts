@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import type Anthropic from "@anthropic-ai/sdk";
+import { idFichier } from "./fichiers.ts";
 
 // Un document de la boutique, qu’Iris consulte pour répondre
 export interface Document {
   titre: string;
+  fichier: string; // son nom dans boutiques/<slug>/
   texte: string;
 }
 
@@ -12,6 +14,7 @@ export function chargerDocuments(boutique: string): Document[] {
   return [
     {
       titre: "Conditions générales de vente",
+      fichier: "cgv.md",
       texte: readFileSync(`boutiques/${boutique}/cgv.md`, "utf8"),
     },
   ];
@@ -45,11 +48,27 @@ export function blocPdf(donnees: string, titre: string): Anthropic.DocumentBlock
   };
 }
 
+// Un document téléversé (npm run televerser), désigné par son identifiant :
+// la requête ne transporte plus son contenu, l’API le retrouve de son côté
+export function blocFichier(idFichier: string, titre: string): Anthropic.DocumentBlockParam {
+  return { type: "document", source: { type: "file", file_id: idFichier }, title: titre, citations };
+}
+
 // Tous les documents d’une boutique, en blocs : sa politique de retour en PDF,
-// puis ses CGV en texte
-export function blocsDocuments(boutique: string): Anthropic.DocumentBlockParam[] {
-  const politique = readFileSync(`boutiques/${boutique}/politique-de-retour.pdf`).toString("base64");
-  const documents = [blocPdf(politique, "Politique de retour"), ...chargerDocuments(boutique).map(blocTexte)];
+// puis ses CGV en texte. Un document téléversé part avec son identifiant, les
+// autres en entier ; televerses: false les envoie tous en entier.
+export function blocsDocuments(boutique: string, { televerses = true } = {}): Anthropic.DocumentBlockParam[] {
+  const id = (fichier: string) => (televerses ? idFichier(boutique, fichier) : undefined);
+  const idPolitique = id("politique-de-retour.pdf");
+  const documents = [
+    idPolitique
+      ? blocFichier(idPolitique, "Politique de retour")
+      : blocPdf(readFileSync(`boutiques/${boutique}/politique-de-retour.pdf`).toString("base64"), "Politique de retour"),
+    ...chargerDocuments(boutique).map((document) => {
+      const idDocument = id(document.fichier);
+      return idDocument ? blocFichier(idDocument, document.titre) : blocTexte(document);
+    }),
+  ];
 
   // Un point de cache sur le dernier document : tout ce qui le précède, prompt
   // système compris, est gardé en cache une heure. Ce préfixe est le même pour

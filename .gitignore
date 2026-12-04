@@ -6,3 +6,7 @@ node_modules/
 
 # Les conversations des clients : la base SQLite reste sur le serveur
 donnees/
+
+# Les identifiants des fichiers téléversés : ils ne valent que dans le workspace
+# de la clé qui les a créés (npm run televerser)
+fichiers.local.json

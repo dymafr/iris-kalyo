@@ -56,9 +56,11 @@ for (const bloc of message.content) {
 console.log(`\nJetons en entrée : ${message.usage.input_tokens}, en sortie : ${message.usage.output_tokens}`);
 
 // Ce que les citations ajoutent en entrée : la même requête, comptée sans elles
-const documentsSansCitations = blocsDocuments(boutique).map((bloc) =>
-  bloc.type === "document" ? { ...bloc, citations: { enabled: false } } : bloc,
-);
+// (countTokens n’accepte pas les fichiers téléversés : les documents partent en entier)
+const documentsSansCitations = blocsDocuments(boutique, { televerses: false }).map((bloc) => ({
+  ...bloc,
+  citations: { enabled: false },
+}));
 const { input_tokens: sansCitations } = await anthropic.messages.countTokens({
   model: MODELE,
   system: construirePromptSysteme(chargerBoutique(boutique)),
