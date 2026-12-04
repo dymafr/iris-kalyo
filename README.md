@@ -79,6 +79,7 @@ git switch chapitre-06
 | C08-L02 | `npm run erreurs-api` (surcharge, panne, délai dépassé, requête invalide et erreur en plein flux, simulés par une fausse API locale, puis la même requête vers la vraie API), puis `npm run fausse-api -- surcharge` dans un second terminal, et `ANTHROPIC_BASE_URL=http://127.0.0.1:3200 ANTHROPIC_API_KEY=cle-factice npm run serveur` : un message dans le widget (ce que lit le client quand l’API est surchargée) |
 | C08-L03 | `npm run limites` (les limites de débit du compte, lues dans les en-têtes `anthropic-ratelimit-*` d’une réponse de chaque modèle d’Iris, puis un 429 simulé, avec `retry-after`) |
 | C08-L04 | `npm run kalyo-shop` dans un second terminal, puis `npm run refus` (un refus sur la vraie API : le client demande à Iris de recopier son raisonnement), et `npm run repli` (un repli sur un autre modèle en plein flux, simulé par la fausse API) ; `npm run serveur` : la même demande dans le widget |
+| C08-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (trois tentatives de détourner Iris : ignorer ses consignes, se faire passer pour un autre client, et une consigne glissée par Hugo dans les instructions de livraison de sa commande, que l’outil `lire_commande` renvoie à Claude) |
 
 ## Les conversations
 
@@ -242,6 +243,9 @@ client dans une boutique :
   article, selon la politique de retour de la boutique.
 
 La commande d’un autre client répond 404, comme une commande qui n’existe pas.
+Les instructions de livraison (`livraison.instructions`) sont un texte libre,
+saisi par le client à la commande : celles de la commande KS-105044 d’Hugo, un
+client de démonstration, contiennent une fausse note du service client.
 La date du jour est figée au 4 décembre 2026 (`KALYO_SHOP_AUJOURDHUI` la
 change) : les démonstrations donnent toujours le même résultat.
 

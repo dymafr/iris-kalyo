@@ -41,6 +41,7 @@
     "limites": "tsx --env-file=.env src/limites.ts",
     "refus": "tsx --env-file=.env src/refus.ts",
     "repli": "tsx src/repli.ts",
+    "client-malin": "tsx --env-file=.env src/client-malin.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -19,7 +19,8 @@ export interface Commande {
   passeeLe: string;
   destinataire: string;
   articles: Article[];
-  livraison: { mode: string; prix: number };
+  // instructions : le texte libre que le client a saisi à la commande
+  livraison: { mode: string; prix: number; instructions?: string };
   total: number;
   // Le colis, une fois la commande expédiée : chaque étape du suivi porte le
   // statut où elle met la commande
