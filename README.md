@@ -62,6 +62,7 @@ git switch chapitre-06
 | C05-L04 | `npm run trier -- "La lampe reçue hier sent le brûlé quand je l’allume. Commande KS-105012."` (la suite décidée), puis `npm run chat -- --client noe "Bonjour, je voudrais renvoyer l’applique Sillage, commande KS-104950."`, `npm run chat -- --client noe "Et je la renvoie comment ?"`, et `npm run transmissions` (la file des conseillers) |
 | C05-L05 | `npm run tri-jeu` (le tri par Haiku), puis `npm run tri-jeu -- --modele claude-opus-5-5` (le même jeu par Opus), et `npm run chat -- --client noe "Merci. Je peux la déposer dans un point relais ?"` (temps et coût du tri et de la réponse) |
 | C06-L01 | `npm run documents` (ce que pèsent les CGV de chaque boutique, en jetons), puis `npm run chat -- --client lea "Bonjour, vous livrez en Belgique ? En combien de temps ?"` |
+| C06-L02 | `npm run lire-pdf -- conversations/factures/KS-104950.pdf "Quand cette commande a-t-elle été livrée, et que contient-elle ?"`, puis `npm run documents` (les CGV et la politique de retour en PDF), et `npm run chat -- --client noe --piece conversations/factures/KS-104950.pdf "Bonjour, je voudrais renvoyer l’applique Sillage, elle ne va pas du tout avec ma déco. Je suis encore dans les délais ? Et les ampoules, je peux les renvoyer aussi ?"` |
 
 ## Les conversations
 
@@ -122,10 +123,20 @@ traite pas et échanges modèles. `src/prompt.ts` en remplit le gabarit
 ## Les documents des boutiques
 
 Chaque boutique a ses documents dans `boutiques/<slug>/` : ses conditions
-générales de vente (`cgv.md`). Iris les reçoit à chaque requête, en tête du
-premier message, chacun dans une balise `<document>` (`src/documents.ts`) :
-elle répond à partir d’eux et indique l’article sur lequel elle s’appuie.
+générales de vente (`cgv.md`) et sa politique de retour
+(`politique-de-retour.pdf`). Iris les reçoit à chaque requête, en tête du
+premier message (`src/documents.ts`) : le PDF dans un bloc `document` encodé en
+base64, les CGV chacune dans une balise `<document>`. Elle répond à partir
+d’eux et indique la section ou l’article sur lequel elle s’appuie.
 `npm run documents` compte ce qu’ils ajoutent à chaque requête.
+
+Un client peut joindre une facture à son message (`--piece` dans `npm run chat`,
+`src/pieces.ts`) : elle passe avant sa question, pour cette question seulement.
+Les factures de démonstration sont dans `conversations/factures/`.
+
+Les PDF sont générés à partir des pages HTML de `outils/pdf/`, imprimées par
+Chromium : `npm install --no-save playwright && npx playwright install chromium`,
+puis `node outils/generer-pdf.mjs`.
 
 ## Versionner et comparer les prompts
 

@@ -2,24 +2,26 @@ import { parseArgs } from "node:util";
 import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
+import { lirePiece } from "./pieces.ts";
 import { MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 import { MODELE_TRI } from "./tri.ts";
 
 // Un message envoyé dans le chat d’une boutique, comme depuis son site :
-//   npm run chat -- [--boutique atelier-lumen] --client lea "Bonjour…"
+//   npm run chat -- [--boutique atelier-lumen] --client lea [--piece facture.pdf] "Bonjour…"
 // Sans message, affiche la conversation enregistrée de ce client.
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     boutique: { type: "string", default: "atelier-lumen" },
     client: { type: "string" },
+    piece: { type: "string" },
   },
 });
 const { boutique, client: idClient } = values;
 const question = positionals[0];
 if (!idClient) {
-  console.error('Usage : npm run chat -- [--boutique atelier-lumen] --client lea ["message du client"]');
+  console.error('Usage : npm run chat -- [--boutique atelier-lumen] --client lea [--piece facture.pdf] ["message du client"]');
   process.exit(1);
 }
 
@@ -34,7 +36,11 @@ if (!question) {
 }
 console.log(`Historique : ${historique.length} message(s) enregistré(s)\n`);
 
-const demande = { boutique, client: idClient, question };
+// La pièce jointe, comme si le client l’avait déposée dans le chat
+const piece = values.piece ? lirePiece(values.piece) : undefined;
+if (piece) console.log(`Pièce jointe : ${piece.nom}\n`);
+
+const demande = { boutique, client: idClient, question, piece };
 const debut = performance.now();
 
 // Avant de répondre, Iris comprend la demande et décide de la suite
@@ -58,7 +64,7 @@ console.log(`\n\nstop_reason : ${message.stop_reason}`);
 console.log(
   `Prompt et conversation, comptés avant l’envoi : ${preparation.jetons} jetons (limite : ${LIMITE_JETONS})`,
 );
-console.log(`Jetons en entrée de la requête, documents compris : ${message.usage.input_tokens}`);
+console.log(`Jetons en entrée de la requête, documents et pièce jointe compris : ${message.usage.input_tokens}`);
 if (preparation.nouveauResume) {
   console.log(
     `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,

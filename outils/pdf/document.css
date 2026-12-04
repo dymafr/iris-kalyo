@@ -1,0 +1,24 @@
+/* Mise en page commune des politiques de retour et des factures */
+* { box-sizing: border-box; }
+body { margin: 0; font: 10.5pt/1.5 Inter, "DejaVu Sans", sans-serif; color: #24201c; }
+header { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 10pt; border-bottom: 2pt solid var(--accent); margin-bottom: 16pt; }
+.marque { font-size: 15pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.hebergee { font-size: 8.5pt; color: #777; }
+h1 { margin: 0 0 4pt; font-size: 20pt; }
+h2 { margin: 18pt 0 6pt; font-size: 13pt; color: var(--accent); }
+h3 { margin: 12pt 0 5pt; font-size: 11pt; }
+p { margin: 0 0 7pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+li { margin-bottom: 3pt; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; }
+th, td { padding: 5pt 7pt; text-align: left; vertical-align: top; border-bottom: 0.6pt solid #d9d2c8; }
+th { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.04em; color: #6b6158; background: var(--fond); }
+.sous-titre { color: #6b6158; margin-bottom: 14pt; }
+.encadre { padding: 8pt 10pt; border-left: 3pt solid var(--accent); background: var(--fond); margin: 8pt 0 10pt; }
+.saut { break-before: page; }
+.nombre { text-align: right; white-space: nowrap; }
+.total td { font-weight: 700; border-bottom: 0; }
+.blocs { display: flex; justify-content: space-between; gap: 24pt; margin-bottom: 16pt; }
+.blocs div { flex: 1; }
+.etiquette { font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.05em; color: #6b6158; }
+.mentions { margin-top: 22pt; font-size: 8.5pt; color: #6b6158; }

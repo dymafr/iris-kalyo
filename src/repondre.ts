@@ -5,8 +5,9 @@ import {
   lireConversation,
   lireResume,
 } from "./conversations.ts";
-import { avecDocuments, chargerDocuments } from "./documents.ts";
+import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { type Preparation, preparerMessages } from "./historique.ts";
+import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
 
@@ -18,6 +19,7 @@ export interface Demande {
   boutique: string;
   client: string;
   question: string;
+  piece?: Piece; // une facture en PDF, par exemple
 }
 
 // Le texte d’une réponse, sans les blocs de réflexion
@@ -34,7 +36,7 @@ export function texteDe(message: Anthropic.Message): string {
 // La suite décidée par le tri entre dans le prompt de cette réponse.
 // Quand signal est déclenché, le flux vers l’API s’arrête.
 export async function repondreEnDirect(
-  { boutique, client, question }: Demande,
+  { boutique, client, question, piece }: Demande,
   suite: Suite,
   surTexte: (texte: string) => void,
   signal?: AbortSignal,
@@ -58,9 +60,10 @@ export async function repondreEnDirect(
     enregistrerResume(boutique, client, preparation.nouveauResume);
   }
 
-  // Les documents de la boutique s’ajoutent ensuite, en tête : la limite de
-  // l’historique porte sur la conversation, pas sur eux
-  const messages = avecDocuments(chargerDocuments(boutique), preparation.messages);
+  // Les documents de la boutique s’ajoutent ensuite, en tête, et la pièce
+  // jointe avec la question : la limite de l’historique porte sur la
+  // conversation, pas sur eux
+  const messages = avecDocuments(blocsDocuments(boutique), avecPiece(piece, preparation.messages));
 
   const stream = anthropic.messages.stream(
     {
@@ -84,12 +87,12 @@ export async function repondreEnDirect(
   try {
     // finalMessage attend la fin du flux et rend le message complet, usage compris
     const message = await stream.finalMessage();
-    enregistrerEchange(boutique, client, question, texteDe(message));
+    enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteDe(message));
     return { message, preparation };
   } catch (erreur) {
     // Interrompue : le client a déjà lu le début, il entre dans l’historique
     if (erreur instanceof Anthropic.APIUserAbortError && texteRecu) {
-      enregistrerEchange(boutique, client, question, `${texteRecu} […]`);
+      enregistrerEchange(boutique, client, texteAvecPiece(question, piece), `${texteRecu} […]`);
     }
     throw erreur;
   }
