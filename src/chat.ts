@@ -3,6 +3,7 @@ import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
 import { lirePiece } from "./pieces.ts";
+import { LONGUEUR_MAX_MESSAGE } from "./plafonds.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 import type { Source } from "./sources.ts";
@@ -22,6 +23,10 @@ const { values, positionals } = parseArgs({
 });
 const { boutique, client: idClient } = values;
 const question = positionals[0];
+if (question && question.length > LONGUEUR_MAX_MESSAGE) {
+  console.error(`Message trop long : ${question.length} caractères, ${LONGUEUR_MAX_MESSAGE} au plus`);
+  process.exit(1);
+}
 if (!idClient) {
   console.error('Usage : npm run chat -- [--boutique atelier-lumen] --client lea [--piece facture.pdf] ["message du client"]');
   process.exit(1);

@@ -8,6 +8,7 @@ import { type Piece, TAILLE_MAX_PIECE, TYPES_PIECES } from "./pieces.ts";
 import { listerBoutiques } from "./prompt.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { decrireAppel } from "./outils-iris.ts";
+import { LONGUEUR_MAX_MESSAGE, limiteurDeMessages } from "./plafonds.ts";
 import { detailDePanne, estPassagere, messageDePanne } from "./pannes.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 
@@ -37,6 +38,10 @@ const parametres = {
   required: ["boutique", "client"],
 };
 
+// Au plus 6 messages par minute pour un même client d’une boutique. Le client
+// vient ici du navigateur ; un vrai site le tirerait de sa session.
+const limiter = limiteurDeMessages({ max: 6, fenetre: 60_000 });
+
 // La conversation enregistrée, que le widget réaffiche à l’ouverture
 app.get<Conversation>(
   "/api/boutiques/:boutique/conversations/:client",
@@ -53,7 +58,7 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
       body: {
         type: "object",
         properties: {
-          message: { type: "string", minLength: 1, maxLength: 2000 },
+          message: { type: "string", minLength: 1, maxLength: LONGUEUR_MAX_MESSAGE },
           // Une photo ou un PDF joint au message, encodé en base64
           piece: {
             type: "object",
@@ -73,6 +78,16 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
   async (requete, reponse) => {
     const { boutique, client } = requete.params;
     const { message: question, piece } = requete.body;
+
+    // Trop de messages : 429, avant tout appel à l’API
+    const rythme = limiter(`${boutique}/${client}`);
+    if (!rythme.accepte) {
+      requete.log.warn({ boutique, client, reessayerDans: rythme.reessayerDans }, "Trop de messages");
+      return reponse
+        .code(429)
+        .header("retry-after", rythme.reessayerDans)
+        .send({ message: `Vous envoyez beaucoup de messages. Réessayez dans ${rythme.reessayerDans} s.` });
+    }
 
     // On écrit soi-même la réponse HTTP, qui reste ouverte le temps du flux
     reponse.hijack();
@@ -117,6 +132,8 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
         // La catégorie seule : stop_details porte un fallback_credit_token, un crédit de l’organisation
         requete.log.warn({ boutique, client, refus: message.stop_details?.category }, "Réponse refusée");
       } else {
+        // max_tokens : la réponse a été coupée, le widget le signale
+        if (message.stop_reason === "max_tokens") requete.log.warn({ boutique, client }, "Réponse coupée par max_tokens");
         envoyer("fin", { stop_reason: message.stop_reason });
       }
       // Les jetons de chaque tour de la boucle, cache compris, les outils

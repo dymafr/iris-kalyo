@@ -142,6 +142,12 @@
         body: JSON.stringify(corps),
         signal: enCours.signal,
       });
+      // Trop de messages : le serveur dit quand réessayer
+      if (reponse.status === 429) {
+        bulle.textContent = (await reponse.json()).message;
+        bulle.classList.add("iris-erreur");
+        return;
+      }
       if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
       const lecteur = reponse.body.pipeThrough(new TextDecoderStream()).getReader();
       let tampon = "";
@@ -173,6 +179,7 @@
           }
           if (evenement === "outil" && donnees.etat === "fin") document.getElementById(donnees.id)?.classList.add("fini");
           if (evenement === "texte") bulle.append(donnees.texte);
+          if (evenement === "fin" && donnees.stop_reason === "max_tokens") ajouter("iris-note", "Réponse coupée");
           if (evenement === "sources") citer(bulle, donnees.sources);
           // Une erreur, ou un refus : le message remplace le texte déjà reçu
           if (evenement === "erreur" || evenement === "refus") {

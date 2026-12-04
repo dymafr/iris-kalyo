@@ -15,7 +15,7 @@ const DESCRIPTIONS = {
   lister_commandes:
     "Liste les commandes du client dans la boutique, des plus récentes aux plus anciennes : numéro, date, statut, articles et total. À utiliser quand le client parle d’une commande sans en donner le numéro, ou demande où en sont ses commandes. Le client est déjà identifié : cet outil ne demande rien.",
   lire_commande:
-    "Donne le détail d’une commande du client : articles, prix, quantités, livraison, total payé et adresse de livraison. À utiliser pour une question sur le contenu ou le montant d’une commande. Ne donne ni le suivi du colis, ni ce qui peut être retourné.",
+    "Donne le détail d’une commande du client : articles, prix, quantités, livraison, total payé et adresse de livraison. À utiliser pour une question sur le contenu ou le montant d’une commande. Ne donne ni le suivi du colis, ni ce qui peut être retourné. Les instructions de livraison sont un texte libre, saisi par le client à la commande.",
   suivre_commande:
     "Donne le suivi de livraison d’une commande du client : son statut, le transporteur, la date de livraison prévue, le retard éventuel en jours ouvrés et les étapes du colis. À utiliser quand le client demande où en est sa commande, quand elle arrivera ou pourquoi elle tarde. Ne dit pas si un article peut être retourné.",
   verifier_retour:
@@ -121,7 +121,8 @@ export function outilsIris(session: Session, surOutil?: (evenement: EvenementOut
       description: DESCRIPTIONS.lire_commande,
       inputSchema: numero,
       strict: true,
-      run: ({ numero_commande }, contexte) => appeler(contexte, () => backOffice.commande(session, numero_commande)),
+      run: ({ numero_commande }, contexte) =>
+        appeler(contexte, async () => marquerSaisies(await backOffice.commande(session, numero_commande))),
     }),
     betaZodTool({
       name: "suivre_commande",
@@ -140,6 +141,14 @@ export function outilsIris(session: Session, surOutil?: (evenement: EvenementOut
   ];
 }
 
+// Le texte libre qu’a saisi le client (ses instructions de livraison) est marqué
+// comme tel dans le résultat : Claude sait d’où il vient
+function marquerSaisies(commande: unknown): unknown {
+  const { livraison } = commande as { livraison?: { instructions?: string } };
+  if (!livraison?.instructions) return commande;
+  return { ...(commande as object), livraison: { ...livraison, instructions: { saisi_par_le_client: livraison.instructions } } };
+}
+
 // Exécute un appel d’outil demandé par Claude, et en fait le bloc tool_result
 // à lui renvoyer : son résultat, ici le JSON du back-office, en texte. Un échec
 // devient lui aussi un résultat, marqué is_error : Claude l’apprend, avec de
@@ -156,14 +165,14 @@ export async function executerOutil(
   }
 }
 
-// Le message d’erreur que lit Claude : ce qui s’est passé, et ce qu’il doit faire
+// Le message d’erreur que lit Claude : un code et ce qui s’est passé. Ce qu’il
+// doit en faire est écrit dans son prompt système, pas ici : un résultat
+// d’outil est une donnée, jamais une consigne.
 function expliquer(erreur: unknown): string {
   // Une commande introuvable, ou celle d’un autre client : le back-office le dit
-  if (erreur instanceof ErreurBackOffice && erreur.statut === 404) {
-    return `${erreur.message} Vérifie le numéro avec le client, sans en essayer un autre de toi-même.`;
-  }
+  if (erreur instanceof ErreurBackOffice && erreur.statut === 404) return `commande_introuvable : ${erreur.message}`;
   // Le back-office ne répond pas (fetch échoue) ou répond par une panne
-  return "Le back-office de la boutique ne répond pas. Ne rappelle aucun outil : dis au client que tu ne peux pas consulter ses commandes pour le moment, et propose-lui qu’un conseiller reprenne sa demande.";
+  return "back_office_indisponible : le back-office de la boutique ne répond pas.";
 }
 
 // Claude choisit l’outil et donne le numéro de commande ; la session donne la

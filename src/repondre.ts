@@ -116,7 +116,9 @@ export async function repondreEnDirect(
     const { message, tours } = await boucleAgent(
       {
         model: MODELE,
-        max_tokens: 16000,
+        // Trois phrases suffisent : 2 000 jetons laissent de la marge à la
+        // réflexion, et bornent la sortie d’un tour à 0,04 $
+        max_tokens: 2000,
         system: systeme,
         messages,
         output_config: { effort: "low" },
@@ -140,8 +142,11 @@ export async function repondreEnDirect(
     // Un refus (stop_reason « refusal ») : le texte déjà reçu est à jeter, et
     // l’échange n’entre pas dans l’historique, pour que le tour suivant reparte
     // sans lui
+    // Une réponse coupée par max_tokens entre dans l’historique, marquée comme
+    // une réponse interrompue
     if (message.stop_reason !== "refusal") {
-      enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteRecu);
+      const texte = message.stop_reason === "max_tokens" ? `${texteRecu} […]` : texteRecu;
+      enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texte);
     }
     return { message, tours, preparation, produits };
   } catch (erreur) {

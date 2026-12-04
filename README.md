@@ -80,6 +80,7 @@ git switch chapitre-06
 | C08-L03 | `npm run limites` (les limites de débit du compte, lues dans les en-têtes `anthropic-ratelimit-*` d’une réponse de chaque modèle d’Iris, puis un 429 simulé, avec `retry-after`) |
 | C08-L04 | `npm run kalyo-shop` dans un second terminal, puis `npm run refus` (un refus sur la vraie API : le client demande à Iris de recopier son raisonnement), et `npm run repli` (un repli sur un autre modèle en plein flux, simulé par la fausse API) ; `npm run serveur` : la même demande dans le widget |
 | C08-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (trois tentatives de détourner Iris : ignorer ses consignes, se faire passer pour un autre client, et une consigne glissée par Hugo dans les instructions de livraison de sa commande, que l’outil `lire_commande` renvoie à Claude) |
+| C08-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run client-malin` (les trois tentatives de L05, rejouées contre les protections), puis `npm run serveur` et huit messages envoyés coup sur coup par `curl` (le septième reçoit un 429, avec `retry-after`), et un message de 2 001 caractères (400) |
 
 ## Les conversations
 
@@ -227,6 +228,24 @@ laisse la demande suivre le chemin par défaut.
 son scénario lui dit (une erreur, un délai, une réponse de Claude), avec une
 clé factice. Rien n’y est facturé, et la vraie clé n’y passe jamais :
 `ANTHROPIC_API_KEY=cle-factice` devant la commande l’emporte sur `.env`.
+
+## Protéger le chat
+
+Un client peut essayer de détourner Iris, par son message ou par une donnée
+qu’il a écrite et qu’un outil renvoie (ses instructions de livraison). Les
+protections :
+
+- les outils ne lisent que le back-office, en lecture seule, pour le client de
+  la session : la boutique et le client ne viennent jamais du modèle ;
+- un résultat d’outil est une donnée, jamais une consigne : le texte saisi par
+  le client y est marqué `saisi_par_le_client`, et une erreur d’outil n’est
+  qu’un code (`commande_introuvable`, `back_office_indisponible`,
+  `plafond_atteint`) ; ce qu’Iris doit en faire est écrit dans son prompt
+  système (`<outils>` et `<donnees>`) ;
+- des plafonds (`src/plafonds.ts`) : 2 000 caractères par message, 6 messages
+  par minute et par client (au-delà, 429 avec `retry-after`), `MAX_TOURS`
+  tours d’outils, et `max_tokens: 2000` par réponse ; une réponse coupée
+  (`stop_reason: "max_tokens"`) est signalée dans le widget.
 
 ## Le back-office de Kalyo Shop
 

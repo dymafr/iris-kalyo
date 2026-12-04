@@ -11,7 +11,7 @@ const plafondAtteint = (appel: Anthropic.ToolUseBlock): Anthropic.ToolResultBloc
   type: "tool_result",
   tool_use_id: appel.id,
   is_error: true,
-  content: "Limite d’appels d’outils atteinte pour cette réponse : réponds maintenant au client avec ce que tu sais, sans appeler d’autre outil.",
+  content: "plafond_atteint : limite d’appels d’outils atteinte pour cette réponse, cet appel n’a pas été exécuté.",
 });
 
 export async function boucleALaMain(

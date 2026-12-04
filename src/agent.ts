@@ -24,14 +24,15 @@ export interface Options {
   maxTours?: number;
 }
 
-// Au-delà du plafond, un appel n’est plus exécuté : il reçoit une erreur qui
-// demande à Claude de conclure. Les outils restent dans la requête : les retirer
-// invaliderait le cache et la réflexion déjà écrite.
+// Au-delà du plafond, un appel n’est plus exécuté : il reçoit une erreur, que
+// le prompt système apprend à Claude à traiter (conclure sans autre outil). Les
+// outils restent dans la requête : les retirer invaliderait le cache et la
+// réflexion déjà écrite.
 const plafondAtteint = (appel: Anthropic.Beta.BetaToolUseBlock): Anthropic.Beta.BetaToolResultBlockParam => ({
   type: "tool_result",
   tool_use_id: appel.id,
   is_error: true,
-  content: "Limite d’appels d’outils atteinte pour cette réponse : réponds maintenant au client avec ce que tu sais, sans appeler d’autre outil.",
+  content: "plafond_atteint : limite d’appels d’outils atteinte pour cette réponse, cet appel n’a pas été exécuté.",
 });
 
 // La boucle d’Iris, confiée au Tool Runner du SDK. Il envoie la requête ; si
