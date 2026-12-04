@@ -54,6 +54,23 @@ export const OUTILS: Anthropic.Tool[] = [
   },
 ];
 
+// Ce que le chat affiche pendant un appel, à la première personne
+export function decrireAppel({ name, input }: Anthropic.ToolUseBlock): string {
+  const { numero_commande } = input as EntreeCommande;
+  switch (name) {
+    case "lister_commandes":
+      return "Je retrouve les commandes du compte…";
+    case "lire_commande":
+      return `Je consulte la commande ${numero_commande}…`;
+    case "suivre_commande":
+      return `Je vérifie le suivi de la commande ${numero_commande}…`;
+    case "verifier_retour":
+      return `Je vérifie les conditions de retour de ${numero_commande}…`;
+    default:
+      return "Je consulte le back-office…";
+  }
+}
+
 // L’entrée que décrit le schéma des outils qui portent sur une commande. En mode
 // strict, l’API la garantit : rien à revalider.
 interface EntreeCommande {

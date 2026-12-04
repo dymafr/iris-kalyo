@@ -74,6 +74,7 @@ git switch chapitre-06
 | C07-L04 | `KALYO_SHOP_LATENCE=800 npm run kalyo-shop` dans un second terminal, puis `npm run paralleles -- --client lea "Ma suspension Halo, commande KS-104823 : elle arrive quand ? Et je pourrai la renvoyer si elle ne me plaît pas ?"` (deux appels dans une même réponse, exécutés l’un après l’autre puis en même temps, et leurs résultats dans un seul message), puis `npm run boucle -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (la commande retrouvée, puis le suivi et le retour vérifiés ensemble) |
 | C07-L05 | `npm run choix-outil` (la même question avec `tool_choice` forcé sur Claude Opus 5.5 puis sur Claude Haiku 5.5, en `auto` et en `none`), puis `npm run kalyo-shop` dans un second terminal, et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (outils stricts, guidés par les consignes `<outils>` du prompt) |
 | C07-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run garde-fous` (la commande d’un autre client, rendue à Claude en `is_error`, puis le plafond de tours), puis, le back-office arrêté (Ctrl+C), `npm run chat -- --client lea "Bonjour, ma suspension Halo arrive quand ?"` |
+| C07-L07 | `KALYO_SHOP_LATENCE=1500 npm run kalyo-shop` dans un second terminal, puis `npm run serveur`, et http://localhost:3000 en Léa (`localStorage.setItem("iris-client-atelier-lumen", "lea")` dans la console, puis recharger) : « Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ? » (une ligne d’attente par appel d’outil, cochée à sa fin) |
 
 ## Les conversations
 
@@ -99,9 +100,15 @@ est enregistré à part.
   enregistrée, que le widget réaffiche à l’ouverture ;
 - `POST /api/boutiques/:boutique/conversations/:client/messages` : un nouveau
   message ; Iris le trie et décide de la suite, puis la réponse part au fil de
-  l’eau en Server-Sent Events (`suite`, `texte`, puis `fin` ou `erreur`).
+  l’eau en Server-Sent Events (`suite`, `outil` au début et à la fin de chaque
+  appel d’outil, `texte`, `sources`, puis `fin` ou `erreur`).
 
-Le widget donne à chaque visiteur un identifiant, gardé dans son navigateur.
+Le widget donne à chaque visiteur un identifiant, gardé dans son navigateur :
+c’est le client de la session, pour les outils d’Iris. Un visiteur inconnu n’a
+aucune commande ; pour écrire en Léa, une cliente de démonstration, lancez
+`localStorage.setItem("iris-client-atelier-lumen", "lea")` dans la console du
+navigateur, puis rechargez la page. Pendant un appel d’outil, le widget affiche
+une ligne d’attente, cochée quand l’appel a fini.
 Pendant une réponse, son bouton d’envoi devient « Arrêter » : le navigateur
 ferme la connexion, et le serveur arrête aussitôt l’appel à l’API.
 

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { MessageStream } from "@anthropic-ai/sdk/lib/MessageStream";
-import { boucleAgent } from "./agent.ts";
+import { boucleAgent, type EvenementOutil } from "./agent.ts";
 import {
   enregistrerEchange,
   enregistrerResume,
@@ -37,6 +37,7 @@ export function texteDe(message: Anthropic.Message): string {
 export interface Ecoute {
   surTexte: (texte: string) => void; // chaque morceau de texte, dès qu’il arrive
   surSources?: (sources: Source[]) => void; // les sources d’un passage cité, à sa fin
+  surOutil?: (evenement: EvenementOutil) => void; // un appel d’outil, à son début et à sa fin
   signal?: AbortSignal; // quand il est déclenché, le flux vers l’API s’arrête
 }
 
@@ -47,7 +48,7 @@ export interface Ecoute {
 export async function repondreEnDirect(
   { boutique, client, question, piece }: Demande,
   suite: Suite,
-  { surTexte, surSources, signal }: Ecoute,
+  { surTexte, surSources, surOutil, signal }: Ecoute,
 ): Promise<{ message: Anthropic.Message; tours: Anthropic.Message[]; preparation: Preparation; produits: Produit[] }> {
   const consigne = consigneDeSuite(suite);
   const systeme =
@@ -119,8 +120,8 @@ export async function repondreEnDirect(
       },
       // La session : la boutique et le client, pour les outils
       { boutique, client },
-      // Le signal qui permet d’interrompre la requête en cours
-      { ecouter, signal },
+      // Les appels d’outils, et le signal qui permet d’interrompre la requête
+      { ecouter, surOutil, signal },
     );
     enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteRecu);
     return { message, tours, preparation, produits };

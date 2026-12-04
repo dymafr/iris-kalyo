@@ -8,9 +8,16 @@ const anthropic = new Anthropic();
 // Les appels d’outils de MAX_TOURS réponses au plus sont exécutés
 export const MAX_TOURS = 5;
 
+// Le début ou la fin d’un appel d’outil
+export interface EvenementOutil {
+  etat: "debut" | "fin";
+  appel: Anthropic.ToolUseBlock;
+}
+
 // Ce que l’appelant peut donner à la boucle
 export interface Options {
   ecouter?: (flux: MessageStream) => void; // le flux de chaque tour, pour y écouter le texte
+  surOutil?: (evenement: EvenementOutil) => void; // chaque appel d’outil, à son début et à sa fin
   signal?: AbortSignal;
   maxTours?: number;
 }
@@ -35,7 +42,7 @@ const plafondAtteint = (appel: Anthropic.ToolUseBlock): Anthropic.ToolResultBloc
 export async function boucleAgent(
   requete: Omit<Anthropic.MessageCreateParamsNonStreaming, "tools">,
   session: Session,
-  { ecouter, signal, maxTours = MAX_TOURS }: Options = {},
+  { ecouter, surOutil, signal, maxTours = MAX_TOURS }: Options = {},
 ): Promise<{ message: Anthropic.Message; tours: Anthropic.Message[]; messages: Anthropic.MessageParam[] }> {
   const messages = [...requete.messages];
   const tours: Anthropic.Message[] = [];
@@ -61,7 +68,14 @@ export async function boucleAgent(
     const resultats =
       tours.length > maxTours
         ? appels.map(plafondAtteint)
-        : await Promise.all(appels.map((appel) => executerOutil(appel, session)));
+        : await Promise.all(
+            appels.map(async (appel) => {
+              surOutil?.({ etat: "debut", appel });
+              const resultat = await executerOutil(appel, session);
+              surOutil?.({ etat: "fin", appel });
+              return resultat;
+            }),
+          );
     messages.push({ role: "user", content: resultats });
   }
 }

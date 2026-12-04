@@ -7,6 +7,7 @@ import { calculerCout } from "./cout.ts";
 import { type Piece, TAILLE_MAX_PIECE, TYPES_PIECES } from "./pieces.ts";
 import { listerBoutiques } from "./prompt.ts";
 import { MODELE, repondreEnDirect } from "./repondre.ts";
+import { decrireAppel } from "./outils-iris.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 
 // Le serveur du chat : la page de démonstration d’une boutique avec son widget,
@@ -105,6 +106,8 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
       const { message, tours, preparation } = await repondreEnDirect(demande, suite, {
         surTexte: (texte) => envoyer("texte", { texte }),
         surSources: (sources) => envoyer("sources", { sources }),
+        // Le début et la fin de chaque appel d’outil, avec ce que le widget affiche
+        surOutil: ({ etat, appel }) => envoyer("outil", { etat, id: appel.id, libelle: decrireAppel(appel) }),
         signal: interruption.signal,
       });
       envoyer("fin", { stop_reason: message.stop_reason });

@@ -163,6 +163,15 @@
             note.textContent = "Demande transmise à un conseiller de la boutique";
             liste.insertBefore(note, bulle);
           }
+          // Un outil d’Iris : une ligne d’attente à son début, cochée à sa fin
+          if (evenement === "outil" && donnees.etat === "debut") {
+            const ligne = document.createElement("div");
+            ligne.className = "iris-outil";
+            ligne.id = donnees.id;
+            ligne.textContent = donnees.libelle;
+            liste.insertBefore(ligne, bulle);
+          }
+          if (evenement === "outil" && donnees.etat === "fin") document.getElementById(donnees.id)?.classList.add("fini");
           if (evenement === "texte") bulle.append(donnees.texte);
           if (evenement === "sources") citer(bulle, donnees.sources);
           if (evenement === "erreur") {
