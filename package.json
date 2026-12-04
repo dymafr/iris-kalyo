@@ -20,6 +20,7 @@
     "schema-tri": "tsx --env-file=.env src/afficher-schema.ts",
     "tri-jeu": "tsx --env-file=.env src/tester-tri.ts",
     "transmissions": "tsx src/transmissions.ts",
+    "documents": "tsx --env-file=.env src/mesurer-documents.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

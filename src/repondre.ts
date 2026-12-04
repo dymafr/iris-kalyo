@@ -5,6 +5,7 @@ import {
   lireConversation,
   lireResume,
 } from "./conversations.ts";
+import { avecDocuments, chargerDocuments } from "./documents.ts";
 import { type Preparation, preparerMessages } from "./historique.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
@@ -57,12 +58,16 @@ export async function repondreEnDirect(
     enregistrerResume(boutique, client, preparation.nouveauResume);
   }
 
+  // Les documents de la boutique s’ajoutent ensuite, en tête : la limite de
+  // l’historique porte sur la conversation, pas sur eux
+  const messages = avecDocuments(chargerDocuments(boutique), preparation.messages);
+
   const stream = anthropic.messages.stream(
     {
       model: MODELE,
       max_tokens: 16000,
       system: systeme,
-      messages: preparation.messages,
+      messages,
       output_config: { effort: "low" },
     },
     // Les options de la requête : le signal qui permet de l’interrompre

@@ -55,7 +55,10 @@ const { message, preparation } = await repondreEnDirect(demande, suite, (texte) 
 const fin = performance.now() - debut;
 
 console.log(`\n\nstop_reason : ${message.stop_reason}`);
-console.log(`Jetons en entrée, comptés avant l’envoi : ${preparation.jetons} (limite : ${LIMITE_JETONS})`);
+console.log(
+  `Prompt et conversation, comptés avant l’envoi : ${preparation.jetons} jetons (limite : ${LIMITE_JETONS})`,
+);
+console.log(`Jetons en entrée de la requête, documents compris : ${message.usage.input_tokens}`);
 if (preparation.nouveauResume) {
   console.log(
     `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,

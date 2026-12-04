@@ -13,9 +13,12 @@ export interface Boutique {
   exemples: { client: string; iris: string }[];
 }
 
-// Les slugs des boutiques, tirés des noms de fichiers de boutiques/
+// Les slugs des boutiques, tirés des fichiers de configuration de boutiques/
+// (chaque boutique a aussi un dossier, pour ses documents)
 export function listerBoutiques(): string[] {
-  return readdirSync("boutiques").map((fichier) => fichier.replace(".json", ""));
+  return readdirSync("boutiques")
+    .filter((fichier) => fichier.endsWith(".json"))
+    .map((fichier) => fichier.replace(".json", ""));
 }
 
 export function chargerBoutique(slug: string): Boutique {

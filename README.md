@@ -33,7 +33,7 @@ Une branche par chapitre, nommée d’après son numéro. Chacune part de la
 précédente et garde tout son code.
 
 ```bash
-git switch chapitre-05
+git switch chapitre-06
 ```
 
 ## Commandes par leçon
@@ -61,6 +61,7 @@ git switch chapitre-05
 | C05-L03 | `npm run trier -- "Ma commande 1048 ?"` (un cas ambigu), puis `npm run tri-jeu` (les seize messages de `conversations/messages-clients.json` comparés au tri attendu) |
 | C05-L04 | `npm run trier -- "La lampe reçue hier sent le brûlé quand je l’allume. Commande KS-105012."` (la suite décidée), puis `npm run chat -- --client noe "Bonjour, je voudrais renvoyer l’applique Sillage, commande KS-104950."`, `npm run chat -- --client noe "Et je la renvoie comment ?"`, et `npm run transmissions` (la file des conseillers) |
 | C05-L05 | `npm run tri-jeu` (le tri par Haiku), puis `npm run tri-jeu -- --modele claude-opus-5-5` (le même jeu par Opus), et `npm run chat -- --client noe "Merci. Je peux la déposer dans un point relais ?"` (temps et coût du tri et de la réponse) |
+| C06-L01 | `npm run documents` (ce que pèsent les CGV de chaque boutique, en jetons), puis `npm run chat -- --client lea "Bonjour, vous livrez en Belgique ? En combien de temps ?"` |
 
 ## Les conversations
 
@@ -117,6 +118,14 @@ traite pas et échanges modèles. `src/prompt.ts` en remplit le gabarit
 | `atelier-lumen` | Atelier Lumen, luminaires de créateurs (par défaut) |
 | `bivouac-boreal` | Bivouac Boréal, matériel de randonnée et de bivouac |
 | `thes-de-la-brume` | Thés de la Brume, thés et infusions biologiques |
+
+## Les documents des boutiques
+
+Chaque boutique a ses documents dans `boutiques/<slug>/` : ses conditions
+générales de vente (`cgv.md`). Iris les reçoit à chaque requête, en tête du
+premier message, chacun dans une balise `<document>` (`src/documents.ts`) :
+elle répond à partir d’eux et indique l’article sur lequel elle s’appuie.
+`npm run documents` compte ce qu’ils ajoutent à chaque requête.
 
 ## Versionner et comparer les prompts
 
