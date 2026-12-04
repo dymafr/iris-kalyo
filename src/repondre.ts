@@ -5,6 +5,7 @@ import {
   lireConversation,
   lireResume,
 } from "./conversations.ts";
+import { avecResultats, chercherProduits, type Produit } from "./catalogue.ts";
 import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { type Preparation, preparerMessages } from "./historique.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
@@ -45,7 +46,7 @@ export async function repondreEnDirect(
   { boutique, client, question, piece }: Demande,
   suite: Suite,
   { surTexte, surSources, signal }: Ecoute,
-): Promise<{ message: Anthropic.Message; preparation: Preparation }> {
+): Promise<{ message: Anthropic.Message; preparation: Preparation; produits: Produit[] }> {
   const consigne = consigneDeSuite(suite);
   const systeme =
     construirePromptSysteme(chargerBoutique(boutique)) +
@@ -65,10 +66,17 @@ export async function repondreEnDirect(
     enregistrerResume(boutique, client, preparation.nouveauResume);
   }
 
+  // Une question produit : les quelques fiches du catalogue qui y répondent
+  // le mieux, trouvées sans appel à l’API, rejoignent la question
+  const produits = suite.type === "reponse" && suite.catalogue ? chercherProduits(boutique, question) : [];
+
   // Les documents de la boutique s’ajoutent ensuite, en tête, et la pièce
   // jointe avec la question : la limite de l’historique porte sur la
   // conversation, pas sur eux
-  const messages = avecDocuments(blocsDocuments(boutique), avecPiece(piece, preparation.messages));
+  const messages = avecDocuments(
+    blocsDocuments(boutique),
+    avecResultats(produits, avecPiece(piece, preparation.messages)),
+  );
 
   const stream = anthropic.messages.stream(
     {
@@ -104,7 +112,7 @@ export async function repondreEnDirect(
     // finalMessage attend la fin du flux et rend le message complet, usage compris
     const message = await stream.finalMessage();
     enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteDe(message));
-    return { message, preparation };
+    return { message, preparation, produits };
   } catch (erreur) {
     // Interrompue : le client a déjà lu le début, il entre dans l’historique
     if (erreur instanceof Anthropic.APIUserAbortError && texteRecu) {

@@ -67,6 +67,7 @@ git switch chapitre-06
 | C06-L04 | `npm run citations -- "Je peux renvoyer une ampoule que j’ai essayée ?"` (les citations dans le flux, puis dans le message final), puis `npm run chat -- --client lea "Je peux renvoyer une ampoule que j’ai essayée ?"` (les sources après la réponse), et `npm run serveur` : les sources sous la réponse, dans le widget |
 | C06-L05 | `npm run cache` (deux messages d’un client, puis le premier d’un autre : ce que le cache écrit et relit, et ce que chaque message coûte), puis `npm run chat -- --client lea "Et la livraison en Corse ?"` (les jetons lus dans le cache) |
 | C06-L06 | `npm run televerser` (les documents des boutiques dans l’API Files, et le poids d’une requête avant et après), puis `npm run chat -- --client lea "Et la livraison en Corse, ça prend combien de temps ?"` (les documents désignés par leur identifiant), et `npm run televerser -- --supprimer` |
+| C06-L07 | `npm run catalogue` (le catalogue de Bivouac Boréal en jetons, face à la fenêtre de contexte), puis `npm run chercher -- "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` (les fiches trouvées, en blocs `search_result`), et `npm run chat -- --boutique bivouac-boreal --client tom "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` |
 
 ## Les conversations
 
@@ -162,6 +163,17 @@ identifiant, sans transporter leur contenu. Les identifiants vont dans
 `fichiers.local.json`, ignoré par Git : ils ne valent que dans le workspace de
 votre clé. Sans ce fichier, les documents partent en entier, comme avant.
 `npm run televerser -- --supprimer` efface les fichiers du workspace.
+
+## Le catalogue
+
+Bivouac Boréal a un catalogue de 10 000 produits (`src/catalogue.ts`) : quelques
+fiches écrites à la main, puis des fiches tirées des gammes de
+`boutiques/bivouac-boreal/gammes.json`, toujours les mêmes. Il ne tient pas dans
+la fenêtre de contexte (`npm run catalogue`). Pour une question produit, le tri
+envoie la demande vers le catalogue : une recherche locale, par mots, en retient
+les cinq fiches les plus proches (`npm run chercher`), qui rejoignent la question
+du client en blocs `search_result`, citations activées. Les autres boutiques
+n’ont pas de catalogue.
 
 ## Versionner et comparer les prompts
 

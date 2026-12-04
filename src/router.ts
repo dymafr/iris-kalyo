@@ -4,8 +4,8 @@ import { type Tri, trier } from "./tri.ts";
 
 // Les trois suites possibles d’une demande
 export type Suite =
-  // Iris répond seule
-  | { type: "reponse" }
+  // Iris répond seule, avec les fiches du catalogue pour une question produit
+  | { type: "reponse"; catalogue?: boolean }
   // Iris aura besoin d’une donnée du back-office : un outil la lui donnera
   | { type: "outil"; outil: "suivre_commande" | "verifier_retour"; numeroCommande: string }
   // Un conseiller de la boutique reprend la demande
@@ -34,6 +34,7 @@ export function decider(tri: Tri): Suite {
     case "paiement_facture":
       return { type: "conseiller", motif: tri.intention };
     case "question_produit":
+      return { type: "reponse", catalogue: true };
     case "hors_perimetre":
     case "autre":
       return { type: "reponse" };
@@ -44,7 +45,7 @@ export function decider(tri: Tri): Suite {
 export function decrireSuite(suite: Suite): string {
   switch (suite.type) {
     case "reponse":
-      return "réponse d’Iris";
+      return suite.catalogue ? "réponse d’Iris, avec le catalogue" : "réponse d’Iris";
     case "outil":
       return `outil ${suite.outil} (${suite.numeroCommande}), en attendant : conseiller`;
     case "conseiller":

@@ -57,7 +57,7 @@ console.log(`Suite : ${decrireSuite(suite)}\n`);
 let premierMot = 0;
 const sources = new Map<number, Source>();
 process.stdout.write("Iris : ");
-const { message, preparation } = await repondreEnDirect(demande, suite, {
+const { message, preparation, produits } = await repondreEnDirect(demande, suite, {
   surTexte: (texte) => {
     premierMot ||= performance.now() - debut;
     process.stdout.write(texte);
@@ -69,6 +69,9 @@ const { message, preparation } = await repondreEnDirect(demande, suite, {
 });
 const fin = performance.now() - debut;
 
+if (produits.length > 0) {
+  console.log(`\n\nFiches du catalogue jointes : ${produits.map((produit) => produit.ref).join(", ")}`);
+}
 if (sources.size > 0) console.log("\n\nSources :");
 for (const { numero, document, page, extrait } of sources.values()) {
   console.log(`  [${numero}] ${document}${page ? `, page ${page}` : ""} : « ${extrait.replace(/\s+/g, " ")} »`);

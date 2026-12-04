@@ -1,0 +1,164 @@
+{
+  "description": "Les gammes du catalogue de Bivouac Boréal. src/catalogue.ts en tire des milliers de fiches, toujours les mêmes ; les produits écrits à la main passent en tête.",
+  "taille": 10000,
+  "marques": ["Bivouac Boréal", "Krona", "Fjell", "Altitude Nord", "Lichen", "Névé", "Sentier", "Isard"],
+  "couleurs": ["vert lichen", "gris granit", "bleu glacier", "orange balise", "sable", "noir", "rouge brique", "olive"],
+  "disponibilites": [
+    "En stock, expédié sous 48 heures.",
+    "En stock, expédié sous 48 heures.",
+    "En stock, expédié sous 48 heures.",
+    "Stock limité, expédié sous 48 heures.",
+    "Sur commande, expédié sous 10 jours.",
+    "En rupture, retour en stock prévu sous 3 semaines."
+  ],
+  "gammes": [
+    {
+      "code": "TE", "categorie": "Tentes", "type": "Tente",
+      "modeles": ["Arête", "Cairn", "Lagopède", "Moraine", "Sérac", "Tarn", "Toundra", "Varappe", "Combe", "Ubac"],
+      "variantes": ["1 place", "2 places", "3 places", "4 places"],
+      "prix": [89, 690], "poids": [900, 4800],
+      "caracteristiques": ["double toit en polyester 20D enduit silicone", "arceaux en aluminium 7001", "deux absides pour ranger les sacs", "montage en 4 minutes, chambre accrochée au double toit", "tapis de sol de 5 000 mm d’imperméabilité", "moustiquaire intégrale sur les deux portes", "autoportante, plantable sur un sol dur", "conçue pour les quatre saisons, jupes pare-neige", "colonne d’eau du double toit : 3 000 mm", "aérations hautes pour limiter la condensation"]
+    },
+    {
+      "code": "SC", "categorie": "Sacs de couchage", "type": "Sac de couchage",
+      "modeles": ["Aurore", "Bruine", "Givre", "Névé", "Solstice", "Tourbe", "Pergélisol", "Hulotte"],
+      "variantes": ["taille M", "taille L", "taille XL", "ouverture à gauche", "ouverture à droite"],
+      "prix": [59, 520], "poids": [600, 2200],
+      "caracteristiques": ["garnissage en duvet d’oie 90/10, 700 cuin", "garnissage synthétique, chaud même humide", "température de confort 5 °C, limite -1 °C (EN ISO 23537)", "température de confort 0 °C, limite -6 °C (EN ISO 23537)", "température de confort -5 °C, limite -12 °C (EN ISO 23537)", "température de confort 10 °C, limite 5 °C (EN ISO 23537)", "forme sarcophage avec capuche ajustable", "collerette thermique et rabat de fermeture", "livré avec un sac de compression", "tissu extérieur déperlant 15D"]
+    },
+    {
+      "code": "MA", "categorie": "Matelas", "type": "Matelas",
+      "modeles": ["Mousse", "Plateau", "Replat", "Alpage", "Estive", "Bivouac"],
+      "variantes": ["regular", "long", "large", "court"],
+      "prix": [25, 210], "poids": [280, 1100],
+      "caracteristiques": ["gonflable, épaisseur 7 cm", "autogonflant, épaisseur 3,8 cm", "mousse alvéolée, épaisseur 2 cm", "valeur R de 4,2 (norme ASTM F3340)", "valeur R de 2,0 (norme ASTM F3340)", "valve plate à deux voies", "sac de gonflage fourni", "kit de réparation fourni"]
+    },
+    {
+      "code": "SD", "categorie": "Sacs à dos", "type": "Sac à dos",
+      "modeles": ["Crête", "Col", "Brèche", "Trace", "Lacet", "Faîte", "Itinérance", "Pierrier"],
+      "variantes": ["20 litres", "30 litres", "45 litres", "55 litres", "65 litres", "75 litres"],
+      "prix": [35, 320], "poids": [450, 2300],
+      "caracteristiques": ["dos réglable sur 10 cm", "ceinture rembourrée à deux poches", "housse de pluie intégrée", "accès frontal en U au compartiment principal", "porte-bâtons et porte-piolet", "compatible poche à eau de 3 litres", "dos ventilé en filet tendu", "tissu nylon ripstop 210D", "version femme au dos plus court disponible"]
+    },
+    {
+      "code": "RE", "categorie": "Réchauds", "type": "Réchaud",
+      "modeles": ["Ardent", "Braise", "Flamme", "Foyer", "Tison", "Fournaise", "Étincelle"],
+      "variantes": ["compact", "à allumage piézo", "à régulateur de pression", "intégré à sa popote"],
+      "prix": [24, 189], "poids": [70, 540],
+      "caracteristiques": ["fonctionne avec les cartouches à visser (valve EN 417)", "fonctionne avec les cartouches à percer (type C206)", "fonctionne avec les cartouches à valve Campingaz CV", "fonctionne avec les combustibles liquides : essence C et kérosène", "puissance 2 600 W, un litre d’eau bouillant en 3 min 30", "puissance 3 000 W", "supports de casserole repliables", "pare-vent intégré", "livré dans un étui de rangement", "à utiliser à l’extérieur ou dans un espace bien ventilé"]
+    },
+    {
+      "code": "CA", "categorie": "Cartouches et combustibles", "type": "Cartouche",
+      "modeles": ["à visser", "à percer", "à valve"],
+      "variantes": ["100 g", "230 g", "450 g", "lot de 3 × 230 g"],
+      "prix": [4, 29], "poids": [190, 1500],
+      "caracteristiques": ["mélange butane-propane pour l’été", "mélange butane-propane-isobutane pour le froid", "norme EN 417", "livrée à domicile uniquement, jamais en point relais", "non reprise : les cartouches de gaz ne voyagent pas en retour"]
+    },
+    {
+      "code": "PO", "categorie": "Popotes et vaisselle", "type": "Popote",
+      "modeles": ["Gamelle", "Quart", "Bouilloire", "Poêle", "Kit repas", "Mug"],
+      "variantes": ["titane", "aluminium anodisé", "inox", "0,75 litre", "1,3 litre", "2 personnes"],
+      "prix": [9, 119], "poids": [60, 640],
+      "caracteristiques": ["anses repliables gainées de silicone", "couvercle avec trou pour égoutter", "s’emboîte autour d’une cartouche de 230 g", "graduations intérieures", "compatible avec tous nos réchauds", "passe au lave-vaisselle"]
+    },
+    {
+      "code": "LF", "categorie": "Lampes frontales", "type": "Lampe frontale",
+      "modeles": ["Phare", "Lueur", "Balise", "Luciole", "Zénith"],
+      "variantes": ["200 lumens", "400 lumens", "750 lumens", "1 100 lumens"],
+      "prix": [19, 149], "poids": [45, 190],
+      "caracteristiques": ["batterie rechargeable par USB-C", "fonctionne aussi avec trois piles AAA", "mode rouge pour ne pas éblouir", "étanche IPX4", "étanche IPX7, immergeable 30 minutes", "autonomie de 100 heures en mode éco", "faisceau réglable, large ou concentré", "verrouillage contre l’allumage dans le sac"]
+    },
+    {
+      "code": "VE", "categorie": "Vestes", "type": "Veste",
+      "modeles": ["Rafale", "Grésil", "Averse", "Bise", "Écir", "Noroît", "Foehn"],
+      "variantes": ["homme S", "homme M", "homme L", "homme XL", "femme XS", "femme S", "femme M", "femme L"],
+      "prix": [49, 420], "poids": [180, 780],
+      "caracteristiques": ["membrane imperméable et respirante, 20 000 mm", "trois couches, pour la haute montagne", "doudoune en duvet 800 cuin", "isolation synthétique, compressible", "capuche compatible casque", "aérations sous les bras", "coutures étanchées", "se range dans sa poche"]
+    },
+    {
+      "code": "PL", "categorie": "Polaires et couches intermédiaires", "type": "Polaire",
+      "modeles": ["Bruyère", "Myrtille", "Genièvre", "Mélèze", "Arolle"],
+      "variantes": ["homme S", "homme M", "homme L", "homme XL", "femme XS", "femme S", "femme M", "femme L"],
+      "prix": [29, 159], "poids": [180, 520],
+      "caracteristiques": ["polaire grille 200 g/m², respirante", "polaire épaisse 300 g/m²", "laine mérinos 260 g/m²", "demi-zip et col montant", "poches zippées", "coudières renforcées"]
+    },
+    {
+      "code": "PA", "categorie": "Pantalons", "type": "Pantalon",
+      "modeles": ["Sente", "Draille", "Lacet", "Éboulis", "Sentier"],
+      "variantes": ["homme 38", "homme 40", "homme 42", "homme 44", "femme 36", "femme 38", "femme 40", "convertible"],
+      "prix": [39, 229], "poids": [220, 560],
+      "caracteristiques": ["tissu stretch quatre directions", "jambes démontables en short", "renforts aux genoux et aux chevilles", "déperlant sans PFC", "ceinture élastiquée", "imperméable 15 000 mm, zips latéraux intégraux"]
+    },
+    {
+      "code": "CH", "categorie": "Chaussures", "type": "Chaussure",
+      "modeles": ["Rocaille", "Talus", "Moraine", "Clapier", "Vallon", "Adret"],
+      "variantes": ["pointure 37", "pointure 38", "pointure 39", "pointure 40", "pointure 41", "pointure 42", "pointure 43", "pointure 44", "pointure 45", "pointure 46"],
+      "prix": [69, 289], "poids": [600, 1600],
+      "caracteristiques": ["tige montante en cuir nubuck", "tige basse en mesh, pour la randonnée légère", "membrane imperméable", "semelle Vibram crantée", "compatible crampons semi-automatiques", "coque de protection à l’avant", "chaussant large"]
+    },
+    {
+      "code": "CS", "categorie": "Chaussettes", "type": "Chaussettes",
+      "modeles": ["Trek", "Rando", "Alpine", "Légères"],
+      "variantes": ["35-38", "39-42", "43-46", "lot de 2 paires"],
+      "prix": [9, 39], "poids": [40, 160],
+      "caracteristiques": ["laine mérinos et polyamide", "renforts au talon et à la pointe", "sans couture aux orteils", "maintien de la voûte plantaire", "non reprises une fois l’emballage ouvert"]
+    },
+    {
+      "code": "BA", "categorie": "Bâtons", "type": "Bâtons",
+      "modeles": ["Appui", "Équilibre", "Pente", "Relais"],
+      "variantes": ["télescopiques", "pliants", "en carbone", "en aluminium"],
+      "prix": [25, 199], "poids": [340, 620],
+      "caracteristiques": ["réglables de 100 à 135 cm", "poignées en liège", "dragonnes rembourrées", "rondelles neige fournies", "embouts en carbure de tungstène", "vendus par paire"]
+    },
+    {
+      "code": "EA", "categorie": "Eau et filtration", "type": "Filtre à eau",
+      "modeles": ["Source", "Ruisseau", "Gourde", "Torrent", "Pastille"],
+      "variantes": ["à presser", "à pompe", "à gravité 4 litres", "gourde filtrante 600 ml"],
+      "prix": [12, 139], "poids": [40, 450],
+      "caracteristiques": ["retient 99,9999 % des bactéries", "membrane à fibres creuses de 0,1 micron", "débit de 1,5 litre par minute", "filtre jusqu’à 4 000 litres", "ne pas exposer au gel une fois mouillé", "pastilles de purification fournies en complément"]
+    },
+    {
+      "code": "OR", "categorie": "Orientation", "type": "Boussole",
+      "modeles": ["Azimut", "Nord", "Cap", "Repère"],
+      "variantes": ["à plaque", "à miroir", "de poche"],
+      "prix": [12, 89], "poids": [25, 110],
+      "caracteristiques": ["correction de la déclinaison", "clinomètre intégré", "graduations pour les cartes au 1:25 000", "aiguille stabilisée par un liquide", "cordon de cou fourni"]
+    },
+    {
+      "code": "HA", "categorie": "Hamacs et tarps", "type": "Tarp",
+      "modeles": ["Auvent", "Abri", "Pan", "Hamac", "Canopée"],
+      "variantes": ["3 × 3 m", "3 × 4 m", "hexagonal", "hamac simple", "hamac avec moustiquaire"],
+      "prix": [29, 249], "poids": [250, 1200],
+      "caracteristiques": ["nylon ripstop enduit silicone", "douze points d’ancrage", "sangles d’arbre de 2,5 m fournies", "charge maximale de 150 kg", "montage avec deux bâtons de marche", "coutures étanchées"]
+    },
+    {
+      "code": "AC", "categorie": "Accessoires", "type": "Accessoire",
+      "modeles": ["Couteau", "Trousse de secours", "Sac étanche", "Couverture de survie", "Briquet tempête", "Sardines", "Corde"],
+      "variantes": ["compact", "10 litres", "20 litres", "lot de 6", "modèle randonnée", "modèle expédition"],
+      "prix": [5, 79], "poids": [20, 650],
+      "caracteristiques": ["lame inox de 8 cm verrouillable", "contenu pour deux personnes et trois jours", "fermeture par enroulement, étanche IPX6", "allumage par vent fort", "sardines en aluminium 7075 de 16 cm", "cordelette réfléchissante de 2,5 mm"]
+    }
+  ],
+  "produits": [
+    {
+      "ref": "BB-RE-00001", "nom": "Réchaud Brasero", "marque": "Bivouac Boréal", "categorie": "Réchauds", "prix": 64.9, "poids": 98,
+      "caracteristiques": ["fonctionne uniquement avec les cartouches à visser (valve EN 417) : il ne se monte pas sur une cartouche à percer", "puissance 2 600 W, un litre d’eau bouillant en 3 min 30", "allumage piézo et supports de casserole repliables", "livré dans un étui de rangement", "à utiliser à l’extérieur ou dans un espace bien ventilé"],
+      "disponibilite": "En stock, expédié sous 48 heures."
+    },
+    {
+      "ref": "BB-RE-00002", "nom": "Réchaud Brasero Duo", "marque": "Bivouac Boréal", "categorie": "Réchauds", "prix": 89.9, "poids": 340,
+      "caracteristiques": ["fonctionne avec les cartouches à visser (valve EN 417) et, avec l’adaptateur fourni, avec les cartouches à percer (type C206)", "puissance 2 900 W", "pare-vent intégré et régulateur de pression pour le froid", "à utiliser à l’extérieur ou dans un espace bien ventilé"],
+      "disponibilite": "Stock limité, expédié sous 48 heures."
+    },
+    {
+      "ref": "BB-CA-00001", "nom": "Cartouche à visser 230 g", "marque": "Bivouac Boréal", "categorie": "Cartouches et combustibles", "prix": 6.5, "poids": 360,
+      "caracteristiques": ["mélange butane-propane-isobutane, utilisable jusqu’à -5 °C", "valve à visser, norme EN 417 : compatible avec le Réchaud Brasero", "livrée à domicile uniquement, jamais en point relais", "non reprise : les cartouches de gaz ne voyagent pas en retour"],
+      "disponibilite": "En stock, expédié sous 48 heures."
+    },
+    {
+      "ref": "BB-TE-00001", "nom": "Tente Arête 2 places", "marque": "Bivouac Boréal", "categorie": "Tentes", "prix": 349, "poids": 1450,
+      "caracteristiques": ["double toit en polyester 20D enduit silicone, colonne d’eau de 3 000 mm", "arceaux en aluminium 7001, montage en 4 minutes", "deux portes et deux absides", "tapis de sol de 5 000 mm d’imperméabilité"],
+      "disponibilite": "En stock, expédié sous 48 heures."
+    }
+  ]
+}
