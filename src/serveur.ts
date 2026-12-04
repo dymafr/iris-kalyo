@@ -11,7 +11,8 @@ import { comprendre, decrireSuite } from "./router.ts";
 
 // Le serveur du chat : la page de démonstration d’une boutique avec son widget,
 // et les deux routes que le widget appelle.
-//   npm run serveur, puis http://localhost:3000
+//   npm run serveur, puis http://localhost:3000 (et npm run kalyo-shop, que les
+//   outils d’Iris appellent)
 const PORT = 3000;
 // Une pièce jointe voyage en base64 dans le corps de la requête : on relève la
 // limite de Fastify (1 Mo par défaut) au-dessus de la taille maximale d’un fichier
@@ -101,20 +102,26 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
       envoyer("suite", { type: suite.type });
 
       // Le texte au fil de l’eau, et les sources de chaque passage cité
-      const { message, preparation } = await repondreEnDirect(demande, suite, {
+      const { message, tours, preparation } = await repondreEnDirect(demande, suite, {
         surTexte: (texte) => envoyer("texte", { texte }),
         surSources: (sources) => envoyer("sources", { sources }),
         signal: interruption.signal,
       });
       envoyer("fin", { stop_reason: message.stop_reason });
-      // Les jetons de la réponse, cache compris, et ce qu’elle a coûté
-      const { input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens } = message.usage;
+      // Les jetons de chaque tour de la boucle, cache compris, les outils
+      // appelés, et ce que la réponse a coûté
       requete.log.info(
         {
           boutique,
           client,
-          jetons: { input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens },
-          cout: Number(calculerCout(MODELE, message.usage).toFixed(6)),
+          jetons: tours.map(({ usage }) => ({
+            input_tokens: usage.input_tokens,
+            cache_creation_input_tokens: usage.cache_creation_input_tokens,
+            cache_read_input_tokens: usage.cache_read_input_tokens,
+            output_tokens: usage.output_tokens,
+          })),
+          outils: tours.flatMap((tour) => tour.content.filter((bloc) => bloc.type === "tool_use").map((appel) => appel.name)),
+          cout: Number(tours.reduce((cout, tour) => cout + calculerCout(MODELE, tour.usage), 0).toFixed(6)),
         },
         "Réponse envoyée",
       );

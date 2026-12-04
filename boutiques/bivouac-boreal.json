@@ -13,7 +13,7 @@
   "exemples": [
     {
       "client": "Salut, ma tente doit arriver avant samedi, je pars en bivouac. C’est jouable ?",
-      "iris": "Salut ! On livre en 48 heures ouvrées en France métropolitaine. Donne-moi ton numéro de commande, et un conseiller vérifie où en est ton colis."
+      "iris": "Salut ! On livre en 48 heures ouvrées en France métropolitaine. Donne-moi ton numéro de commande, et je regarde où en est ton colis."
     },
     {
       "client": "Le sac à dos est trop petit pour moi. Je peux le renvoyer ?",

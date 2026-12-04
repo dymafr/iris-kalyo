@@ -10,7 +10,8 @@ import { MODELE_TRI } from "./tri.ts";
 
 // Un message envoyé dans le chat d’une boutique, comme depuis son site :
 //   npm run chat -- [--boutique atelier-lumen] --client lea [--piece facture.pdf] "Bonjour…"
-// Sans message, affiche la conversation enregistrée de ce client.
+// Sans message, affiche la conversation enregistrée de ce client. Les outils
+// d’Iris appellent le back-office : npm run kalyo-shop, dans un autre terminal.
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -57,7 +58,7 @@ console.log(`Suite : ${decrireSuite(suite)}\n`);
 let premierMot = 0;
 const sources = new Map<number, Source>();
 process.stdout.write("Iris : ");
-const { message, preparation, produits } = await repondreEnDirect(demande, suite, {
+const { message, tours, preparation, produits } = await repondreEnDirect(demande, suite, {
   surTexte: (texte) => {
     premierMot ||= performance.now() - debut;
     process.stdout.write(texte);
@@ -77,15 +78,22 @@ for (const { numero, document, page, extrait } of sources.values()) {
   console.log(`  [${numero}] ${document}${page ? `, page ${page}` : ""} : « ${extrait.replace(/\s+/g, " ")} »`);
 }
 
-console.log(`\n\nstop_reason : ${message.stop_reason}`);
+// Les outils appelés par Iris, dans l’ordre
+const appels = tours.flatMap((tour) => tour.content.filter((bloc) => bloc.type === "tool_use"));
+if (appels.length > 0) console.log("\n\nOutils appelés :");
+for (const appel of appels) console.log(`  ${appel.name} ${JSON.stringify(appel.input)}`);
+
+console.log(`\n\nstop_reason : ${message.stop_reason}, après ${tours.length} tour(s) de la boucle`);
 console.log(
   `Prompt et conversation, comptés avant l’envoi : ${preparation.jetons} jetons (limite : ${LIMITE_JETONS})`,
 );
-// Avec le cache, input_tokens ne compte plus que les jetons lus hors du cache
-const { input_tokens, cache_creation_input_tokens, cache_read_input_tokens } = message.usage;
-console.log(
-  `Jetons en entrée : ${input_tokens} hors cache, ${cache_creation_input_tokens ?? 0} écrits dans le cache, ${cache_read_input_tokens ?? 0} lus dans le cache`,
-);
+// Avec le cache, input_tokens ne compte plus que les jetons lus hors du cache.
+// Chaque tour est une requête, qui renvoie toute la conversation.
+for (const [i, { usage }] of tours.entries()) {
+  console.log(
+    `Jetons en entrée, tour ${i + 1} : ${usage.input_tokens} hors cache, ${usage.cache_creation_input_tokens ?? 0} écrits dans le cache, ${usage.cache_read_input_tokens ?? 0} lus dans le cache`,
+  );
+}
 if (preparation.nouveauResume) {
   console.log(
     `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,
@@ -94,7 +102,7 @@ if (preparation.nouveauResume) {
 
 // Le temps et le coût de chaque modèle : le tri, puis la réponse
 const coutTri = calculerCout(MODELE_TRI, compris.reponse.usage);
-const coutReponse = calculerCout(MODELE, message.usage);
+const coutReponse = tours.reduce((cout, tour) => cout + calculerCout(MODELE, tour.usage), 0);
 console.log(`\nTri (${MODELE_TRI}) : ${Math.round(compris.duree)} ms, ${coutTri.toFixed(6)} $`);
 console.log(
   `Réponse (${MODELE}) : premier mot après ${Math.round(premierMot)} ms, fin après ${Math.round(fin)} ms (tri compris), ${coutReponse.toFixed(6)} $`,

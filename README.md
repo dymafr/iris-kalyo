@@ -70,6 +70,7 @@ git switch chapitre-06
 | C06-L07 | `npm run catalogue` (le catalogue de Bivouac Boréal en jetons, face à la fenêtre de contexte), puis `npm run chercher -- "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` (les fiches trouvées, en blocs `search_result`), et `npm run chat -- --boutique bivouac-boreal --client tom "Votre réchaud Brasero, il marche avec des cartouches à visser ou à percer ?"` |
 | C07-L01 | `npm run outil -- "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la suite décidée par le tri, puis la réponse de Claude telle quelle : un bloc `tool_use` et `stop_reason: "tool_use"`) |
 | C07-L02 | `npm run kalyo-shop` (le back-office, dans un second terminal), puis `curl http://localhost:3100/boutiques/atelier-lumen/clients/lea/commandes/KS-104823/suivi`, et `npm run executer-outil -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (l’appel demandé par Claude, exécuté contre le back-office) |
+| C07-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run boucle -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la boucle tour par tour : l’appel, son résultat, la réponse), et `npm run chat -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la même question, dans le chat d’Iris) |
 
 ## Les conversations
 
@@ -107,7 +108,7 @@ Avant de répondre, Iris trie chaque message (`src/tri.ts`, prompt
 `prompts/tri.md`) : intention parmi neuf, numéro de commande, urgence, et
 question à poser au client si la demande est ambiguë. Une sortie structurée,
 décrite par un schéma Zod, garantit un JSON conforme. Le code en déduit la suite
-(`src/router.ts`) : Iris répond seule, un outil du back-office sera appelé, ou
+(`src/router.ts`) : Iris répond seule, consulte le back-office avec ses outils, ou
 un conseiller reprend la demande avec son résumé. Les demandes transmises
 attendent dans la table `transmissions` de la base (`npm run transmissions`).
 
@@ -199,6 +200,12 @@ Les outils d’Iris (`src/outils-iris.ts`, à ne pas confondre avec le dossier
 `outils/`, qui génère les PDF) appellent ce back-office par `src/back-office.ts`.
 La boutique et le client viennent de la session ; Claude ne donne que le
 numéro de commande.
+
+Iris répond dans une boucle (`src/agent.ts`) : tant que Claude demande des
+outils (`stop_reason: "tool_use"`), le code les exécute et lui renvoie leurs
+résultats, dans des blocs `tool_result`, puis Claude reprend. Chaque tour est
+une requête qui renvoie toute la conversation, réponses de Claude comprises,
+telles qu’il les a écrites. `npm run boucle` affiche ces tours.
 
 ## Versionner et comparer les prompts
 

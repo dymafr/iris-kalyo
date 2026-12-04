@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { MessageStream } from "@anthropic-ai/sdk/lib/MessageStream";
+import { boucleAgent } from "./agent.ts";
 import {
   enregistrerEchange,
   enregistrerResume,
@@ -14,7 +16,6 @@ import { consigneDeSuite, type Suite } from "./router.ts";
 import { numeroterSources, type Source } from "./sources.ts";
 
 export const MODELE = "claude-opus-5-5";
-const anthropic = new Anthropic();
 
 // Un message reçu dans le chat d’une boutique
 export interface Demande {
@@ -39,14 +40,15 @@ export interface Ecoute {
   signal?: AbortSignal; // quand il est déclenché, le flux vers l’API s’arrête
 }
 
-// Répond à un client en direct. À la fin, l’échange rejoint la conversation
-// enregistrée. Le terminal et le serveur du widget appellent tous deux cette
-// fonction. La suite décidée par le tri entre dans le prompt de cette réponse.
+// Répond à un client en direct, avec ses outils : la réponse peut prendre
+// plusieurs tours. À la fin, l’échange rejoint la conversation enregistrée. Le
+// terminal et le serveur du widget appellent tous deux cette fonction. La suite
+// décidée par le tri entre dans le prompt de cette réponse.
 export async function repondreEnDirect(
   { boutique, client, question, piece }: Demande,
   suite: Suite,
   { surTexte, surSources, signal }: Ecoute,
-): Promise<{ message: Anthropic.Message; preparation: Preparation; produits: Produit[] }> {
+): Promise<{ message: Anthropic.Message; tours: Anthropic.Message[]; preparation: Preparation; produits: Produit[] }> {
   const consigne = consigneDeSuite(suite);
   const systeme =
     construirePromptSysteme(chargerBoutique(boutique)) +
@@ -78,41 +80,48 @@ export async function repondreEnDirect(
     avecResultats(produits, avecPiece(piece, preparation.messages)),
   );
 
-  const stream = anthropic.messages.stream(
-    {
-      model: MODELE,
-      max_tokens: 16000,
-      system: systeme,
-      messages,
-      output_config: { effort: "low" },
-      // Le cache automatique : l’API place un point de cache sur le dernier
-      // bloc, et le déplace à chaque message. Toute la conversation déjà
-      // envoyée se relit dans le cache, pendant 5 minutes.
-      cache_control: { type: "ephemeral" },
-    },
-    // Les options de la requête : le signal qui permet de l’interrompre
-    { signal },
-  );
-
-  // L’événement text du SDK ne transmet que les morceaux de texte
+  // Chaque tour de la boucle a son flux : on y écoute le texte et les citations
   let texteRecu = "";
-  stream.on("text", (texte) => {
-    texteRecu += texte;
-    surTexte(texte);
-  });
-
-  // Un passage qui s’appuie sur les documents forme son propre bloc de texte,
-  // avec ses citations : à la fin du bloc, chaque passage cité reçoit un numéro
   const numeroter = numeroterSources();
-  stream.on("contentBlock", (bloc) => {
-    if (bloc.type === "text" && bloc.citations?.length) surSources?.(numeroter(bloc.citations));
-  });
+  const ecouter = (flux: MessageStream) => {
+    // L’événement text du SDK ne transmet que les morceaux de texte. Le texte
+    // d’un nouveau tour commence un nouveau paragraphe.
+    let debutDuTour = true;
+    flux.on("text", (texte) => {
+      const morceau = debutDuTour && texteRecu ? `\n\n${texte}` : texte;
+      debutDuTour = false;
+      texteRecu += morceau;
+      surTexte(morceau);
+    });
+
+    // Un passage qui s’appuie sur les documents forme son propre bloc de texte,
+    // avec ses citations : à la fin du bloc, chaque passage cité reçoit un numéro
+    flux.on("contentBlock", (bloc) => {
+      if (bloc.type === "text" && bloc.citations?.length) surSources?.(numeroter(bloc.citations));
+    });
+  };
 
   try {
-    // finalMessage attend la fin du flux et rend le message complet, usage compris
-    const message = await stream.finalMessage();
-    enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteDe(message));
-    return { message, preparation, produits };
+    // La boucle rend la dernière réponse et celle de chaque tour, usage compris
+    const { message, tours } = await boucleAgent(
+      {
+        model: MODELE,
+        max_tokens: 16000,
+        system: systeme,
+        messages,
+        output_config: { effort: "low" },
+        // Le cache automatique : l’API place un point de cache sur le dernier
+        // bloc, et le déplace à chaque message. Toute la conversation déjà
+        // envoyée se relit dans le cache, pendant 5 minutes.
+        cache_control: { type: "ephemeral" },
+      },
+      // La session : la boutique et le client, pour les outils
+      { boutique, client },
+      // Le signal qui permet d’interrompre la requête en cours
+      { ecouter, signal },
+    );
+    enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texteRecu);
+    return { message, tours, preparation, produits };
   } catch (erreur) {
     // Interrompue : le client a déjà lu le début, il entre dans l’historique
     if (erreur instanceof Anthropic.APIUserAbortError && texteRecu) {

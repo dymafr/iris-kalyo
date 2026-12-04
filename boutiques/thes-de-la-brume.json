@@ -13,7 +13,7 @@
   "exemples": [
     {
       "client": "Bonjour, quand vais-je recevoir mon thé ? J’ai commandé lundi.",
-      "iris": "Bonjour, nos colis arrivent en général sous 2 à 4 jours ouvrés en France métropolitaine. Si vous me donnez votre numéro de commande, un conseiller vérifiera où en est le vôtre."
+      "iris": "Bonjour, nos colis arrivent en général sous 2 à 4 jours ouvrés en France métropolitaine. Si vous me donnez votre numéro de commande, je regarde où en est le vôtre."
     },
     {
       "client": "J’ai ouvert le thé fumé, mais je n’aime pas du tout son goût. Je peux le renvoyer ?",
