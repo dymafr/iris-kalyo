@@ -25,6 +25,34 @@ export const RECHERCHE_WEB: Anthropic.Beta.BetaWebSearchTool20260318 = {
   user_location: { type: "approximate", country: "FR", timezone: "Europe/Paris" },
 };
 
+// La lecture d’une page web, dernière version : l’API télécharge la page et en
+// extrait le texte. Pas de frais par lecture : elle se paie en jetons, ceux du
+// texte de la page.
+export const LECTURE_PAGE: Anthropic.Beta.BetaWebFetchTool20260318 = {
+  type: "web_fetch_20260318",
+  name: "web_fetch",
+  // Appelée par Claude lui-même, comme la recherche : sans filtrage dynamique,
+  // le texte de la page entre dans le contexte, et la réponse peut la citer
+  allowed_callers: ["direct"],
+  // La page du colis, et un second essai si la première lecture échoue
+  max_uses: 2,
+  // Le seul site lisible : celui du transporteur. Pour web_fetch, seul le
+  // domaine compte, pas le chemin.
+  allowed_domains: ["dymafr.github.io"],
+  // D’où peut venir l’adresse d’une page : seulement d’un résultat de
+  // suivre_commande, donc du back-office. Ni du message du client, ni d’une
+  // page déjà lue, ni d’une recherche.
+  url_sources: {
+    user_input: { type: "none" },
+    client_tool_results: { type: "only", tools: [{ type: "tool_reference", name: "suivre_commande" }] },
+    server_tool_results: { type: "none" },
+  },
+  // Au-delà, le texte de la page est tronqué : une page de suivi tient dans bien moins
+  max_content_tokens: 3000,
+  // Comme les documents de la boutique, la page peut être citée au passage près
+  citations: { enabled: true },
+};
+
 // L’entrée d’un appel aux outils d’Anthropic, lisible dans le terminal : le
 // programme Python, ligne par ligne, ou l’entrée en JSON
 export function decrireEntree(appel: Anthropic.Beta.BetaServerToolUseBlock): string[] {
@@ -64,6 +92,18 @@ export function decrireResultat(bloc: Anthropic.Beta.BetaContentBlock | undefine
       return [...sortie(return_code, "", stderr), "  (sortie chiffrée : le programme a appelé une recherche web)"];
     }
     return sortie(return_code, bloc.content.stdout, stderr);
+  }
+  if (bloc.type === "web_fetch_tool_result") {
+    if (bloc.content.type === "web_fetch_tool_result_error") return [`erreur : ${bloc.content.error_code}`];
+    const { retrieved_at, content: document } = bloc.content;
+    // Le texte extrait de la page (une page HTML) ; un PDF arrive en base64
+    const texte = document.source.type === "text" ? document.source.data : "";
+    const lignes = texte.split("\n").filter((ligne) => ligne.trim());
+    return [
+      `« ${document.title} », lue le ${retrieved_at}, ${texte.length} caractères de texte :`,
+      ...lignes.slice(0, 8).map((ligne) => `  | ${ligne.slice(0, 110)}`),
+      `  | … (${lignes.length} lignes en tout)`,
+    ];
   }
   return [bloc.type];
 }

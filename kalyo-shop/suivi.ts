@@ -17,6 +17,8 @@ export function suivreColis(commande: Commande) {
     statut: statutDe(commande),
     transporteur: colis.transporteur,
     numeroSuivi: colis.numeroSuivi,
+    // La page du colis sur le site du transporteur, s’il en a une
+    ...(colis.lienSuivi && { lienSuivi: colis.lienSuivi }),
     livraisonPrevue: colis.prevueLe,
     livreeLe,
     joursOuvresDeRetard: enRetard ? joursOuvresEntre(colis.prevueLe, AUJOURDHUI) : 0,

@@ -27,6 +27,9 @@ export interface Commande {
   colis?: {
     transporteur: string;
     numeroSuivi: string;
+    // La page de suivi publique du colis, sur le site du transporteur, s’il en a
+    // une : elle détaille ses incidents de transport
+    lienSuivi?: string;
     prevueLe: string;
     evenements: { le: string; lieu: string; etape: string; statut: Statut }[];
   };

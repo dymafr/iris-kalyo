@@ -28,11 +28,20 @@ export function numeroterSources(): (citations: Citation[]) => Source[] {
             : ("document_title" in citation && citation.document_title) || "Document";
       const page = citation.type === "page_location" ? citation.start_page_number : null;
       const adresse = citation.type === "web_search_result_location" ? citation.url : null;
-      const extrait = citation.cited_text.trim();
+      const extrait = extraitLisible(citation.cited_text.trim());
       const connue = sources.find((source) => source.document === document && source.extrait === extrait);
       if (connue) return connue;
       const source = { numero: sources.length + 1, document, page, adresse, extrait };
       sources.push(source);
       return source;
     });
+}
+
+// Le texte d’une page lue par web_fetch commence par son en-tête : ses
+// métadonnées, entre deux lignes ---, puis ses liens de navigation. Sans fin
+// de phrase avant le premier paragraphe, le premier passage cité de la page
+// part de là : seule sa dernière ligne, la phrase citée, s’affiche.
+function extraitLisible(texte: string): string {
+  if (!texte.startsWith("---")) return texte;
+  return texte.split("\n").filter((ligne) => ligne.trim()).at(-1) ?? texte;
 }
