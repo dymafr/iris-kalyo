@@ -24,6 +24,7 @@
     "lire-pdf": "tsx --env-file=.env src/lire-pdf.ts",
     "jetons-image": "tsx --env-file=.env src/jetons-image.ts",
     "citations": "tsx --env-file=.env src/citations.ts",
+    "cache": "tsx --env-file=.env src/mesurer-cache.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

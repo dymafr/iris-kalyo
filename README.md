@@ -65,6 +65,7 @@ git switch chapitre-06
 | C06-L02 | `npm run lire-pdf -- conversations/factures/KS-104950.pdf "Quand cette commande a-t-elle été livrée, et que contient-elle ?"`, puis `npm run documents` (les CGV et la politique de retour en PDF), et `npm run chat -- --client noe --piece conversations/factures/KS-104950.pdf "Bonjour, je voudrais renvoyer l’applique Sillage, elle ne va pas du tout avec ma déco. Je suis encore dans les délais ? Et les ampoules, je peux les renvoyer aussi ?"` |
 | C06-L03 | `npm run jetons-image -- conversations/photos/boite-the-cabossee.jpg conversations/photos/boite-the-cabossee-petite.jpg` (ce que coûte une photo, selon sa taille), puis `npm run chat -- --boutique thes-de-la-brume --client camille --piece conversations/photos/boite-the-cabossee.jpg "Bonjour, ma boîte de Sencha est arrivée comme ça, commande KS-301536. Je fais comment ?"`, et `npm run serveur` : une photo jointe dans le widget (le trombone) |
 | C06-L04 | `npm run citations -- "Je peux renvoyer une ampoule que j’ai essayée ?"` (les citations dans le flux, puis dans le message final), puis `npm run chat -- --client lea "Je peux renvoyer une ampoule que j’ai essayée ?"` (les sources après la réponse), et `npm run serveur` : les sources sous la réponse, dans le widget |
+| C06-L05 | `npm run cache` (deux messages d’un client, puis le premier d’un autre : ce que le cache écrit et relit, et ce que chaque message coûte), puis `npm run chat -- --client lea "Et la livraison en Corse ?"` (les jetons lus dans le cache) |
 
 ## Les conversations
 
@@ -146,6 +147,13 @@ vient de `ffmpeg -i boite-the-cabossee.jpg -vf scale=543:-1 boite-the-cabossee-p
 Les PDF sont générés à partir des pages HTML de `outils/pdf/`, imprimées par
 Chromium : `npm install --no-save playwright && npx playwright install chromium`,
 puis `node outils/generer-pdf.mjs`.
+
+Les documents et le prompt système sont relus dans le cache d’une requête à
+l’autre (`src/documents.ts`, `src/repondre.ts`) : un point de cache sur le
+dernier document, gardé une heure, que partagent tous les clients d’une
+boutique, et le cache automatique de la requête, qui suit la conversation et
+expire après 5 minutes sans message. `src/cout.ts` compte chaque jeton à son
+prix : lu hors du cache, écrit dans le cache (selon sa durée) ou relu.
 
 ## Versionner et comparer les prompts
 

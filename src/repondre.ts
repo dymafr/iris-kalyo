@@ -77,6 +77,10 @@ export async function repondreEnDirect(
       system: systeme,
       messages,
       output_config: { effort: "low" },
+      // Le cache automatique : l’API place un point de cache sur le dernier
+      // bloc, et le déplace à chaque message. Toute la conversation déjà
+      // envoyée se relit dans le cache, pendant 5 minutes.
+      cache_control: { type: "ephemeral" },
     },
     // Les options de la requête : le signal qui permet de l’interrompre
     { signal },

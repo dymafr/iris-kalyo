@@ -47,9 +47,16 @@ export function blocPdf(donnees: string, titre: string): Anthropic.DocumentBlock
 
 // Tous les documents d’une boutique, en blocs : sa politique de retour en PDF,
 // puis ses CGV en texte
-export function blocsDocuments(boutique: string): Anthropic.ContentBlockParam[] {
+export function blocsDocuments(boutique: string): Anthropic.DocumentBlockParam[] {
   const politique = readFileSync(`boutiques/${boutique}/politique-de-retour.pdf`).toString("base64");
-  return [blocPdf(politique, "Politique de retour"), ...chargerDocuments(boutique).map(blocTexte)];
+  const documents = [blocPdf(politique, "Politique de retour"), ...chargerDocuments(boutique).map(blocTexte)];
+
+  // Un point de cache sur le dernier document : tout ce qui le précède, prompt
+  // système compris, est gardé en cache une heure. Ce préfixe est le même pour
+  // tous les clients de la boutique : chaque conversation le relit.
+  const dernier = documents[documents.length - 1];
+  if (dernier) dernier.cache_control = { type: "ephemeral", ttl: "1h" };
+  return documents;
 }
 
 // Ajoute des blocs au début d’un message du client, avant son texte

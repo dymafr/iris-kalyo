@@ -78,7 +78,11 @@ console.log(`\n\nstop_reason : ${message.stop_reason}`);
 console.log(
   `Prompt et conversation, comptés avant l’envoi : ${preparation.jetons} jetons (limite : ${LIMITE_JETONS})`,
 );
-console.log(`Jetons en entrée de la requête, documents et pièce jointe compris : ${message.usage.input_tokens}`);
+// Avec le cache, input_tokens ne compte plus que les jetons lus hors du cache
+const { input_tokens, cache_creation_input_tokens, cache_read_input_tokens } = message.usage;
+console.log(
+  `Jetons en entrée : ${input_tokens} hors cache, ${cache_creation_input_tokens ?? 0} écrits dans le cache, ${cache_read_input_tokens ?? 0} lus dans le cache`,
+);
 if (preparation.nouveauResume) {
   console.log(
     `Conversation résumée par ${MODELE_RESUME} : ${preparation.nouveauResume.messages} messages remplacés (${preparation.coutResume.toFixed(6)} $)`,

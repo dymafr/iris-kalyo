@@ -3,9 +3,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { lireConversation } from "./conversations.ts";
+import { calculerCout } from "./cout.ts";
 import { type Piece, TAILLE_MAX_PIECE, TYPES_PIECES } from "./pieces.ts";
 import { listerBoutiques } from "./prompt.ts";
-import { repondreEnDirect } from "./repondre.ts";
+import { MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 
 // Le serveur du chat : la page de démonstration d’une boutique avec son widget,
@@ -106,6 +107,17 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
         signal: interruption.signal,
       });
       envoyer("fin", { stop_reason: message.stop_reason });
+      // Les jetons de la réponse, cache compris, et ce qu’elle a coûté
+      const { input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens } = message.usage;
+      requete.log.info(
+        {
+          boutique,
+          client,
+          jetons: { input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens },
+          cout: Number(calculerCout(MODELE, message.usage).toFixed(6)),
+        },
+        "Réponse envoyée",
+      );
       if (preparation.nouveauResume) {
         requete.log.info(
           { boutique, client, messagesResumes: preparation.nouveauResume.messages, jetons: preparation.jetons },
