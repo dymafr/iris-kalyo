@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import type { MessageStream } from "@anthropic-ai/sdk/lib/MessageStream";
+import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
 import { boucleAgent, type EvenementOutil } from "./agent.ts";
 import {
   enregistrerEchange,
@@ -49,7 +49,12 @@ export async function repondreEnDirect(
   { boutique, client, question, piece }: Demande,
   suite: Suite,
   { surTexte, surSources, surOutil, signal }: Ecoute,
-): Promise<{ message: Anthropic.Message; tours: Anthropic.Message[]; preparation: Preparation; produits: Produit[] }> {
+): Promise<{
+  message: Anthropic.Beta.BetaMessage;
+  tours: Anthropic.Beta.BetaMessage[];
+  preparation: Preparation;
+  produits: Produit[];
+}> {
   const consigne = consigneDeSuite(suite);
   const systeme =
     construirePromptSysteme(chargerBoutique(boutique)) +
@@ -84,7 +89,7 @@ export async function repondreEnDirect(
   // Chaque tour de la boucle a son flux : on y écoute le texte et les citations
   let texteRecu = "";
   const numeroter = numeroterSources();
-  const ecouter = (flux: MessageStream) => {
+  const ecouter = (flux: BetaMessageStream) => {
     // L’événement text du SDK ne transmet que les morceaux de texte. Le texte
     // d’un nouveau tour commence un nouveau paragraphe.
     let debutDuTour = true;

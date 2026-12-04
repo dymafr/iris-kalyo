@@ -26,7 +26,7 @@ async function essayer(titre: string, question: string, maxTours?: number) {
 
   // Ce qui suit la question : les appels de Claude, leurs résultats, sa réponse
   for (const { content } of messages.slice(1)) {
-    if (typeof content === "string") continue;
+    if (!Array.isArray(content)) continue;
     for (const bloc of content) {
       if (bloc.type === "tool_use") console.log(`  tool_use     ${bloc.name} ${JSON.stringify(bloc.input)}`);
       if (bloc.type === "tool_result") {

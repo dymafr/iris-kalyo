@@ -75,6 +75,7 @@ git switch chapitre-06
 | C07-L05 | `npm run choix-outil` (la même question avec `tool_choice` forcé sur Claude Opus 5.5 puis sur Claude Haiku 5.5, en `auto` et en `none`), puis `npm run kalyo-shop` dans un second terminal, et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (outils stricts, guidés par les consignes `<outils>` du prompt) |
 | C07-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run garde-fous` (la commande d’un autre client, rendue à Claude en `is_error`, puis le plafond de tours), puis, le back-office arrêté (Ctrl+C), `npm run chat -- --client lea "Bonjour, ma suspension Halo arrive quand ?"` |
 | C07-L07 | `KALYO_SHOP_LATENCE=1500 npm run kalyo-shop` dans un second terminal, puis `npm run serveur`, et http://localhost:3000 en Léa (`localStorage.setItem("iris-client-atelier-lumen", "lea")` dans la console, puis recharger) : « Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ? » (une ligne d’attente par appel d’outil, cochée à sa fin) |
+| C08-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-boucles -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (la même question, avec la boucle écrite à la main puis avec le Tool Runner du SDK), et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris sur le Tool Runner) |
 
 ## Les conversations
 
@@ -217,7 +218,12 @@ consignes `<outils>` de `prompts/systeme.md` le guident (`npm run choix-outil`).
 
 Iris répond dans une boucle (`src/agent.ts`) : tant que Claude demande des
 outils (`stop_reason: "tool_use"`), le code les exécute et lui renvoie leurs
-résultats, dans des blocs `tool_result`, puis Claude reprend. Chaque tour est
+résultats, dans des blocs `tool_result`, puis Claude reprend. Depuis le
+chapitre 8, cette boucle est le Tool Runner du SDK
+(`client.beta.messages.toolRunner`) : chaque outil, créé par `betaZodTool`,
+porte sa définition et sa fonction `run`, et le runner valide l’entrée avec
+le schéma zod avant de l’appeler. La boucle du chapitre 7, écrite à la main, est
+gardée dans `src/boucle-a-la-main.ts` (`npm run comparer-boucles`). Chaque tour est
 une requête qui renvoie toute la conversation, réponses de Claude comprises,
 telles qu’il les a écrites. Quand Claude demande plusieurs outils dans une même
 réponse, le code les exécute en même temps et renvoie tous leurs résultats dans

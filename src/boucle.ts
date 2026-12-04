@@ -50,7 +50,7 @@ for (const [i, tour] of tours.entries()) {
 
   // Les résultats suivent la réponse qui les a demandés
   const resultats = messages[2 * i + 2];
-  if (!resultats || typeof resultats.content === "string") continue;
+  if (!resultats || !Array.isArray(resultats.content)) continue;
   console.log(`Le code exécute ${resultats.content.length} outil(s) et répond, côté user :`);
   for (const bloc of resultats.content) {
     if (bloc.type === "tool_result" && typeof bloc.content === "string") {

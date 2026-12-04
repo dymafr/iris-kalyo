@@ -10,8 +10,10 @@ export interface Source {
 }
 
 // Numérote les sources d’une réponse, dans l’ordre de leur première citation :
-// un passage cité deux fois garde son numéro
-export function numeroterSources(): (citations: Anthropic.TextCitation[]) => Source[] {
+// un passage cité deux fois garde son numéro. Les citations viennent de l’API
+// Messages ou de sa version bêta (le Tool Runner) : les mêmes champs.
+type Citation = Anthropic.TextCitation | Anthropic.Beta.BetaTextCitation;
+export function numeroterSources(): (citations: Citation[]) => Source[] {
   const sources: Source[] = [];
   return (citations) =>
     citations.map((citation) => {

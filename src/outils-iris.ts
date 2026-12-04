@@ -1,61 +1,68 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
+import type { BetaRunnableTool, BetaToolRunContext } from "@anthropic-ai/sdk/lib/tools/BetaRunnableTool";
+import { ToolError } from "@anthropic-ai/sdk/resources/beta/messages";
+import { z } from "zod";
 import { backOffice, ErreurBackOffice, type Session } from "./back-office.ts";
 
 // Les outils d’Iris : leur définition, envoyée à Claude, et leur exécution, par
 // ce code, contre le back-office. (Le dossier outils/ du projet n’a rien à voir :
 // il génère les PDF de démonstration.)
 
+// Chaque description dit ce que fait l’outil, quand s’en servir, et quand ne
+// pas s’en servir
+const DESCRIPTIONS = {
+  lister_commandes:
+    "Liste les commandes du client dans la boutique, des plus récentes aux plus anciennes : numéro, date, statut, articles et total. À utiliser quand le client parle d’une commande sans en donner le numéro, ou demande où en sont ses commandes. Le client est déjà identifié : cet outil ne demande rien.",
+  lire_commande:
+    "Donne le détail d’une commande du client : articles, prix, quantités, livraison, total payé et adresse de livraison. À utiliser pour une question sur le contenu ou le montant d’une commande. Ne donne ni le suivi du colis, ni ce qui peut être retourné.",
+  suivre_commande:
+    "Donne le suivi de livraison d’une commande du client : son statut, le transporteur, la date de livraison prévue, le retard éventuel en jours ouvrés et les étapes du colis. À utiliser quand le client demande où en est sa commande, quand elle arrivera ou pourquoi elle tarde. Ne dit pas si un article peut être retourné.",
+  verifier_retour:
+    "Dit ce que le client peut encore retourner d’une commande, article par article, selon la politique de retour de la boutique : retour possible jusqu’à quelle date et à quelles conditions, hors délai, ou exclu avec son motif. Donne aussi le délai pour signaler un produit arrivé abîmé, les frais de retour et le délai de remboursement. À utiliser dès que le client demande s’il peut renvoyer, échanger ou se faire rembourser un article d’une commande. Ne lance aucun retour : il vérifie seulement.",
+};
+const DESCRIPTION_NUMERO = "Le numéro de la commande, au format KS- suivi de six chiffres, par exemple KS-104823";
+
 // L’entrée des outils qui portent sur une commande : son numéro. En mode strict,
 // chaque objet du schéma interdit les propriétés qu’il ne décrit pas.
 const parNumero: Anthropic.Tool.InputSchema = {
   type: "object",
   properties: {
-    numero_commande: {
-      type: "string",
-      description: "Le numéro de la commande, au format KS- suivi de six chiffres, par exemple KS-104823",
-      pattern: "^KS-[0-9]{6}$",
-    },
+    numero_commande: { type: "string", description: DESCRIPTION_NUMERO, pattern: "^KS-[0-9]{6}$" },
   },
   required: ["numero_commande"],
   additionalProperties: false,
 };
 
-// Chaque description dit ce que fait l’outil, quand s’en servir, et quand ne
-// pas s’en servir. strict : l’entrée de chaque appel respecte le schéma, garanti
-// par l’API.
+// Les définitions seules, pour la boucle écrite à la main (chapitre 7).
+// strict : l’entrée de chaque appel respecte le schéma, garanti par l’API.
 export const OUTILS: Anthropic.Tool[] = [
   {
     name: "lister_commandes",
-    description:
-      "Liste les commandes du client dans la boutique, des plus récentes aux plus anciennes : numéro, date, statut, articles et total. À utiliser quand le client parle d’une commande sans en donner le numéro, ou demande où en sont ses commandes. Le client est déjà identifié : cet outil ne demande rien.",
+    description: DESCRIPTIONS.lister_commandes,
     input_schema: { type: "object", properties: {}, additionalProperties: false },
     strict: true,
   },
-  {
-    name: "lire_commande",
-    description:
-      "Donne le détail d’une commande du client : articles, prix, quantités, livraison, total payé et adresse de livraison. À utiliser pour une question sur le contenu ou le montant d’une commande. Ne donne ni le suivi du colis, ni ce qui peut être retourné.",
-    input_schema: parNumero,
-    strict: true,
-  },
-  {
-    name: "suivre_commande",
-    description:
-      "Donne le suivi de livraison d’une commande du client : son statut, le transporteur, la date de livraison prévue, le retard éventuel en jours ouvrés et les étapes du colis. À utiliser quand le client demande où en est sa commande, quand elle arrivera ou pourquoi elle tarde. Ne dit pas si un article peut être retourné.",
-    input_schema: parNumero,
-    strict: true,
-  },
-  {
-    name: "verifier_retour",
-    description:
-      "Dit ce que le client peut encore retourner d’une commande, article par article, selon la politique de retour de la boutique : retour possible jusqu’à quelle date et à quelles conditions, hors délai, ou exclu avec son motif. Donne aussi le délai pour signaler un produit arrivé abîmé, les frais de retour et le délai de remboursement. À utiliser dès que le client demande s’il peut renvoyer, échanger ou se faire rembourser un article d’une commande. Ne lance aucun retour : il vérifie seulement.",
-    input_schema: parNumero,
-    strict: true,
-  },
+  { name: "lire_commande", description: DESCRIPTIONS.lire_commande, input_schema: parNumero, strict: true },
+  { name: "suivre_commande", description: DESCRIPTIONS.suivre_commande, input_schema: parNumero, strict: true },
+  { name: "verifier_retour", description: DESCRIPTIONS.verifier_retour, input_schema: parNumero, strict: true },
 ];
 
+// Un appel d’outil, tel que Claude l’a demandé
+export interface Appel {
+  id: string;
+  name: string;
+  input: unknown;
+}
+
+// Le début ou la fin d’un appel d’outil
+export interface EvenementOutil {
+  etat: "debut" | "fin";
+  appel: Appel;
+}
+
 // Ce que le chat affiche pendant un appel, à la première personne
-export function decrireAppel({ name, input }: Anthropic.ToolUseBlock): string {
+export function decrireAppel({ name, input }: Omit<Appel, "id">): string {
   const { numero_commande } = input as EntreeCommande;
   switch (name) {
     case "lister_commandes":
@@ -77,10 +84,66 @@ interface EntreeCommande {
   numero_commande: string;
 }
 
+// Les mêmes outils pour le Tool Runner du SDK : chacun porte sa définition et
+// son exécution, pour la session du client. betaZodTool tire le schéma JSON du
+// schéma zod, et le runner valide l’entrée de chaque appel avec ce même schéma
+// avant d’appeler run. surOutil apprend le début et la fin de chaque appel.
+export function outilsIris(session: Session, surOutil?: (evenement: EvenementOutil) => void): BetaRunnableTool[] {
+  const numero = z.object({
+    numero_commande: z.string().regex(/^KS-[0-9]{6}$/).describe(DESCRIPTION_NUMERO),
+  });
+
+  // Ce que rend run : le JSON du back-office, en texte. Un échec devient une
+  // ToolError : le runner la renvoie à Claude dans un tool_result marqué
+  // is_error, et la boucle continue.
+  async function appeler(contexte: BetaToolRunContext | undefined, lire: () => Promise<unknown>): Promise<string> {
+    const appel = contexte?.toolUse;
+    if (appel) surOutil?.({ etat: "debut", appel });
+    try {
+      return JSON.stringify(await lire());
+    } catch (erreur) {
+      throw new ToolError(expliquer(erreur));
+    } finally {
+      if (appel) surOutil?.({ etat: "fin", appel });
+    }
+  }
+
+  return [
+    betaZodTool({
+      name: "lister_commandes",
+      description: DESCRIPTIONS.lister_commandes,
+      inputSchema: z.object({}),
+      strict: true,
+      run: (_entree, contexte) => appeler(contexte, () => backOffice.commandes(session)),
+    }),
+    betaZodTool({
+      name: "lire_commande",
+      description: DESCRIPTIONS.lire_commande,
+      inputSchema: numero,
+      strict: true,
+      run: ({ numero_commande }, contexte) => appeler(contexte, () => backOffice.commande(session, numero_commande)),
+    }),
+    betaZodTool({
+      name: "suivre_commande",
+      description: DESCRIPTIONS.suivre_commande,
+      inputSchema: numero,
+      strict: true,
+      run: ({ numero_commande }, contexte) => appeler(contexte, () => backOffice.suivi(session, numero_commande)),
+    }),
+    betaZodTool({
+      name: "verifier_retour",
+      description: DESCRIPTIONS.verifier_retour,
+      inputSchema: numero,
+      strict: true,
+      run: ({ numero_commande }, contexte) => appeler(contexte, () => backOffice.retour(session, numero_commande)),
+    }),
+  ];
+}
+
 // Exécute un appel d’outil demandé par Claude, et en fait le bloc tool_result
 // à lui renvoyer : son résultat, ici le JSON du back-office, en texte. Un échec
 // devient lui aussi un résultat, marqué is_error : Claude l’apprend, avec de
-// quoi décider de la suite, et la boucle continue.
+// quoi décider de la suite, et la boucle continue. (Boucle écrite à la main.)
 export async function executerOutil(
   appel: Anthropic.ToolUseBlock,
   session: Session,
