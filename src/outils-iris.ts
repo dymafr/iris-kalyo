@@ -66,16 +66,22 @@ export interface EvenementOutil {
 export function decrireAppel({ name, input }: Omit<Appel, "id">): string {
   const { numero_commande } = input as EntreeCommande;
   switch (name) {
-    // Le programme Python qui lance les recherches ou la lecture de la page,
-    // puis chacune d’elles
-    case "code_execution":
-      return String((input as { code?: string }).code).includes("web_fetch(")
-        ? "Je consulte le site du transporteur…"
-        : "Je cherche sur les sites officiels…";
+    // Un programme Python : celui qui lance la lecture de la page ou les
+    // recherches (puis chacune d’elles), ou un calcul
+    case "code_execution": {
+      const code = String((input as { code?: string }).code);
+      if (code.includes("web_fetch(")) return "Je consulte le site du transporteur…";
+      if (code.includes("web_search(")) return "Je cherche sur les sites officiels…";
+      return "Je fais le calcul…";
+    }
     case "web_search":
       return `Je cherche « ${(input as { query: string }).query} » sur les sites officiels…`;
     case "web_fetch":
       return "Je lis la page de suivi du transporteur…";
+    case "text_editor_code_execution":
+      return "J’écris le calcul…";
+    case "bash_code_execution":
+      return "Je fais le calcul…";
     case "lister_commandes":
       return "Je retrouve les commandes du compte…";
     case "lire_commande":

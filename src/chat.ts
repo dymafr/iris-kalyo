@@ -107,6 +107,11 @@ const afficher = (appel: (typeof appelsServeur)[number], retrait: string) => {
 };
 if (appelsServeur.length > 0) console.log("\n\nOutils d’Anthropic :");
 for (const appel of appelsServeur.filter((appel) => !lancePar(appel))) afficher(appel, "  ");
+// Le code a tourné dans un conteneur, créé pour cette réponse. D’un tour à
+// l’autre, le Tool Runner renvoie lui-même son identifiant (paramètre
+// container) ; une nouvelle réponse part d’un conteneur neuf.
+const conteneur = tours.find((tour) => tour.container)?.container;
+if (conteneur) console.log(`  Conteneur d’exécution créé pour cette réponse (expires_at : ${conteneur.expires_at})`);
 
 console.log(`\n\nstop_reason : ${message.stop_reason}, après ${tours.length} tour(s) de la boucle`);
 // Un refus : le texte déjà affiché est à jeter, et l’échange n’est pas enregistré

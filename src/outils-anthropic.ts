@@ -53,13 +53,28 @@ export const LECTURE_PAGE: Anthropic.Beta.BetaWebFetchTool20260318 = {
   citations: { enabled: true },
 };
 
+// L’exécution de code, dernière version : Claude écrit un programme Python et
+// l’exécute dans un conteneur isolé, chez Anthropic, dont le code n’a pas accès
+// à internet. Le code et ce qu’il affiche reviennent dans la réponse : le
+// calcul se relit et se vérifie. Les variables restent d’un appel à l’autre
+// dans le même conteneur, et un appel s’arrête au bout de 90 secondes. Gratuite
+// ici, parce que la requête a aussi web_search et web_fetch en version
+// 20260209 ou plus récente ; seule, elle est facturée au temps d’exécution
+// (5 minutes au moins), au-delà de 1 550 heures offertes par mois.
+export const EXECUTION_CODE: Anthropic.Beta.BetaCodeExecutionTool20260521 = {
+  type: "code_execution_20260521",
+  name: "code_execution",
+};
+
 // L’entrée d’un appel aux outils d’Anthropic, lisible dans le terminal : le
-// programme Python, ligne par ligne, ou l’entrée en JSON
+// programme Python, la commande lancée ou le fichier écrit, ligne par ligne, ou
+// l’entrée en JSON
 export function decrireEntree(appel: Anthropic.Beta.BetaServerToolUseBlock): string[] {
-  const { code } = appel.input as { code?: string };
-  if (appel.name === "code_execution" && code !== undefined) {
-    return ["(programme Python) :", ...code.trimEnd().split("\n").map((ligne) => `  ${ligne}`)];
-  }
+  const { code, command, path, file_text } = appel.input as { code?: string; command?: string; path?: string; file_text?: string };
+  const lignes = (texte: string) => texte.trimEnd().split("\n").map((ligne) => `  ${ligne}`);
+  if (appel.name === "code_execution" && code !== undefined) return ["(programme Python) :", ...lignes(code)];
+  if (appel.name === "bash_code_execution") return [`$ ${command}`];
+  if (appel.name === "text_editor_code_execution" && file_text !== undefined) return [`${command} ${path} :`, ...lignes(file_text)];
   return [JSON.stringify(appel.input)];
 }
 
@@ -104,6 +119,15 @@ export function decrireResultat(bloc: Anthropic.Beta.BetaContentBlock | undefine
       ...lignes.slice(0, 8).map((ligne) => `  | ${ligne.slice(0, 110)}`),
       `  | … (${lignes.length} lignes en tout)`,
     ];
+  }
+  // Une commande Bash ou un fichier écrit, si Claude en passe par là
+  if (bloc.type === "bash_code_execution_tool_result") {
+    if (bloc.content.type === "bash_code_execution_tool_result_error") return [`erreur : ${bloc.content.error_code}`];
+    return sortie(bloc.content.return_code, bloc.content.stdout, bloc.content.stderr);
+  }
+  if (bloc.type === "text_editor_code_execution_tool_result") {
+    if (bloc.content.type === "text_editor_code_execution_tool_result_error") return [`erreur : ${bloc.content.error_code}`];
+    return [bloc.content.type];
   }
   return [bloc.type];
 }

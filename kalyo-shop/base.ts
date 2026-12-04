@@ -43,7 +43,8 @@ export interface Retours {
   delai: number; // en jours, à compter de la réception
   conditions: string;
   categories: Record<string, { exclu?: string; conditions?: string }>;
-  produitAbime: { delai: number; joursOuvres: boolean };
+  // Un produit arrivé abîmé : le délai pour le signaler, et ce qui est remboursé
+  produitAbime: { delai: number; joursOuvres: boolean; remboursement?: string };
   frais: string;
   remboursement: string;
   notes: string[];

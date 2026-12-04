@@ -8,7 +8,11 @@
       "ampoule": { "conditions": "emballage scellé intact : une ampoule dont l’emballage scellé a été ouvert n’est pas reprise" },
       "carte_cadeau": { "exclu": "carte cadeau" }
     },
-    "produitAbime": { "delai": 3, "joursOuvres": true },
+    "produitAbime": {
+      "delai": 3,
+      "joursOuvres": true,
+      "remboursement": "au choix du client, un produit de remplacement ou le remboursement intégral des articles abîmés, frais de livraison compris : si une partie seulement des articles est abîmée, les frais de livraison remboursés sont la part qui leur revient, au prorata de leur prix dans le montant des articles de la commande, arrondie au centime"
+    },
     "frais": "étiquette Colissimo offerte en France métropolitaine ; à la charge du client depuis la Corse, la Belgique et le Luxembourg",
     "remboursement": "au plus tard 14 jours après la réception du retour, avec le moyen de paiement de la commande",
     "notes": ["Pas d’échange direct : le client retourne le produit et passe une nouvelle commande."]

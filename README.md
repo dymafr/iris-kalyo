@@ -85,6 +85,7 @@ git switch chapitre-06
 | C08-L07 | `npm test` (les outils contre le back-office, la boucle contre des réponses écrites d’avance, les cas limites et les tentatives d’injection : sans clé ni réseau, en moins d’une seconde) |
 | C09-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, ma commande KS-105006 est arrivée hier avec le carton écrasé et la suspension Halo cabossée. Le livreur m’a dit que c’était à moi de faire une réclamation auprès du transporteur : c’est vrai ? Que dit la loi ?"` (la recherche web d’Iris : ses requêtes, ses résultats, les pages citées dans sa réponse, et ce qu’elles coûtent) |
 | C09-L02 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise --piece conversations/photos/colis-abime.jpg "Bonjour, voici ma commande KS-105006, arrivée hier dans cet état : la suspension Halo est cabossée. Le transporteur a-t-il signalé quelque chose ?"` (la page de suivi du transporteur, lue par `web_fetch` à l’adresse donnée par le back-office : son texte, les passages cités dans la réponse, et ce qu’elle coûte) |
+| C09-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, la suspension Halo de ma commande KS-105006 est arrivée cabossée, les ampoules vont bien. Je préfère être remboursée : combien vais-je récupérer exactement ?"` (le calcul du remboursement, écrit en Python et exécuté dans un conteneur d’Anthropic : le code, ce qu’il affiche, et le montant qu’Iris en tire) |
 
 ## Les conversations
 
@@ -278,6 +279,18 @@ outils d’Iris.
   au passage près. La page lue reste une donnée, comme un résultat d’outil
   (`<donnees>` du prompt). Pas de frais par lecture : elle se paie en jetons,
   ceux du texte de la page (borné par `max_content_tokens`).
+- `code_execution` (version `code_execution_20260521`) : l’exécution de code.
+  Iris écrit un petit programme Python et l’exécute dans un conteneur isolé,
+  dont le code n’a pas accès à internet, quand il y a un montant à calculer
+  (`<outils>` du prompt) : le code (bloc `server_tool_use` nommé
+  `code_execution`) et ce qu’il affiche (`code_execution_tool_result`)
+  reviennent dans la réponse, et le calcul se vérifie. Dans une même réponse,
+  le Tool Runner renvoie lui-même l’identifiant du conteneur d’un tour
+  au suivant (paramètre `container`), et les variables d’un programme restent
+  pour le suivant ; chaque nouvelle réponse part d’un conteneur neuf. L’outil
+  est gratuit ici, parce que la requête a aussi `web_search` et `web_fetch` en
+  version 20260209 ou plus récente ; seul, il serait facturé au temps
+  d’exécution (5 minutes au moins), au-delà de 1 550 heures gratuites par mois.
 
 Le site de Bécasseau Express, un transporteur fictif, est dans `transporteur/` :
 des pages HTML statiques, publiées sur GitHub Pages
