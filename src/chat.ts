@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS, MODELE_RESUME } from "./historique.ts";
-import { decrireResultat } from "./outils-anthropic.ts";
+import { decrireEntree, decrireResultat } from "./outils-anthropic.ts";
 import { lirePiece } from "./pieces.ts";
 import { LONGUEUR_MAX_MESSAGE } from "./plafonds.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
@@ -97,9 +97,16 @@ const appelsServeur = blocs.filter((bloc) => bloc.type === "server_tool_use");
 if (appelsServeur.length > 0) console.log("\n\nOutils d’Anthropic :");
 for (const appel of appelsServeur) {
   const resultat = blocs.find((bloc) => "tool_use_id" in bloc && bloc.tool_use_id === appel.id);
-  console.log(`  ${appel.name} ${JSON.stringify(appel.input)}`);
-  for (const ligne of decrireResultat(resultat)) console.log(`    ${ligne}`);
+  const [premiere, ...suite] = decrireEntree(appel);
+  console.log(`  ${appel.name} ${premiere}`);
+  for (const ligne of suite) console.log(`    ${ligne}`);
+  for (const ligne of decrireResultat(resultat)) console.log(`    → ${ligne}`);
 }
+// Le code a tourné dans un conteneur, créé pour cette réponse. D’un tour à
+// l’autre, le Tool Runner renvoie lui-même son identifiant (paramètre
+// container) ; une nouvelle réponse part d’un conteneur neuf.
+const conteneur = tours.find((tour) => tour.container)?.container;
+if (conteneur) console.log(`  Conteneur d’exécution créé pour cette réponse (expires_at : ${conteneur.expires_at})`);
 
 console.log(`\n\nstop_reason : ${message.stop_reason}, après ${tours.length} tour(s) de la boucle`);
 // Un refus : le texte déjà affiché est à jeter, et l’échange n’est pas enregistré

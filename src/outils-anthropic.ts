@@ -47,6 +47,27 @@ export const LECTURE_PAGE: Anthropic.Beta.BetaWebFetchTool20250910 = {
   citations: { enabled: true },
 };
 
+// L’exécution de code, version Bash et fichiers : Claude écrit un programme
+// (Python, le plus souvent) et l’exécute dans un conteneur isolé, sans accès à
+// internet, chez Anthropic. Le code et ce qu’il affiche reviennent dans la
+// réponse : le calcul se relit et se vérifie. Facturée au temps d’exécution
+// (5 minutes au moins), au-delà de 1 550 heures offertes par mois.
+export const EXECUTION_CODE: Anthropic.Beta.BetaCodeExecutionTool20250825 = {
+  type: "code_execution_20250825",
+  name: "code_execution",
+};
+
+// L’entrée d’un appel aux outils d’Anthropic, lisible dans le terminal : la
+// commande lancée, ou le fichier écrit, ligne par ligne
+export function decrireEntree(appel: Anthropic.Beta.BetaServerToolUseBlock): string[] {
+  const { command, path, file_text } = appel.input as { command?: string; path?: string; file_text?: string };
+  if (appel.name === "bash_code_execution") return [`$ ${command}`];
+  if (appel.name === "text_editor_code_execution" && file_text !== undefined) {
+    return [`${command} ${path} :`, ...file_text.trimEnd().split("\n").map((ligne) => `  ${ligne}`)];
+  }
+  return [JSON.stringify(appel.input)];
+}
+
 // Ce qu’un outil d’Anthropic a rapporté, en quelques lignes, pour le terminal.
 // Une erreur arrive dans le bloc de résultat lui-même, avec son code.
 export function decrireResultat(bloc: Anthropic.Beta.BetaContentBlock | undefined): string[] {
@@ -69,6 +90,19 @@ export function decrireResultat(bloc: Anthropic.Beta.BetaContentBlock | undefine
       ...lignes.slice(0, 8).map((ligne) => `  | ${ligne.slice(0, 110)}`),
       `  | … (${lignes.length} lignes en tout)`,
     ];
+  }
+  if (bloc.type === "bash_code_execution_tool_result") {
+    if (bloc.content.type === "bash_code_execution_tool_result_error") return [`erreur : ${bloc.content.error_code}`];
+    const { return_code, stdout, stderr } = bloc.content;
+    return [
+      `code retour ${return_code}`,
+      ...stdout.trimEnd().split("\n").map((ligne) => `  > ${ligne}`),
+      ...(stderr.trim() ? stderr.trimEnd().split("\n").map((ligne) => `  ! ${ligne}`) : []),
+    ];
+  }
+  if (bloc.type === "text_editor_code_execution_tool_result") {
+    if (bloc.content.type === "text_editor_code_execution_tool_result_error") return [`erreur : ${bloc.content.error_code}`];
+    return [bloc.content.type];
   }
   return [bloc.type];
 }

@@ -28,7 +28,7 @@ export function verifierRetour(commande: Commande, retours: Retours) {
 
   const jusquAu = ajouterJours(receptionLe, retours.delai);
   const horsDelai = AUJOURDHUI > jusquAu;
-  const { delai, joursOuvres } = retours.produitAbime;
+  const { delai, joursOuvres, remboursement } = retours.produitAbime;
   const abimeJusquAu = joursOuvres ? ajouterJoursOuvres(receptionLe, delai) : ajouterJours(receptionLe, delai);
 
   return {
@@ -50,7 +50,7 @@ export function verifierRetour(commande: Commande, retours: Retours) {
       };
     }),
     // Un produit arrivé abîmé ne suit pas la procédure de retour : il se signale
-    produitAbime: { signalerJusquAu: abimeJusquAu, delaiDepasse: AUJOURDHUI > abimeJusquAu },
+    produitAbime: { signalerJusquAu: abimeJusquAu, delaiDepasse: AUJOURDHUI > abimeJusquAu, remboursement },
     frais: retours.frais,
     remboursement: retours.remboursement,
     notes: retours.notes,

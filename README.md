@@ -85,6 +85,7 @@ git switch chapitre-06
 | C08-L07 | `npm test` (les outils contre le back-office, la boucle contre des réponses écrites d’avance, les cas limites et les tentatives d’injection : sans clé ni réseau, en moins d’une seconde) |
 | C09-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, ma commande KS-105006 est arrivée hier avec le carton écrasé et la suspension Halo cabossée. Le livreur m’a dit que c’était à moi de faire une réclamation auprès du transporteur : c’est vrai ? Que dit la loi ?"` (la recherche web d’Iris : ses requêtes, ses résultats, les sources citées et ce qu’elles coûtent) |
 | C09-L02 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise --piece conversations/photos/colis-abime.jpg "Bonjour, voici ma commande KS-105006, arrivée hier dans cet état : la suspension Halo est cabossée. Le transporteur a-t-il signalé quelque chose ?"` (la page de suivi du transporteur, lue par `web_fetch` à l’adresse donnée par le back-office : son texte, ce qu’elle coûte, et les passages cités) |
+| C09-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, la suspension Halo de ma commande KS-105006 est arrivée cabossée, les ampoules vont bien. Je préfère être remboursée : combien vais-je récupérer exactement ?"` (le calcul du remboursement, écrit en Python et exécuté dans un conteneur d’Anthropic : le code, ce qu’il affiche, et le montant qu’Iris en tire) |
 
 ## Les conversations
 
@@ -273,6 +274,17 @@ outils d’Iris.
   d’outil (`<donnees>` du prompt). Pas de frais par lecture : elle se paie en
   jetons, ceux du texte de la page (bornés par `max_content_tokens`), plus une
   itération du modèle.
+- `code_execution` : l’exécution de code. Iris écrit un petit programme Python
+  et l’exécute dans un conteneur isolé, sans accès à internet, quand il y a un
+  montant à calculer (`<outils>` du prompt) : le code et ce qu’il affiche
+  reviennent dans la réponse, et le calcul se vérifie. Dans une même réponse,
+  le Tool Runner renvoie lui-même l’identifiant du conteneur d’un tour au
+  suivant (paramètre `container`) ; chaque nouvelle réponse part d’un conteneur
+  neuf, et un calcul écrit et exécuté dans la même réponse n’a pas besoin de
+  plus. L’outil est facturé au temps d’exécution (5 minutes facturées au
+  moins), au-delà de 1 550 heures gratuites par mois ; il est gratuit dans une
+  requête qui a aussi `web_search` ou `web_fetch` en version 20260209 ou plus
+  récente.
 
 Le site de Bécasseau Express, un transporteur fictif, est dans `transporteur/` :
 des pages HTML statiques, publiées sur GitHub Pages

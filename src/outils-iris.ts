@@ -70,6 +70,10 @@ export function decrireAppel({ name, input }: Omit<Appel, "id">): string {
       return `Je cherche « ${(input as { query: string }).query} » sur les sites officiels…`;
     case "web_fetch":
       return "Je lis la page de suivi du transporteur…";
+    case "text_editor_code_execution":
+      return "J’écris le calcul…";
+    case "bash_code_execution":
+      return "Je fais le calcul…";
     case "lister_commandes":
       return "Je retrouve les commandes du compte…";
     case "lire_commande":
