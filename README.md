@@ -73,6 +73,7 @@ git switch chapitre-06
 | C07-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run boucle -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la boucle tour par tour : l’appel, son résultat, la réponse), et `npm run chat -- --client lea "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"` (la même question, dans le chat d’Iris) |
 | C07-L04 | `KALYO_SHOP_LATENCE=800 npm run kalyo-shop` dans un second terminal, puis `npm run paralleles -- --client lea "Ma suspension Halo, commande KS-104823 : elle arrive quand ? Et je pourrai la renvoyer si elle ne me plaît pas ?"` (deux appels dans une même réponse, exécutés l’un après l’autre puis en même temps, et leurs résultats dans un seul message), puis `npm run boucle -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (la commande retrouvée, puis le suivi et le retour vérifiés ensemble) |
 | C07-L05 | `npm run choix-outil` (la même question avec `tool_choice` forcé sur Claude Opus 5.5 puis sur Claude Haiku 5.5, en `auto` et en `none`), puis `npm run kalyo-shop` dans un second terminal, et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (outils stricts, guidés par les consignes `<outils>` du prompt) |
+| C07-L06 | `npm run kalyo-shop` dans un second terminal, puis `npm run garde-fous` (la commande d’un autre client, rendue à Claude en `is_error`, puis le plafond de tours), puis, le back-office arrêté (Ctrl+C), `npm run chat -- --client lea "Bonjour, ma suspension Halo arrive quand ?"` |
 
 ## Les conversations
 
@@ -214,6 +215,11 @@ une requête qui renvoie toute la conversation, réponses de Claude comprises,
 telles qu’il les a écrites. Quand Claude demande plusieurs outils dans une même
 réponse, le code les exécute en même temps et renvoie tous leurs résultats dans
 un seul message. `npm run boucle` affiche ces tours.
+
+Un outil qui échoue (commande introuvable, back-office arrêté) rend quand même
+un `tool_result`, marqué `is_error`, avec un message qui dit à Claude quoi
+faire. La boucle exécute les outils de `MAX_TOURS` réponses au plus ; au-delà,
+chaque appel reçoit une erreur qui demande à Claude de conclure.
 
 `KALYO_SHOP_LATENCE=800 npm run kalyo-shop` fait attendre le back-office 800 ms
 par requête, comme un vrai.

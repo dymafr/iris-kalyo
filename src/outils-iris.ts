@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { backOffice, type Session } from "./back-office.ts";
+import { backOffice, ErreurBackOffice, type Session } from "./back-office.ts";
 
 // Les outils d’Iris : leur définition, envoyée à Claude, et leur exécution, par
 // ce code, contre le back-office. (Le dossier outils/ du projet n’a rien à voir :
@@ -61,13 +61,29 @@ interface EntreeCommande {
 }
 
 // Exécute un appel d’outil demandé par Claude, et en fait le bloc tool_result
-// à lui renvoyer : son résultat, ici le JSON du back-office, en texte
+// à lui renvoyer : son résultat, ici le JSON du back-office, en texte. Un échec
+// devient lui aussi un résultat, marqué is_error : Claude l’apprend, avec de
+// quoi décider de la suite, et la boucle continue.
 export async function executerOutil(
   appel: Anthropic.ToolUseBlock,
   session: Session,
 ): Promise<Anthropic.ToolResultBlockParam> {
-  const resultat = await executer(appel, session);
-  return { type: "tool_result", tool_use_id: appel.id, content: JSON.stringify(resultat) };
+  try {
+    const resultat = await executer(appel, session);
+    return { type: "tool_result", tool_use_id: appel.id, content: JSON.stringify(resultat) };
+  } catch (erreur) {
+    return { type: "tool_result", tool_use_id: appel.id, is_error: true, content: expliquer(erreur) };
+  }
+}
+
+// Le message d’erreur que lit Claude : ce qui s’est passé, et ce qu’il doit faire
+function expliquer(erreur: unknown): string {
+  // Une commande introuvable, ou celle d’un autre client : le back-office le dit
+  if (erreur instanceof ErreurBackOffice && erreur.statut === 404) {
+    return `${erreur.message} Vérifie le numéro avec le client, sans en essayer un autre de toi-même.`;
+  }
+  // Le back-office ne répond pas (fetch échoue) ou répond par une panne
+  return "Le back-office de la boutique ne répond pas. Ne rappelle aucun outil : dis au client que tu ne peux pas consulter ses commandes pour le moment, et propose-lui qu’un conseiller reprenne sa demande.";
 }
 
 // Claude choisit l’outil et donne le numéro de commande ; la session donne la

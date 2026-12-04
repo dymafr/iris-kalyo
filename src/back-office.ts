@@ -9,13 +9,26 @@ export interface Session {
   client: string;
 }
 
+// Une erreur renvoyée par le back-office : son statut HTTP, et sa phrase
+export class ErreurBackOffice extends Error {
+  constructor(
+    message: string,
+    readonly statut: number,
+  ) {
+    super(message);
+  }
+}
+
 // Toutes les adresses partent des commandes du client, dans sa boutique.
 // Chaque morceau est encodé : un numéro de commande écrit par le modèle reste un
 // seul morceau de l’adresse, et ne peut pas désigner les commandes d’un autre.
 async function lire(session: Session, ...chemin: string[]): Promise<unknown> {
   const morceaux = ["boutiques", session.boutique, "clients", session.client, "commandes", ...chemin];
   const reponse = await fetch(`${KALYO_SHOP_URL}/${morceaux.map(encodeURIComponent).join("/")}`);
-  if (!reponse.ok) throw new Error(`Le back-office a répondu ${reponse.status}`);
+  if (!reponse.ok) {
+    const { message } = (await reponse.json()) as { message: string };
+    throw new ErreurBackOffice(message, reponse.status);
+  }
   return reponse.json();
 }
 

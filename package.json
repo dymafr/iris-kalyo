@@ -34,6 +34,7 @@
     "boucle": "tsx --env-file=.env src/boucle.ts",
     "paralleles": "tsx --env-file=.env src/paralleles.ts",
     "choix-outil": "tsx --env-file=.env src/choix-outil.ts",
+    "garde-fous": "tsx --env-file=.env src/garde-fous.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
