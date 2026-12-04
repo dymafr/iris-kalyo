@@ -77,6 +77,7 @@ git switch chapitre-06
 | C07-L07 | `KALYO_SHOP_LATENCE=1500 npm run kalyo-shop` dans un second terminal, puis `npm run serveur`, et http://localhost:3000 en Léa (`localStorage.setItem("iris-client-atelier-lumen", "lea")` dans la console, puis recharger) : « Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ? » (une ligne d’attente par appel d’outil, cochée à sa fin) |
 | C08-L01 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-boucles -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (la même question, avec la boucle écrite à la main puis avec le Tool Runner du SDK), et `npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris sur le Tool Runner) |
 | C08-L02 | `npm run erreurs-api` (surcharge, panne, délai dépassé, requête invalide et erreur en plein flux, simulés par une fausse API locale, puis la même requête vers la vraie API), puis `npm run fausse-api -- surcharge` dans un second terminal, et `ANTHROPIC_BASE_URL=http://127.0.0.1:3200 ANTHROPIC_API_KEY=cle-factice npm run serveur` : un message dans le widget (ce que lit le client quand l’API est surchargée) |
+| C08-L03 | `npm run limites` (les limites de débit du compte, lues dans les en-têtes `anthropic-ratelimit-*` d’une réponse de chaque modèle d’Iris, puis un 429 simulé, avec `retry-after`) |
 
 ## Les conversations
 
@@ -200,6 +201,12 @@ nouvelle tentative ne changerait pas (400, 401…), il lève une erreur typée :
 `Anthropic.APIConnectionTimeoutError`… Le serveur du chat en garde le détail
 dans son journal (classe, statut, type, `request-id`) et envoie au widget une
 phrase pour le client (`src/pannes.ts`).
+
+Chaque réponse porte les limites de débit du compte dans ses en-têtes
+`anthropic-ratelimit-*` : requêtes, jetons en entrée et en sortie par minute,
+ce qu’il en reste et quand elles se rechargent. Chaque modèle a les siennes. Un
+429 porte `retry-after`, en secondes : le SDK attend ce délai avant de
+réessayer, et le serveur du chat le note dans son journal.
 
 `src/fausse-api.ts` est une fausse API Messages, en local : elle répond ce que
 son scénario lui dit (une erreur, un délai, une réponse de Claude), avec une

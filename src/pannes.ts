@@ -32,5 +32,7 @@ export function detailDePanne(erreur: InstanceType<typeof Anthropic.APIError>): 
     type: erreur.type,
     requestId: erreur.requestID,
     message: erreur.apiMessage ?? erreur.message,
+    // Une limite de débit dit combien de secondes attendre
+    retryAfter: erreur.headers?.get("retry-after") ?? undefined,
   };
 }
