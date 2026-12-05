@@ -221,3 +221,19 @@ describe("Iris branchée sur le serveur MCP", () => {
     assert.deepEqual(Object.keys(toolset.configs ?? {}), ["lister_commandes", "lire_commande", "suivre_commande", "verifier_retour"]);
   });
 });
+
+describe("le serveur MCP déployé, derrière son nom public", () => {
+  const deploye = creerServeurMcpHttp({ secret: SECRET, hote: "mcp.kalyo.example", journal: () => {} });
+  const envoyer = (host: string) =>
+    deploye.inject({
+      method: "POST",
+      url: "/mcp",
+      headers: { host, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      payload: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+    });
+
+  test("une requête adressée à un autre nom que le sien : 403, avant même le jeton", async () => {
+    assert.equal((await envoyer("127.0.0.1:3300")).statusCode, 403);
+    assert.equal((await envoyer("mcp.kalyo.example")).statusCode, 401);
+  });
+});

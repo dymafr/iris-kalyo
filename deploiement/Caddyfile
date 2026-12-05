@@ -1,0 +1,13 @@
+# Le nom public du serveur MCP : Caddy obtient son certificat HTTPS (Let’s
+# Encrypt) au premier démarrage, puis le renouvelle. L’enregistrement DNS de ce
+# nom doit pointer vers la machine, ports 80 et 443 ouverts.
+{$MCP_KALYO_SHOP_HOTE} {
+	# Seules passent les adresses d’où partent les appels de l’API vers les
+	# serveurs MCP (https://platform.claude.com/docs/en/api/ip-addresses), et
+	# celles de IP_EN_PLUS : votre poste, le temps d’un essai
+	@ailleurs not remote_ip 160.79.104.0/21 153.61.208.0/20 {$IP_EN_PLUS}
+	respond @ailleurs 403
+
+	# Le reste va au serveur MCP, sur le réseau privé de Compose
+	reverse_proxy mcp-kalyo-shop:3300
+}

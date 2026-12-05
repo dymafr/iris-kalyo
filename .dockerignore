@@ -1,0 +1,6 @@
+# Ce que l’image ne reçoit jamais : la clé, les dépendances du poste, l’historique
+.env
+deploiement/.env
+node_modules
+.git
+donnees

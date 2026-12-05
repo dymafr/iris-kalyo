@@ -1,0 +1,45 @@
+# Le serveur MCP du back-office, sur une machine à vous : docker compose up -d
+# dans ce dossier, docker compose down pour tout arrêter. Un fichier .env, à
+# côté (jamais commité), donne MCP_KALYO_SHOP_HOTE, MCP_KALYO_SHOP_SECRET et,
+# si besoin, IP_EN_PLUS.
+name: mcp-kalyo-shop
+services:
+  # Le seul service exposé : HTTPS sur le nom public, et le filtre des adresses IP
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MCP_KALYO_SHOP_HOTE: ${MCP_KALYO_SHOP_HOTE:?le nom public du serveur MCP}
+      IP_EN_PLUS: ${IP_EN_PLUS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Les certificats, gardés d’un redémarrage à l’autre
+      - caddy:/data
+
+  # Le serveur MCP : aucun port publié, Caddy seul le joint
+  mcp-kalyo-shop:
+    build:
+      context: ..
+      dockerfile: deploiement/Dockerfile
+    restart: unless-stopped
+    environment:
+      MCP_KALYO_SHOP_HOTE: ${MCP_KALYO_SHOP_HOTE:?le nom public du serveur MCP}
+      MCP_KALYO_SHOP_SECRET: ${MCP_KALYO_SHOP_SECRET:?le secret partagé avec le serveur d’Iris}
+      KALYO_SHOP_URL: http://kalyo-shop:3100
+
+  # Le back-office de démonstration : appelé par le seul serveur MCP, sur le
+  # réseau privé de Compose
+  kalyo-shop:
+    build:
+      context: ..
+      dockerfile: deploiement/Dockerfile
+    restart: unless-stopped
+    command: ["./node_modules/.bin/tsx", "kalyo-shop/serveur.ts"]
+    environment:
+      KALYO_SHOP_URL: http://0.0.0.0:3100
+
+volumes:
+  caddy:

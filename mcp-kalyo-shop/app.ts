@@ -16,16 +16,26 @@ interface Message {
 
 // L’application, sans son écoute : npm run mcp-kalyo-shop la lance (serveur.ts),
 // les tests aussi, sur leur propre port. secret : celui qui signe les jetons ;
-// journal reçoit une ligne par requête.
-export function creerServeurMcpHttp({ secret, journal = (ligne: string) => console.log(ligne) }: { secret: string; journal?: (ligne: string) => void }) {
+// hote : le nom public du serveur, une fois déployé ; journal reçoit une ligne
+// par requête.
+export function creerServeurMcpHttp({
+  secret,
+  hote,
+  journal = (ligne: string) => console.log(ligne),
+}: {
+  secret: string;
+  hote?: string;
+  journal?: (ligne: string) => void;
+}) {
   // Un serveur MCP neuf à chaque requête, construit pour la session que le
   // jeton a donnée (authInfo, posé plus bas)
   const mcp = createMcpHandler(({ authInfo }) => creerServeurMcp(authInfo!.extra!.session as Session));
   const node = toNodeHandler(mcp);
 
-  // Fastify, protégé contre le DNS rebinding : sur 127.0.0.1, une requête dont
-  // l’en-tête Host ou Origin n’est pas local reçoit 403
-  const app = createMcpFastifyApp();
+  // Fastify, protégé contre le DNS rebinding : une requête adressée à un autre
+  // nom que le sien (en-tête Host) reçoit 403. Sur ce poste, les noms locaux
+  // (localhost, 127.0.0.1) ; déployé, son seul nom public, derrière le proxy.
+  const app = createMcpFastifyApp(hote ? { host: "0.0.0.0", allowedHosts: [hote] } : {});
 
   app.all("/mcp", async (requete, reponse) => {
     // Le jeton, dans l’en-tête Authorization : Bearer <jeton>
