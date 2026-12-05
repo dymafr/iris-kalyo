@@ -5,7 +5,15 @@ import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
-import { comparerVersions, FICHIER_AGENT, FICHIER_ENVIRONNEMENT, instruire, lireIdentifiants, messageDuDossier } from "../src/agent-gere.ts";
+import {
+  comparerVersions,
+  FICHIER_AGENT,
+  FICHIER_ENVIRONNEMENT,
+  instruire,
+  lireIdentifiants,
+  messageDuDossier,
+  resumerAppel,
+} from "../src/agent-gere.ts";
 import { demarrerFausseApiAgents } from "../src/fausse-api-agents.ts";
 import { chargerDossier } from "../src/reclamations.ts";
 
@@ -24,6 +32,8 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
       version: 2,
       evenements: [
         { type: "session.status_running" },
+        { type: "agent.tool_use", name: "read", input: { file_path: "/mnt/session/uploads/dossier/pieces/applique-sillage-felee.jpg" } },
+        { type: "agent.tool_use", name: "bash", input: { command: "pdftotext -layout \\\n  /mnt/session/uploads/dossier/pieces/KS-104950.pdf -" } },
         { type: "agent.message", content: [{ type: "text", text: RAPPORT }] },
         { type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null },
       ],
@@ -80,6 +90,14 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
     );
     const supprimes = api.requetes.filter((recue) => recue.methode === "DELETE").map((recue) => recue.chemin.split("/").at(-1));
     assert.deepEqual(supprimes, ressources.map((ressource) => ressource.file_id));
+  });
+
+  it("affiche chaque appel d’outil avec son argument, sur une ligne", async () => {
+    let sortie = "";
+    await instruire(anthropic, IDS, dossier, { afficher: (texte) => void (sortie += texte) });
+    assert.match(sortie, /^\[outil : read · \/mnt\/session\/uploads\/dossier\/pieces\/applique-sillage-felee\.jpg\]$/m);
+    assert.match(sortie, /^\[outil : bash · pdftotext -layout \\ \/mnt\/session\/uploads\/dossier\/pieces\/KS-104950\.pdf -\]$/m);
+    assert.equal(resumerAppel("glob", { pattern: "x".repeat(120) }), `[outil : glob · ${"x".repeat(99)}…]`);
   });
 
   it("épingle une version de l’agent", async () => {

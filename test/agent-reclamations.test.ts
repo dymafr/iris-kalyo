@@ -10,10 +10,12 @@ const [, entete = "", prompt = ""] = fichierAgent.match(/^---\n([\s\S]*?)\n---\n
 const environnement = readFileSync("environments/reclamations.yaml", "utf8");
 
 describe("la configuration d’Iris Réclamations", () => {
-  it("l’agent tourne sur Claude Opus 5.5, sans le web", () => {
+  it("l’agent tourne sur Claude Opus 5.5, avec les seuls outils du dossier", () => {
     assert.match(entete, /^model: claude-opus-5-5$/m);
-    assert.match(entete, /\{name: web_fetch, enabled: false\}/);
-    assert.match(entete, /\{name: web_search, enabled: false\}/);
+    // Tout part éteint : web_fetch, web_search, write et edit restent éteints
+    assert.match(entete, /type: agent_toolset_20260401\n\s+default_config: \{enabled: false,/);
+    const allumes = [...entete.matchAll(/\{name: (\w+), enabled: true/g)].map(([, nom]) => nom);
+    assert.deepEqual(allumes, ["bash", "read", "glob", "grep"]);
   });
 
   it("le prompt système garde les règles du dossier", () => {

@@ -97,6 +97,15 @@ export async function televerserDossier(client: Anthropic, dossier: Dossier): Pr
   return televerses;
 }
 
+// Un appel d’outil en une ligne : son nom, puis son premier argument texte (la
+// commande de bash, le chemin de read, le motif de grep), coupé à 100 signes
+export function resumerAppel(nom: string, entree: Record<string, unknown>): string {
+  const argument = Object.values(entree).find((valeur) => typeof valeur === "string");
+  if (typeof argument !== "string") return `[outil : ${nom}]`;
+  const ligne = argument.replace(/\s+/g, " ").trim();
+  return `[outil : ${nom} · ${ligne.length > 100 ? `${ligne.slice(0, 99)}…` : ligne}]`;
+}
+
 // Le lien vers la session dans la Console, pour la suivre pendant qu’elle tourne
 export function lienConsole(session: string, espace = process.env.CONSOLE_ESPACE ?? "default"): string {
   return `https://platform.claude.com/workspaces/${espace}/sessions/${session}`;
@@ -141,7 +150,7 @@ export async function instruire(
         messages.push(texte);
         afficher(`${texte}\n\n`);
       } else if (evenement.type === "agent.tool_use") {
-        afficher(`[outil : ${evenement.name}]\n`);
+        afficher(`${resumerAppel(evenement.name, evenement.input)}\n`);
       } else if (evenement.type === "session.error") {
         afficher(`[erreur : ${evenement.error.message}]\n`);
       } else if (evenement.type === "session.status_idle") {

@@ -101,6 +101,7 @@ git switch chapitre-06
 | C11-L06 | `npm run agent:appliquer` si `claude-lock.json` manque, puis `npm run instruire -- KS-104950` (une session d’Iris Réclamations : le dossier envoyé en un message avec ses pièces jointes, le rapport de l’agent, puis le temps actif, les jetons et le coût) et `npm run instruire -- KS-301536` |
 | C11-L07 | `npm run agent:plan` puis `npm run agent:appliquer` (le prompt modifié devient une nouvelle version), `npm run instruire -- KS-104950` (la dernière version) et `npm run instruire -- KS-104950 --version 1` (épinglée sur la première), puis `npm run versions` ; pour revenir en arrière, `git checkout HEAD~1 -- agents/iris-reclamations.md`, `npm run agent:appliquer` et `npm run versions` |
 | C12-L01 | `npm run agent:appliquer` (le prompt qui lit le dossier dans le bac à sable), puis `npm run instruire -- KS-104950` (les CGV, la photo et la facture téléversées par l’API Files, montées dans la session sous `/mnt/session/uploads/dossier/`, supprimées une fois le rapport rendu) ; dans la Console, Ressources > Fichiers pendant l’instruction |
+| C12-L02 | `npm run agent:plan` puis `npm run agent:appliquer` (les outils du bac à sable allumés un à un : bash, read, glob et grep, sans écriture ni web), puis `npm run instruire -- KS-301536` (chaque appel d’outil affiché avec son argument) |
 
 ## Les conversations
 
@@ -641,3 +642,19 @@ La session garde sa propre copie de chaque fichier. Les originaux, visibles
 dans la Console sous Ressources > Fichiers pendant l’instruction, sont
 supprimés une fois le rapport rendu : un fichier téléversé est lisible par
 toute clé de l’espace de travail, et ceux-ci portent les données d’un client.
+
+### Les outils du bac à sable
+
+L’ensemble d’outils `agent_toolset_20260401` en compte huit : `bash` (les
+commandes du conteneur), `read`, `write` et `edit` (lire, écrire, modifier un
+fichier), `glob` et `grep` (retrouver un fichier, une ligne), `web_fetch` et
+`web_search`. L’en-tête de `agents/iris-reclamations.md` les éteint tous
+(`default_config: {enabled: false}`) et n’allume que ceux dont l’instruction a
+besoin : `bash`, `read`, `glob` et `grep`. Le conteneur a déjà ce qu’il faut :
+`pdftotext` met la facture en texte, `read` montre chaque photo à l’agent.
+Rien à écrire tant que l’agent ne rend que son rapport, et pas de web : le
+réseau limité de l’environnement ne permet aucun hôte, et tout ce qu’il faut
+lire arrive avec le dossier.
+
+`npm run instruire` affiche chaque appel d’outil sur une ligne, avec son
+premier argument : la commande de `bash`, le chemin ouvert par `read`.
