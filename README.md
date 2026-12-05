@@ -89,6 +89,7 @@ git switch chapitre-06
 | C09-L04 | `npm run historique` (la conversation de quatorze échanges de C04-L05, compactée par l’API : les jetons tour par tour, le bloc signé et ce qu’il coûte), puis `npm run kalyo-shop` dans un second terminal et `npm run nettoyage` (le nettoyage du contexte forcé sur une réponse d’Iris : les jetons de chaque tour et les résultats d’outils retirés) |
 | C09-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-outils` (la page du transporteur et le calcul du remboursement, chacun avec l’outil d’Anthropic puis avec un outil maison : la réponse, les outils appelés, la durée, les jetons et le coût de chaque variante) |
 | C10-L01 | `npm run mcp-rappel` (le protocole MCP à la main, contre le serveur MCP public de la documentation de Claude : `initialize`, `tools/list` et `tools/call` en JSON-RPC), puis `npm run connecteur-docs` (le même serveur appelé par l’API, avec le connecteur MCP : les blocs `mcp_tool_listing`, `mcp_tool_use` et `mcp_tool_result` de la réponse) |
+| C10-L02 | `npm run kalyo-shop` dans un deuxième terminal et `npm run mcp-kalyo-shop` dans un troisième, puis `npm run client-mcp -- --client elise` (le serveur MCP du back-office essayé par le client MCP du SDK : ses outils, un appel, la commande d’un autre client, un argument de trop et une connexion sans jeton), et `npm test` |
 
 ## Les conversations
 
@@ -333,6 +334,9 @@ d’injection, quoi que réponde Claude. Aucune clé, aucun appel facturé : ils
 tournent partout, à chaque changement. Ce que répond le vrai modèle à ces
 tentatives se regarde avec `npm run client-malin`.
 
+`test/mcp.test.ts` essaie le serveur MCP du back-office avec un client MCP :
+ses outils, la session du jeton, et les jetons absents, modifiés ou expirés.
+
 ## Le back-office de Kalyo Shop
 
 `npm run kalyo-shop` lance à part le back-office de la plateforme, sur
@@ -403,6 +407,29 @@ serveur (`mcp_tool_listing`), chaque appel (`mcp_tool_use`) et son résultat
 (`mcp_tool_result`). Renvoyée telle quelle avec la réponse, la liste évite à
 l’API de redemander ses outils au serveur au tour suivant. L’API ne joint
 qu’un serveur public, en HTTPS.
+
+### Le serveur MCP du back-office
+
+`mcp-kalyo-shop/` est le serveur MCP du back-office de Kalyo Shop, écrit avec
+le SDK MCP TypeScript, version 2 (`@modelcontextprotocol/server`, `node` et
+`fastify`). Il reprend les quatre outils d’Iris, avec les mêmes descriptions,
+les mêmes erreurs et le même marquage du texte saisi par le client, et lit le
+back-office par `src/back-office.ts`. `npm run mcp-kalyo-shop` le lance sur
+http://localhost:3300/mcp, à côté du back-office (`npm run kalyo-shop`).
+
+Chaque requête porte un jeton d’accès (`Authorization: Bearer …`) : la
+boutique, le client et une heure d’expiration, signés (HMAC-SHA256) avec le
+secret `MCP_KALYO_SHOP_SECRET` (`mcp-kalyo-shop/jeton.ts`). L’application
+qui appelle crée un jeton par réponse, valable cinq minutes ; le serveur ne
+croit que lui, et répond 401 sans jeton valide. Aucun outil ne demande la
+boutique ni le client : Claude ne donne que le numéro de commande. Mettez dans
+`.env` une longue chaîne aléatoire (`openssl rand -base64 32`).
+
+`npm run client-mcp -- --client elise` s’y connecte avec le client MCP du SDK
+(`@modelcontextprotocol/client`), comme le ferait une autre application de
+Kalyo. `npm run jeton -- --client elise` affiche un jeton, à coller dans
+l’inspecteur MCP (`npx @modelcontextprotocol/inspector`) ou dans une commande
+`curl`.
 
 ## Versionner et comparer les prompts
 
