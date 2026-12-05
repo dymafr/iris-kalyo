@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { FICHIER_AGENT, FICHIER_ENVIRONNEMENT, instruire, lireIdentifiants, messageDuDossier } from "../src/agent-gere.ts";
+import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
+import { comparerVersions, FICHIER_AGENT, FICHIER_ENVIRONNEMENT, instruire, lireIdentifiants, messageDuDossier } from "../src/agent-gere.ts";
 import { demarrerFausseApiAgents } from "../src/fausse-api-agents.ts";
 import { chargerDossier } from "../src/reclamations.ts";
 
@@ -50,6 +51,12 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
     assert.equal(resultat.rapport, RAPPORT);
     assert.equal(resultat.version, 2);
     assert.equal(resultat.usage.list_cost?.amount, "11");
+  });
+
+  it("épingle une version de l’agent", async () => {
+    const resultat = await instruire(anthropic, IDS, dossier, { version: 1, afficher: () => {} });
+    assert.deepEqual(api.requetes[0]?.corps.agent, { type: "agent", id: "agent_faux", version: 1 });
+    assert.equal(resultat.version, 1);
   });
 
   it("envoie l’en-tête, les CGV, la photo, la facture et le message, sans la décision attendue", async () => {
@@ -103,5 +110,23 @@ describe("les ID écrits par ant apply", () => {
     assert.throws(() => lireIdentifiants(join(dossierTemporaire, "absent.json")), /npm run agent:appliquer/);
     const autre = ecrire("autre.json", { version: 1, resources: { "./agents/autre.md": { id: "agent_012" } } });
     assert.throws(() => lireIdentifiants(autre), /npm run agent:appliquer/);
+  });
+});
+
+describe("les versions de l’agent", () => {
+  const version = (numero: number, system: string, champs: Partial<BetaManagedAgentsAgent> = {}) =>
+    ({ version: numero, name: "Iris Réclamations", model: { id: "claude-opus-5-5" }, tools: [], system, ...champs }) as BetaManagedAgentsAgent;
+
+  it("montrent les lignes du prompt ajoutées et retirées", () => {
+    const v1 = version(1, "Tu es Iris Réclamations.\n\n## Dossier");
+    const v2 = version(2, "Tu es Iris Réclamations.\nCommence par le verdict.\n\n## Dossier");
+    assert.deepEqual(comparerVersions(v1, v2), ["+ Commence par le verdict."]);
+    assert.deepEqual(comparerVersions(v2, v1), ["- Commence par le verdict."]);
+  });
+
+  it("nomment les champs de la configuration qui changent", () => {
+    const v1 = version(1, "Tu es Iris Réclamations.");
+    const v2 = version(2, "Tu es Iris Réclamations.", { model: { id: "claude-sonnet-5-5" } });
+    assert.deepEqual(comparerVersions(v1, v2), ["model modifié"]);
   });
 });

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type Anthropic from "@anthropic-ai/sdk";
+import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
 import type { BetaManagedAgentsUserMessageEventParams } from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import type { BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { z } from "zod";
@@ -94,16 +95,16 @@ export interface Instruction {
   usage: BetaManagedAgentsSessionUsage;
 }
 
-// Instruit un dossier dans une nouvelle session, sur la dernière version de
-// l’agent
+// Instruit un dossier dans une nouvelle session : sur la dernière version de
+// l’agent, ou sur celle qu’on épingle
 export async function instruire(
   client: Anthropic,
   ids: Identifiants,
   dossier: Dossier,
-  { afficher = (texte: string) => void process.stdout.write(texte) }: { afficher?: (texte: string) => void } = {},
+  { version, afficher = (texte: string) => void process.stdout.write(texte) }: { version?: number; afficher?: (texte: string) => void } = {},
 ): Promise<Instruction> {
   const session = await client.beta.sessions.create({
-    agent: ids.agent,
+    agent: version ? { type: "agent", id: ids.agent, version } : ids.agent,
     environment_id: ids.environnement,
     title: `Réclamation ${dossier.commande}`,
     metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
@@ -151,4 +152,19 @@ export function resumerUsage(usage: BetaManagedAgentsSessionUsage): string {
     `${usage.output_tokens ?? 0} en sortie`,
     `coût ${cout} (jetons et exécution, au prix public)`,
   ].join(" · ");
+}
+
+// Ce qui change d’une version de l’agent à la suivante : les champs de sa
+// configuration, puis les lignes du prompt système ajoutées (+) ou retirées (-)
+const CHAMPS = ["name", "description", "model", "tools", "mcp_servers", "skills", "metadata"] as const;
+
+export function comparerVersions(avant: BetaManagedAgentsAgent, apres: BetaManagedAgentsAgent): string[] {
+  const champs = CHAMPS.filter((champ) => JSON.stringify(avant[champ]) !== JSON.stringify(apres[champ]));
+  const lignesAvant = (avant.system ?? "").split("\n");
+  const lignesApres = (apres.system ?? "").split("\n");
+  return [
+    ...champs.map((champ) => `${champ} modifié`),
+    ...lignesApres.filter((ligne) => ligne.trim() && !lignesAvant.includes(ligne)).map((ligne) => `+ ${ligne}`),
+    ...lignesAvant.filter((ligne) => ligne.trim() && !lignesApres.includes(ligne)).map((ligne) => `- ${ligne}`),
+  ];
 }

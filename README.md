@@ -95,8 +95,11 @@ git switch chapitre-06
 | C10-L05 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `npm run comparer-mcp` (la même question de Léa, avec les outils d’Iris puis avec le serveur MCP appelé par le client du SDK : la réponse, les outils appelés, la durée, les jetons et le coût), et `npm run comparer-mcp -- --public https://<hôte>/mcp` une fois le serveur déployé (le connecteur en plus) |
 | C11-L01 | `npm run dossiers` (les dossiers de réclamation à instruire : le message du client, ses photos, sa facture et les CGV de la boutique) |
 | C11-L02 | Dans la Console, Agents > Créer : décrire l’agent avec le texte de la section « Iris Réclamations, l’agent géré », choisir `claude-opus-5-5`, puis remplacer le prompt système proposé par le texte sous l’en-tête de `agents/iris-reclamations.md` (`prompts/iris-reclamations.md` avant C11-L05) |
+| C11-L03 | Dans la Console, l’environnement `kalyo-reclamations` : aucun paquet, réseau Limited sans hôte permis (ce que décrit `environments/reclamations.yaml` à partir de C11-L05) |
+| C11-L04 | Dans la Console, une session d’essai d’Iris Réclamations, puis la page Sessions et sa visionneuse ; reprendre une session au repos et interrompre une session en cours, dans la Console ou par `ant beta:sessions connect <id>` |
 | C11-L05 | `npm run agent:plan` (le plan d’`ant apply` : ce qu’il créerait ou changerait, champ par champ), puis `npm run agent:appliquer` (le plan, puis la confirmation) et `npm test` (la revue de la configuration) |
 | C11-L06 | `npm run agent:appliquer` si `claude-lock.json` manque, puis `npm run instruire -- KS-104950` (une session d’Iris Réclamations : le dossier envoyé en un message avec ses pièces jointes, le rapport de l’agent, puis le temps actif, les jetons et le coût) et `npm run instruire -- KS-301536` |
+| C11-L07 | `npm run agent:plan` puis `npm run agent:appliquer` (le prompt modifié devient une nouvelle version), `npm run instruire -- KS-104950` (la dernière version) et `npm run instruire -- KS-104950 --version 1` (épinglée sur la première), puis `npm run versions` ; pour revenir en arrière, `git checkout HEAD~1 -- agents/iris-reclamations.md`, `npm run agent:appliquer` et `npm run versions` |
 
 ## Les conversations
 
@@ -604,3 +607,19 @@ qu’elle tourne. Il vise l’espace de travail Default ; pour un autre, renseig
 Une fois le rapport rendu, la session passe au repos : elle reste dans votre
 organisation, avec son historique, jusqu’à ce que vous la supprimiez, depuis
 la Console ou par `ant beta:sessions delete --session-id <id>`.
+
+### Versions et retour arrière
+
+Chaque modification de l’agent appliquée par `ant apply` crée une version ; une
+application qui ne change rien n’en crée pas. Une session tourne sur la version
+qu’elle a reçue à sa création : la dernière par défaut, ou celle qu’on épingle
+(`npm run instruire -- KS-104950 --version 1`). Épingler permet de garder une
+version éprouvée en production pendant qu’on essaie la suivante.
+
+`npm run versions` liste les versions de l’agent, avec ce qui change de l’une à
+l’autre (les champs de la configuration, les lignes du prompt), puis les
+dernières sessions et la version de chacune.
+
+Pour revenir à une version précédente, remettez l’ancien fichier et
+appliquez-le : `ant apply` crée une version de plus, identique à l’ancienne,
+et le dépôt garde la trace du retour.

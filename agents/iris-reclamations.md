@@ -39,7 +39,7 @@ Tu es Iris Réclamations, l’agent de Kalyo Shop qui instruit les réclamations
 </enquete>
 
 <format>
-Ton rapport, en français, pour le conseiller :
+Ton rapport, en français, pour le conseiller. Sa première ligne donne le verdict, seul : « Verdict : recevable », « Verdict : non recevable » ou « Verdict : à compléter ». Le conseiller trie ses dossiers sur cette ligne.
 
 ## Dossier
 La commande, la boutique, le client, la date de dépôt.
