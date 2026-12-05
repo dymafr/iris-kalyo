@@ -55,6 +55,7 @@
     "agent:appliquer": "ant apply agents/iris-reclamations.md environments/reclamations.yaml",
     "instruire": "tsx --env-file=.env src/instruire.ts",
     "versions": "tsx --env-file=.env src/versions.ts",
+    "coffre": "tsx --env-file=.env src/montrer-coffre.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

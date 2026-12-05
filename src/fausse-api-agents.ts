@@ -2,7 +2,7 @@ import { createServer, type IncomingHttpHeaders, type ServerResponse } from "nod
 import type { AddressInfo } from "node:net";
 
 // Une fausse API des agents gérés, servie en local : elle reçoit les fichiers
-// téléversés, crée des sessions, garde ouvert leur flux d’événements, et y
+// téléversés, ouvre des coffres, crée des sessions, garde ouvert leur flux d’événements, et y
 // écrit, dès qu’un message arrive, les événements que le scénario lui donne. Le SDK y pointe par baseURL, avec
 // une clé factice : rien n’est créé chez Anthropic, rien n’est facturé.
 
@@ -36,6 +36,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
   const requetes: RequeteAgents[] = [];
   const sessions = new Map<string, Record<string, unknown>>();
   const flux = new Map<string, ServerResponse>();
+  const coffres = new Map<string, { coffre: Record<string, unknown>; identifiants: object[] }>();
   let fichiers = 0;
 
   const serveur = createServer(async (req, res) => {
@@ -72,6 +73,36 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
     }
     const fichier = chemin.match(/^\/v1\/files\/([^/]+)$/);
     if (methode === "DELETE" && fichier?.[1]) return repondre({ id: fichier[1], type: "file_deleted" });
+
+    // Les coffres et leurs identifiants. Comme la vraie API, la fausse garde le
+    // jeton et ne le rend jamais : un identifiant ne montre que son type et
+    // l’adresse de son serveur
+    if (methode === "POST" && chemin === "/v1/vaults") {
+      const id = `vlt_faux_${coffres.size + 1}`;
+      const coffre = { id, type: "vault", display_name: corps.display_name, metadata: corps.metadata ?? {}, archived_at: null, created_at: maintenant, updated_at: maintenant };
+      coffres.set(id, { coffre, identifiants: [] });
+      return repondre(coffre);
+    }
+    const dansCoffre = chemin.match(/^\/v1\/vaults\/([^/]+)\/(credentials|archive)$/);
+    const coffre = dansCoffre?.[1] ? coffres.get(dansCoffre[1]) : undefined;
+    if (coffre && methode === "POST" && dansCoffre?.[2] === "credentials") {
+      const { token: _jeton, ...auth } = corps.auth as Record<string, unknown>;
+      const identifiant = {
+        id: `vcrd_faux_${coffre.identifiants.length + 1}`,
+        type: "vault_credential",
+        vault_id: coffre.coffre.id,
+        display_name: corps.display_name ?? null,
+        auth,
+        metadata: {},
+        archived_at: null,
+        created_at: maintenant,
+        updated_at: maintenant,
+      };
+      coffre.identifiants.push(identifiant);
+      return repondre(identifiant);
+    }
+    if (coffre && methode === "GET" && dansCoffre?.[2] === "credentials") return repondre({ data: coffre.identifiants, next_page: null });
+    if (coffre && methode === "POST" && dansCoffre?.[2] === "archive") return repondre({ ...coffre.coffre, archived_at: maintenant });
 
     // Créer une session : elle naît au repos, sur la version demandée de l’agent
     if (methode === "POST" && chemin === "/v1/sessions") {

@@ -102,6 +102,7 @@ git switch chapitre-06
 | C11-L07 | `npm run agent:plan` puis `npm run agent:appliquer` (le prompt modifié devient une nouvelle version), `npm run instruire -- KS-104950` (la dernière version) et `npm run instruire -- KS-104950 --version 1` (épinglée sur la première), puis `npm run versions` ; pour revenir en arrière, `git checkout HEAD~1 -- agents/iris-reclamations.md`, `npm run agent:appliquer` et `npm run versions` |
 | C12-L01 | `npm run agent:appliquer` (le prompt qui lit le dossier dans le bac à sable), puis `npm run instruire -- KS-104950` (les CGV, la photo et la facture téléversées par l’API Files, montées dans la session sous `/mnt/session/uploads/dossier/`, supprimées une fois le rapport rendu) ; dans la Console, Ressources > Fichiers pendant l’instruction |
 | C12-L02 | `npm run agent:plan` puis `npm run agent:appliquer` (les outils du bac à sable allumés un à un : bash, read, glob et grep, sans écriture ni web), puis `npm run instruire -- KS-301536` (chaque appel d’outil affiché avec son argument) |
+| C12-L03 | Avec `MCP_KALYO_SHOP_URL` (l’adresse publique du serveur MCP déployé en C10-L04) et `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run coffre -- KS-104950` (le coffre d’un dossier : le jeton du client pour le serveur MCP, que l’API ne rend jamais, puis le coffre archivé) ; dans la Console, la page des coffres d’identifiants |
 
 ## Les conversations
 
@@ -658,3 +659,31 @@ lire arrive avec le dossier.
 
 `npm run instruire` affiche chaque appel d’outil sur une ligne, avec son
 premier argument : la commande de `bash`, le chemin ouvert par `read`.
+
+### Un coffre d’identifiants par dossier
+
+Le serveur MCP du back-office ne croit que son jeton : la boutique et le
+client, signés, avec une heure d’expiration. Iris Réclamations ne doit jamais
+le voir : un jeton écrit dans le prompt ou posé dans le bac à sable peut
+ressortir dans un rapport, ou partir par une commande qu’une pièce piégée
+aurait suggérée. Un coffre d’identifiants (vault) le garde chez Anthropic : il
+contient un identifiant `static_bearer`, le jeton et l’adresse du serveur MCP
+auquel il est destiné. La session reçoit l’ID du coffre (`vault_ids`), et
+Anthropic ajoute le jeton aux requêtes vers ce serveur. Le secret ne se relit
+pas : l’API ne le rend dans aucune réponse.
+
+`src/coffre.ts` ouvre un coffre par dossier, avec le jeton du client qui l’a
+déposé, valable une heure (`DUREE_JETON_AGENT`) au lieu des cinq minutes du
+chat, qui en crée un par réponse : une instruction dure quelques minutes, et le
+coffre est archivé à la fin, ce qui efface son secret. Le serveur MCP ne change
+pas : il vérifie la signature et l’heure d’expiration, quelle que soit la
+durée.
+
+`npm run coffre -- KS-104950` ouvre le coffre du dossier pour l’adresse de
+`MCP_KALYO_SHOP_URL`, affiche l’identifiant tel que l’API le rend, vérifie
+que le jeton n’est dans aucune réponse, puis archive le coffre.
+
+Un coffre garde aussi des variables d’environnement : le bac à sable n’en voit
+qu’un substitut, remplacé par le vrai secret à la sortie, dans les requêtes
+vers les hôtes permis. Elles servent aux API qu’appellent les commandes de
+l’agent ; Iris Réclamations n’en appelle aucune.
