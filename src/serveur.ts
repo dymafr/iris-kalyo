@@ -148,9 +148,12 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
             cache_read_input_tokens: usage.cache_read_input_tokens,
             output_tokens: usage.output_tokens,
           })),
-          // Les outils d’Iris (tool_use) et ceux d’Anthropic (server_tool_use)
+          // Les outils d’Iris (tool_use), ceux d’Anthropic (server_tool_use) et
+          // ceux du serveur MCP, appelés par le connecteur (mcp_tool_use)
           outils: tours.flatMap((tour) =>
-            tour.content.filter((bloc) => bloc.type === "tool_use" || bloc.type === "server_tool_use").map((appel) => appel.name),
+            tour.content
+              .filter((bloc) => bloc.type === "tool_use" || bloc.type === "server_tool_use" || bloc.type === "mcp_tool_use")
+              .map((appel) => appel.name),
           ),
           // Le modèle qui a répondu : un autre que celui d’Iris après un repli
           modeles: [...new Set(tours.map((tour) => tour.model))],

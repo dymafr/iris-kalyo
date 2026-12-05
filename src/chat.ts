@@ -3,6 +3,7 @@ import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { LIMITE_JETONS } from "./historique.ts";
 import { decrireEntree, decrireResultat } from "./outils-anthropic.ts";
+import { decrireBranchement } from "./outils-mcp.ts";
 import { lirePiece } from "./pieces.ts";
 import { LONGUEUR_MAX_MESSAGE } from "./plafonds.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
@@ -14,6 +15,8 @@ import { MODELE_TRI } from "./tri.ts";
 //   npm run chat -- [--boutique atelier-lumen] --client lea [--piece facture.pdf] "Bonjour…"
 // Sans message, affiche la conversation enregistrée de ce client. Les outils
 // d’Iris appellent le back-office : npm run kalyo-shop, dans un autre terminal.
+// Avec MCP_KALYO_SHOP_URL, ils passent par le serveur MCP du back-office
+// (npm run mcp-kalyo-shop, src/outils-mcp.ts).
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -85,15 +88,25 @@ for (const { numero, document, page, adresse, extrait } of sources.values()) {
   console.log(`  [${numero}] ${document}${ou} : « ${extrait.replace(/\s+/g, " ")} »`);
 }
 
-// Les outils appelés par Iris, dans l’ordre
-const appels = tours.flatMap((tour) => tour.content.filter((bloc) => bloc.type === "tool_use"));
-if (appels.length > 0) console.log("\n\nOutils appelés :");
-for (const appel of appels) console.log(`  ${appel.name} ${JSON.stringify(appel.input)}`);
+// Les outils appelés : par le code (tool_use), avec le client MCP du SDK ou non,
+// ou par l’API sur le serveur MCP (mcp_tool_use), avec leur résultat
+// (mcp_tool_result) dans la même réponse
+const blocs = tours.flatMap((tour) => tour.content);
+const appels = blocs.filter((bloc) => bloc.type === "tool_use" || bloc.type === "mcp_tool_use");
+if (appels.length > 0) console.log(`\n\nOutils appelés (${decrireBranchement()}) :`);
+for (const appel of appels) {
+  console.log(`  ${appel.name} ${JSON.stringify(appel.input)}`);
+  if (appel.type !== "mcp_tool_use") continue;
+  const resultat = blocs.find((bloc) => bloc.type === "mcp_tool_result" && bloc.tool_use_id === appel.id);
+  if (resultat?.type === "mcp_tool_result") {
+    const texte = typeof resultat.content === "string" ? resultat.content : resultat.content.map((bloc) => bloc.text).join("\n");
+    console.log(`    → serveur ${appel.server_name}, is_error : ${resultat.is_error}, ${texte.split("\n").length} lignes : ${texte.split("\n")[0]}`);
+  }
+}
 
 // Les outils d’Anthropic, exécutés par l’API : chaque appel (server_tool_use),
 // puis son résultat, dans la même réponse. Les recherches lancées par un
 // programme Python (leur caller désigne ce programme) s’affichent sous lui.
-const blocs = tours.flatMap((tour) => tour.content);
 const appelsServeur = blocs.filter((bloc) => bloc.type === "server_tool_use");
 const lancePar = (appel: (typeof appelsServeur)[number]) =>
   appel.caller && "tool_id" in appel.caller ? appel.caller.tool_id : undefined;

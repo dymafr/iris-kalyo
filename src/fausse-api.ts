@@ -8,12 +8,15 @@ import type { AddressInfo } from "node:net";
 // refuse : des cas qu’on ne provoque pas à la demande sur la vraie API.
 
 // Une réponse de Claude : ses blocs de contenu, sa raison d’arrêt, et son usage
-// (des zéros par défaut). Un bloc fallback marque un repli sur un autre modèle.
+// (des zéros par défaut). Un bloc fallback marque un repli sur un autre modèle ;
+// mcp_tool_use et mcp_tool_result, un appel d’outil fait par le connecteur MCP.
 export interface MessageFaux {
   content: (
     | { type: "text"; text: string }
     | { type: "tool_use"; id: string; name: string; input: object }
     | { type: "fallback"; from: { model: string }; to: { model: string }; trigger: object }
+    | { type: "mcp_tool_use"; id: string; name: string; server_name: string; input: object }
+    | { type: "mcp_tool_result"; tool_use_id: string; is_error: boolean; content: { type: "text"; text: string }[] }
   )[];
   stop_reason: "end_turn" | "tool_use" | "max_tokens" | "refusal";
   stop_details?: object;
@@ -112,7 +115,7 @@ export async function demarrerFausseApi(
         envoyer({ type: "content_block_start", index, content_block: { ...bloc, input: {} } });
         envoyer({ type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(bloc.input) } });
       } else {
-        // Un bloc fallback : son début et sa fin, sans delta
+        // Un bloc fallback ou du connecteur MCP : son début et sa fin, sans delta
         envoyer({ type: "content_block_start", index, content_block: bloc });
       }
       envoyer({ type: "content_block_stop", index });

@@ -90,6 +90,7 @@ git switch chapitre-06
 | C09-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-outils` (la page du transporteur et le calcul du remboursement, chacun avec l’outil d’Anthropic puis avec un outil maison : la réponse, les outils appelés, la durée, les jetons et le coût de chaque variante) |
 | C10-L01 | `npm run mcp-rappel` (le protocole MCP à la main, contre le serveur MCP public de la documentation de Claude : `initialize`, `tools/list` et `tools/call` en JSON-RPC), puis `npm run connecteur-docs` (le même serveur appelé par l’API, avec le connecteur MCP : les blocs `mcp_tool_listing`, `mcp_tool_use` et `mcp_tool_result` de la réponse) |
 | C10-L02 | `npm run kalyo-shop` dans un deuxième terminal et `npm run mcp-kalyo-shop` dans un troisième, puis `npm run client-mcp -- --client elise` (le serveur MCP du back-office essayé par le client MCP du SDK : ses outils, un appel, la commande d’un autre client, un argument de trop et une connexion sans jeton), et `npm test` |
+| C10-L03 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `MCP_KALYO_SHOP_URL=http://localhost:3300/mcp npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris branchée sur le serveur MCP par le client du SDK) ; une fois le serveur déployé, la même commande avec son adresse publique, `MCP_KALYO_SHOP_URL=https://<hôte>/mcp` (le connecteur MCP de l’API) |
 
 ## Les conversations
 
@@ -335,7 +336,8 @@ tournent partout, à chaque changement. Ce que répond le vrai modèle à ces
 tentatives se regarde avec `npm run client-malin`.
 
 `test/mcp.test.ts` essaie le serveur MCP du back-office avec un client MCP :
-ses outils, la session du jeton, et les jetons absents, modifiés ou expirés.
+ses outils, la session du jeton, et les jetons absents, modifiés ou expirés ;
+puis Iris branchée sur ce serveur, par le client du SDK et par le connecteur.
 
 ## Le back-office de Kalyo Shop
 
@@ -430,6 +432,26 @@ boutique ni le client : Claude ne donne que le numéro de commande. Mettez dans
 Kalyo. `npm run jeton -- --client elise` affiche un jeton, à coller dans
 l’inspecteur MCP (`npx @modelcontextprotocol/inspector`) ou dans une commande
 `curl`.
+
+### Iris branchée sur le serveur MCP
+
+Avec `MCP_KALYO_SHOP_URL`, Iris prend ses outils sur le serveur MCP du
+back-office (`src/outils-mcp.ts`) :
+
+- une adresse locale ou privée (`http://localhost:3300/mcp`) : le serveur
+  d’Iris s’y connecte avec le client MCP du SDK, et `mcpTools`
+  (`@anthropic-ai/sdk/helpers/beta/mcp`) en fait des outils du Tool Runner,
+  exécutés comme les siens ;
+- une adresse publique en HTTPS : le connecteur MCP. La requête donne le
+  serveur (`mcp_servers`), avec le jeton de la session dans
+  `authorization_token`, et l’ensemble de ses outils (`mcp_toolset`) en liste
+  blanche : seuls les quatre outils d’Iris sont permis. L’API appelle le
+  serveur pendant la requête, et le code n’exécute plus rien.
+
+Avec le connecteur, `web_fetch` quitte la requête : il ne lit qu’une adresse
+rendue par `suivre_commande` exécuté par le code (`url_sources`), et les
+résultats du connecteur n’en sont pas. Sans `MCP_KALYO_SHOP_URL`, Iris garde
+ses propres outils.
 
 ## Versionner et comparer les prompts
 
