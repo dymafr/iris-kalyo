@@ -94,6 +94,7 @@ git switch chapitre-06
 | C10-L04 | `npm run kalyo-shop` dans un second terminal, puis `MCP_KALYO_SHOP_HOTE=mcp.kalyo.example npm run mcp-kalyo-shop` (le serveur tel qu’il tourne derrière son nom public) et les requêtes `curl` de la section « Déployer le serveur MCP » ; sur la machine qui l’héberge, `docker compose up -d` dans `deploiement/` |
 | C10-L05 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `npm run comparer-mcp` (la même question de Léa, avec les outils d’Iris puis avec le serveur MCP appelé par le client du SDK : la réponse, les outils appelés, la durée, les jetons et le coût), et `npm run comparer-mcp -- --public https://<hôte>/mcp` une fois le serveur déployé (le connecteur en plus) |
 | C11-L01 | `npm run dossiers` (les dossiers de réclamation à instruire : le message du client, ses photos, sa facture et les CGV de la boutique) |
+| C11-L02 | Dans la Console, Agents > Créer : décrire l’agent avec le texte de la section « Iris Réclamations, l’agent géré », choisir `claude-opus-5-5`, puis remplacer le prompt système proposé par le contenu de `prompts/iris-reclamations.md` |
 
 ## Les conversations
 
@@ -541,3 +542,15 @@ boutique et le client (ceux du compte qui a déposé le dossier), la date de
 dépôt, le message du client et ses pièces jointes. Le champ `attendu` donne la
 décision qu’un conseiller prendrait ; il sert à juger le rapport et ne part
 jamais avec le dossier. `npm run dossiers` les liste.
+
+Pour le créer dans la Console (Agents > Créer), décrivez-le ainsi :
+
+> Un agent qui instruit les réclamations des clients des boutiques de Kalyo
+> Shop : il lit le message du client, ses photos et sa facture, applique les
+> CGV de la boutique, et rédige pour un conseiller un rapport avec une
+> décision proposée.
+
+Dans la configuration proposée, choisissez le modèle `claude-opus-5-5` et
+remplacez le prompt système par celui de `prompts/iris-reclamations.md`. Il
+pose le rôle d’Iris Réclamations et les règles communes à toutes les
+boutiques ; les CGV de la boutique arrivent avec chaque dossier.
