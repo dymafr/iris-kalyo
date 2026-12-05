@@ -14,6 +14,7 @@ import {
   messageDuDossier,
   resumerAppel,
 } from "../src/agent-gere.ts";
+import { lireJeton } from "../mcp-kalyo-shop/jeton.ts";
 import { demarrerFausseApiAgents } from "../src/fausse-api-agents.ts";
 import { chargerDossier } from "../src/reclamations.ts";
 
@@ -21,6 +22,9 @@ import { chargerDossier } from "../src/reclamations.ts";
 // aucune session n’est créée chez Anthropic
 const IDS = { agent: "agent_faux", environnement: "env_faux" };
 const RAPPORT = "## Décision proposée\nRecevable (article 8) : remboursement de 95,00 €.";
+const SERVEUR = "https://mcp.kalyo.example/mcp";
+const SECRET = "un-secret-de-test-assez-long-pour-signer-des-jetons";
+const OPTIONS = { secret: SECRET, afficher: () => {} };
 const dossier = chargerDossier("KS-104950");
 
 describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
@@ -30,10 +34,12 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
   before(async () => {
     api = await demarrerFausseApiAgents({
       version: 2,
+      serveursMcp: [{ type: "url", name: "kalyo-shop", url: SERVEUR }],
       evenements: [
         { type: "session.status_running" },
         { type: "agent.tool_use", name: "read", input: { file_path: "/mnt/session/uploads/dossier/pieces/applique-sillage-felee.jpg" } },
         { type: "agent.tool_use", name: "bash", input: { command: "pdftotext -layout \\\n  /mnt/session/uploads/dossier/pieces/KS-104950.pdf -" } },
+        { type: "agent.mcp_tool_use", mcp_server_name: "kalyo-shop", name: "suivre_commande", input: { numero_commande: "KS-104950" } },
         { type: "agent.message", content: [{ type: "text", text: RAPPORT }] },
         { type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null },
       ],
@@ -47,23 +53,27 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
   const requete = (methode: string, chemin: string) =>
     api.requetes.find((recue) => recue.methode === methode && recue.chemin === chemin);
 
-  it("téléverse le dossier, crée la session, ouvre son flux, puis envoie le message", async () => {
-    const resultat = await instruire(anthropic, IDS, dossier, { afficher: () => {} });
+  it("téléverse le dossier, ouvre son coffre, crée la session, ouvre son flux, puis envoie le message", async () => {
+    const resultat = await instruire(anthropic, IDS, dossier, OPTIONS);
     const id = resultat.session;
     assert.deepEqual(
-      api.requetes.map((recue) => `${recue.methode} ${recue.chemin.replace(/file_faux_\d+/, "{id}")}`),
+      api.requetes.map((recue) => `${recue.methode} ${recue.chemin.replace(/(file|vlt)_faux_\d+/, "{id}")}`),
       [
+        "GET /v1/agents/agent_faux",
         ...Array(3).fill("POST /v1/files"),
+        "POST /v1/vaults",
+        "POST /v1/vaults/{id}/credentials",
         "POST /v1/sessions",
         `GET /v1/sessions/${id}/events/stream`,
         `POST /v1/sessions/${id}/events`,
         `GET /v1/sessions/${id}`,
+        "POST /v1/vaults/{id}/archive",
         ...Array(3).fill("DELETE /v1/files/{id}"),
       ],
     );
     const creation = requete("POST", "/v1/sessions");
     assert.match(String(creation?.entetes["anthropic-beta"]), /managed-agents-2026-04-01/);
-    const { resources, ...reste } = creation?.corps ?? {};
+    const { resources, vault_ids, ...reste } = creation?.corps ?? {};
     assert.deepEqual(reste, {
       agent: "agent_faux",
       environment_id: "env_faux",
@@ -71,13 +81,29 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
       metadata: { boutique: "atelier-lumen", client: "noe", commande: "KS-104950" },
     });
     assert.equal((resources as unknown[]).length, 3);
+    assert.equal((vault_ids as unknown[]).length, 1);
     assert.equal(resultat.rapport, RAPPORT);
     assert.equal(resultat.version, 2);
     assert.equal(resultat.usage.list_cost?.amount, "11");
   });
 
+  it("passe le jeton du client par le coffre, jamais par la session ni par le message", async () => {
+    await instruire(anthropic, IDS, dossier, OPTIONS);
+    const coffre = requete("POST", "/v1/sessions")?.corps.vault_ids as string[];
+    const identifiant = requete("POST", `/v1/vaults/${coffre[0]}/credentials`)?.corps.auth as { type: string; mcp_server_url: string; token: string };
+    assert.equal(identifiant.type, "static_bearer");
+    assert.equal(identifiant.mcp_server_url, SERVEUR);
+    assert.deepEqual(
+      { ...lireJeton(identifiant.token, SECRET), exp: 0 },
+      { boutique: "atelier-lumen", client: "noe", exp: 0 },
+    );
+    const session = api.requetes.filter((recue) => recue.chemin.startsWith("/v1/sessions"));
+    assert.ok(!JSON.stringify(session.map((recue) => recue.corps)).includes(identifiant.token));
+    assert.ok(requete("POST", `/v1/vaults/${coffre[0]}/archive`));
+  });
+
   it("monte les CGV et les pièces dans le bac à sable, puis supprime les originaux", async () => {
-    await instruire(anthropic, IDS, dossier, { afficher: () => {} });
+    await instruire(anthropic, IDS, dossier, OPTIONS);
     const envois = api.requetes.filter((recue) => recue.methode === "POST" && recue.chemin === "/v1/files");
     assert.deepEqual(
       envois.map((envoi) => envoi.corps.fichier),
@@ -94,20 +120,22 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
 
   it("affiche chaque appel d’outil avec son argument, sur une ligne", async () => {
     let sortie = "";
-    await instruire(anthropic, IDS, dossier, { afficher: (texte) => void (sortie += texte) });
+    await instruire(anthropic, IDS, dossier, { ...OPTIONS, afficher: (texte) => void (sortie += texte) });
     assert.match(sortie, /^\[outil : read · \/mnt\/session\/uploads\/dossier\/pieces\/applique-sillage-felee\.jpg\]$/m);
     assert.match(sortie, /^\[outil : bash · pdftotext -layout \\ \/mnt\/session\/uploads\/dossier\/pieces\/KS-104950\.pdf -\]$/m);
+    assert.match(sortie, /^\[outil : suivre_commande \(kalyo-shop\) · KS-104950\]$/m);
     assert.equal(resumerAppel("glob", { pattern: "x".repeat(120) }), `[outil : glob · ${"x".repeat(99)}…]`);
   });
 
   it("épingle une version de l’agent", async () => {
-    const resultat = await instruire(anthropic, IDS, dossier, { version: 1, afficher: () => {} });
+    const resultat = await instruire(anthropic, IDS, dossier, { ...OPTIONS, version: 1 });
+    assert.deepEqual(requete("GET", "/v1/agents/agent_faux")?.parametres, { version: "1" });
     assert.deepEqual(requete("POST", "/v1/sessions")?.corps.agent, { type: "agent", id: "agent_faux", version: 1 });
     assert.equal(resultat.version, 1);
   });
 
   it("envoie l’en-tête, les chemins des fichiers et le message, sans la décision attendue", async () => {
-    await instruire(anthropic, IDS, dossier, { afficher: () => {} });
+    await instruire(anthropic, IDS, dossier, OPTIONS);
     const envoi = api.requetes.find((recue) => recue.chemin.endsWith("/events"));
     const [message] = envoi?.corps.events as ReturnType<typeof messageDuDossier>[];
     const contenu = message?.content ?? [];
@@ -130,6 +158,37 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
     assert.match(JSON.stringify(contenu[2]), /<message_client>\\nBonjour, j’ai reçu hier l’applique Sillage/);
     assert.ok(!JSON.stringify(envoi?.corps).includes(JSON.stringify(dossier.attendu).slice(1, -1)));
   });
+});
+
+describe("Iris Réclamations sans serveur MCP, ou sans secret", () => {
+  // Une fausse API par essai, avec ou sans serveur MCP sur l’agent
+  const essayer = async (serveursMcp: object[], essai: (api: Awaited<ReturnType<typeof demarrerFausseApiAgents>>, anthropic: Anthropic) => Promise<void>) => {
+    const api = await demarrerFausseApiAgents({
+      serveursMcp,
+      evenements: [{ type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null }],
+    });
+    try {
+      await essai(api, new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 }));
+    } finally {
+      await api.fermer();
+    }
+  };
+
+  it("une version de l’agent sans serveur MCP instruit sans coffre", () =>
+    essayer([], async (api, anthropic) => {
+      await instruire(anthropic, IDS, dossier, { afficher: () => {} });
+      assert.ok(!api.requetes.some((recue) => recue.chemin.startsWith("/v1/vaults")));
+      assert.equal(api.requetes.find((recue) => recue.chemin === "/v1/sessions")?.corps.vault_ids, undefined);
+    }));
+
+  it("un serveur MCP sans secret pour signer le jeton : rien n’est créé", () =>
+    essayer([{ type: "url", name: "kalyo-shop", url: SERVEUR }], async (api, anthropic) => {
+      await assert.rejects(instruire(anthropic, IDS, dossier, { afficher: () => {} }), /MCP_KALYO_SHOP_SECRET/);
+      assert.deepEqual(
+        api.requetes.map((recue) => `${recue.methode} ${recue.chemin}`),
+        ["GET /v1/agents/agent_faux"],
+      );
+    }));
 });
 
 describe("le dossier envoyé à l’agent", () => {

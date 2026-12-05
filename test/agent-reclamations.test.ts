@@ -1,21 +1,35 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { RACINE_MONTAGE } from "../src/agent-gere.ts";
+import { RACINE_MONTAGE, SERVEUR_MCP } from "../src/agent-gere.ts";
 
 // La configuration d’Iris Réclamations passe en revue comme le code : ces
-// tests relisent les fichiers qu’ant apply enverra, sans rien appeler
+// tests relisent les fichiers qu’ant apply enverra, sans rien appeler.
+// Les commentaires n’en font pas partie.
+const sansCommentaires = (texte: string) => texte.replace(/^\s*#.*$/gm, "");
 const fichierAgent = readFileSync("agents/iris-reclamations.md", "utf8").replace(/\r\n/g, "\n");
-const [, entete = "", prompt = ""] = fichierAgent.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? [];
-const environnement = readFileSync("environments/reclamations.yaml", "utf8");
+const [, enteteBrut = "", prompt = ""] = fichierAgent.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? [];
+const entete = sansCommentaires(enteteBrut);
+const environnement = sansCommentaires(readFileSync("environments/reclamations.yaml", "utf8"));
+
+// Un ensemble d’outils de l’en-tête, et les outils qu’il allume
+const ensemble = (type: string) => entete.split(/\n {2}- type: /).find((bloc) => bloc.startsWith(type)) ?? "";
+const allumes = (type: string) => [...ensemble(type).matchAll(/\{name: (\w+), enabled: true/g)].map(([, nom]) => nom);
 
 describe("la configuration d’Iris Réclamations", () => {
   it("l’agent tourne sur Claude Opus 5.5, avec les seuls outils du dossier", () => {
     assert.match(entete, /^model: claude-opus-5-5$/m);
     // Tout part éteint : web_fetch, web_search, write et edit restent éteints
-    assert.match(entete, /type: agent_toolset_20260401\n\s+default_config: \{enabled: false,/);
-    const allumes = [...entete.matchAll(/\{name: (\w+), enabled: true/g)].map(([, nom]) => nom);
-    assert.deepEqual(allumes, ["bash", "read", "glob", "grep"]);
+    assert.match(ensemble("agent_toolset_20260401"), /default_config: \{enabled: false,/);
+    assert.deepEqual(allumes("agent_toolset_20260401"), ["bash", "read", "glob", "grep"]);
+  });
+
+  it("le serveur MCP du back-office, ses trois outils de lecture, et aucun jeton", () => {
+    assert.match(entete, new RegExp(`^mcp_servers:\\n\\s+- \\{type: url, name: ${SERVEUR_MCP}, url: "https://[^"]+/mcp"\\}$`, "m"));
+    assert.match(ensemble("mcp_toolset"), new RegExp(`mcp_server_name: ${SERVEUR_MCP}\\n`));
+    assert.match(ensemble("mcp_toolset"), /default_config: \{enabled: false, permission_policy: \{type: always_allow\}\}/);
+    assert.deepEqual(allumes("mcp_toolset"), ["lire_commande", "suivre_commande", "verifier_retour"]);
+    assert.doesNotMatch(fichierAgent, /token|bearer|authorization/i);
   });
 
   it("le prompt système garde les règles du dossier", () => {
@@ -28,8 +42,9 @@ describe("la configuration d’Iris Réclamations", () => {
     assert.ok(prompt.includes(`${RACINE_MONTAGE}/dossier/`));
   });
 
-  it("le conteneur n’ouvre le réseau à aucun hôte", () => {
+  it("le conteneur n’ouvre le réseau qu’aux serveurs MCP de l’agent", () => {
     assert.match(environnement, /^\s+type: limited$/m);
-    assert.doesNotMatch(environnement, /allowed_hosts|allow_package_managers|allow_mcp_servers|unrestricted/);
+    assert.match(environnement, /^\s+allow_mcp_servers: true$/m);
+    assert.doesNotMatch(environnement, /allowed_hosts|allow_package_managers|unrestricted/);
   });
 });

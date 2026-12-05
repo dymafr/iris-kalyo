@@ -22,12 +22,15 @@ export interface ScenarioAgents {
   version?: number;
   // Les versions de l’agent, telles que les rend GET /v1/agents/{id}/versions
   versions?: object[];
+  // Les serveurs MCP que déclare l’agent, tels que les rend GET /v1/agents/{id}
+  serveursMcp?: object[];
 }
 
 // Une requête reçue, pour les tests
 export interface RequeteAgents {
   methode: string;
   chemin: string;
+  parametres: Record<string, string>;
   corps: Record<string, unknown>;
   entetes: IncomingHttpHeaders;
 }
@@ -43,7 +46,9 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
     let texte = "";
     for await (const morceau of req) texte += morceau;
     const methode = req.method ?? "GET";
-    const chemin = new URL(req.url ?? "/", "http://fausse-api").pathname;
+    const adresse = new URL(req.url ?? "/", "http://fausse-api");
+    const chemin = adresse.pathname;
+    const parametres = Object.fromEntries(adresse.searchParams);
     // Un téléversement arrive en multipart : on n’en garde que le nom du fichier
     const multipart = req.headers["content-type"]?.startsWith("multipart/form-data");
     const corps = multipart
@@ -51,12 +56,29 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       : texte
         ? (JSON.parse(texte) as Record<string, unknown>)
         : {};
-    requetes.push({ methode, chemin, corps, entetes: req.headers });
+    requetes.push({ methode, chemin, parametres, corps, entetes: req.headers });
     const repondre = (valeur: unknown, statut = 200) => {
       res.writeHead(statut, { "content-type": "application/json" });
       res.end(JSON.stringify(valeur));
     };
     const maintenant = new Date().toISOString();
+
+    // Lire l’agent : sa dernière version, ou celle demandée
+    const agent = chemin.match(/^\/v1\/agents\/([^/]+)$/);
+    if (methode === "GET" && agent?.[1]) {
+      return repondre({
+        id: agent[1],
+        type: "agent",
+        name: "Iris Réclamations",
+        version: Number(parametres.version ?? scenario.version ?? 1),
+        model: { id: "claude-opus-5-5" },
+        system: "Tu es Iris Réclamations.",
+        tools: [],
+        mcp_servers: scenario.serveursMcp ?? [],
+        skills: [],
+        metadata: {},
+      });
+    }
 
     // Téléverser un fichier, puis le supprimer
     if (methode === "POST" && chemin === "/v1/files") {

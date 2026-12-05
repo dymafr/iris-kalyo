@@ -5,6 +5,7 @@ import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/ag
 import type { BetaManagedAgentsUserMessageEventParams } from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import type { BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { z } from "zod";
+import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
 import { chargerBoutique } from "./prompt.ts";
 import type { Dossier } from "./reclamations.ts";
 
@@ -12,6 +13,10 @@ import type { Dossier } from "./reclamations.ts";
 // claude-lock.json
 export const FICHIER_AGENT = "./agents/iris-reclamations.md";
 export const FICHIER_ENVIRONNEMENT = "./environments/reclamations.yaml";
+
+// Le nom du serveur MCP du back-office dans la configuration de l’agent
+// (mcp_servers)
+export const SERVEUR_MCP = "kalyo-shop";
 
 export interface Identifiants {
   agent: string;
@@ -118,23 +123,43 @@ export interface Instruction {
   usage: BetaManagedAgentsSessionUsage;
 }
 
+export interface OptionsInstruction {
+  // La version de l’agent à épingler ; la dernière sinon
+  version?: number;
+  // Le secret qui signe le jeton du serveur MCP (MCP_KALYO_SHOP_SECRET)
+  secret?: string;
+  afficher?: (texte: string) => void;
+}
+
 // Instruit un dossier dans une nouvelle session : sur la dernière version de
 // l’agent, ou sur celle qu’on épingle
 export async function instruire(
   client: Anthropic,
   ids: Identifiants,
   dossier: Dossier,
-  { version, afficher = (texte: string) => void process.stdout.write(texte) }: { version?: number; afficher?: (texte: string) => void } = {},
+  { version, secret, afficher = (texte: string) => void process.stdout.write(texte) }: OptionsInstruction = {},
 ): Promise<Instruction> {
+  // L’adresse du serveur MCP, lue sur l’agent : le coffre ne donne le jeton
+  // qu’au serveur dont l’adresse correspond
+  const agent = await client.beta.agents.retrieve(ids.agent, version ? { version } : {});
+  const serveur = agent.mcp_servers.find((declare) => declare.name === SERVEUR_MCP)?.url;
+  if (serveur && !secret) throw new Error("MCP_KALYO_SHOP_SECRET manque dans .env : il signe le jeton du serveur MCP");
+
   const fichiers = await televerserDossier(client, dossier);
   afficher(`${fichiers.length} fichiers téléversés, montés sous ${RACINE_MONTAGE}/dossier/\n`);
+  let coffre: string | undefined;
   try {
+    if (serveur && secret) {
+      coffre = (await ouvrirCoffre(client, dossier, serveur, jetonDuDossier(dossier, secret))).coffre.id;
+      afficher(`Coffre ${coffre} : le jeton de ${dossier.client} pour le serveur MCP ${SERVEUR_MCP}\n`);
+    }
     const session = await client.beta.sessions.create({
       agent: version ? { type: "agent", id: ids.agent, version } : ids.agent,
       environment_id: ids.environnement,
       title: `Réclamation ${dossier.commande}`,
       metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
       resources: fichiers.map(({ id, montage }) => ({ type: "file", file_id: id, mount_path: montage })),
+      ...(coffre && { vault_ids: [coffre] }),
     });
     afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version}\n`);
     afficher(`${lienConsole(session.id)}\n\n`);
@@ -151,8 +176,12 @@ export async function instruire(
         afficher(`${texte}\n\n`);
       } else if (evenement.type === "agent.tool_use") {
         afficher(`${resumerAppel(evenement.name, evenement.input)}\n`);
+      } else if (evenement.type === "agent.mcp_tool_use") {
+        afficher(`${resumerAppel(`${evenement.name} (${evenement.mcp_server_name})`, evenement.input)}\n`);
       } else if (evenement.type === "session.error") {
-        afficher(`[erreur : ${evenement.error.message}]\n`);
+        // Un serveur MCP injoignable ou un jeton refusé n’arrêtent pas la
+        // session : l’agent continue sans ses outils
+        afficher(`[erreur ${evenement.error.type} : ${evenement.error.message}]\n`);
       } else if (evenement.type === "session.status_idle") {
         // Au repos : le travail est fini, ou l’agent attend un accord
         if (evenement.stop_reason.type === "requires_action") {
@@ -168,7 +197,9 @@ export async function instruire(
     const fin = await client.beta.sessions.retrieve(session.id);
     return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage };
   } finally {
-    // Les originaux ne servent plus : la session garde sa propre copie
+    // Le coffre archivé efface le jeton ; les originaux des fichiers ne servent
+    // plus, la session garde sa propre copie
+    if (coffre) await fermerCoffre(client, coffre);
     for (const { id } of fichiers) await client.files.delete(id);
   }
 }

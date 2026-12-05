@@ -103,6 +103,7 @@ git switch chapitre-06
 | C12-L01 | `npm run agent:appliquer` (le prompt qui lit le dossier dans le bac à sable), puis `npm run instruire -- KS-104950` (les CGV, la photo et la facture téléversées par l’API Files, montées dans la session sous `/mnt/session/uploads/dossier/`, supprimées une fois le rapport rendu) ; dans la Console, Ressources > Fichiers pendant l’instruction |
 | C12-L02 | `npm run agent:plan` puis `npm run agent:appliquer` (les outils du bac à sable allumés un à un : bash, read, glob et grep, sans écriture ni web), puis `npm run instruire -- KS-301536` (chaque appel d’outil affiché avec son argument) |
 | C12-L03 | Avec `MCP_KALYO_SHOP_URL` (l’adresse publique du serveur MCP déployé en C10-L04) et `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run coffre -- KS-104950` (le coffre d’un dossier : le jeton du client pour le serveur MCP, que l’API ne rend jamais, puis le coffre archivé) ; dans la Console, la page des coffres d’identifiants |
+| C12-L04 | Dans `agents/iris-reclamations.md`, le nom public de votre serveur MCP à la place de `mcp.kalyo.example`, puis `npm run agent:plan` et `npm run agent:appliquer` (le serveur MCP déclaré sur l’agent, ses trois outils de lecture, l’environnement qui permet les serveurs MCP), et, avec `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run instruire -- KS-104950` (le coffre du dossier passé à la session, les appels au back-office, aucun jeton dans la session) |
 
 ## Les conversations
 
@@ -687,3 +688,34 @@ Un coffre garde aussi des variables d’environnement : le bac à sable n’en v
 qu’un substitut, remplacé par le vrai secret à la sortie, dans les requêtes
 vers les hôtes permis. Elles servent aux API qu’appellent les commandes de
 l’agent ; Iris Réclamations n’en appelle aucune.
+
+### Le serveur MCP du back-office, branché sur l’agent
+
+L’en-tête de `agents/iris-reclamations.md` déclare le serveur MCP du
+back-office (`mcp_servers` : son nom, `kalyo-shop`, et son adresse), et un
+ensemble `mcp_toolset` qui en allume trois outils : `lire_commande`,
+`suivre_commande` et `verifier_retour`, lancés sans accord (`always_allow`) :
+ils ne font que lire, et le jeton les limite au client du dossier.
+`lister_commandes` reste éteint : l’instruction porte sur une commande, pas sur
+tout l’historique du client. Aucun jeton dans ce fichier : l’agent sert à tous
+les dossiers, et chaque session apporte celui de son client, par son coffre.
+
+Remplacez `mcp.kalyo.example` par le nom public de votre serveur (C10-L04)
+avant d’appliquer. L’environnement permet les serveurs MCP de l’agent
+(`allow_mcp_servers: true`) : avec un réseau limité, la création d’une session
+refuse un serveur MCP que l’environnement ne permet pas.
+
+`npm run instruire` lit l’adresse du serveur sur l’agent et ouvre le coffre
+du dossier pour cette adresse exacte : le coffre ne donne le jeton qu’au
+serveur dont l’adresse correspond. Il passe le coffre à la session
+(`vault_ids`) et l’archive une fois le rapport rendu. Il demande
+`MCP_KALYO_SHOP_SECRET` dans `.env`, pour signer le jeton.
+
+Un serveur injoignable ou un jeton refusé n’empêchent pas la session de
+démarrer : elle émet un événement `session.error`
+(`mcp_connection_failed_error`, `mcp_authentication_failed_error`), que le
+script affiche, et l’agent continue sans les outils du back-office. Le filtre
+de `deploiement/Caddyfile` laisse passer les adresses d’où Anthropic appelle
+les serveurs MCP. Une requête qu’il refuse n’atteint pas le serveur MCP : son
+journal (`docker compose logs mcp-kalyo-shop`) reste muet, et la session
+affiche un `mcp_connection_failed_error`.

@@ -7,6 +7,10 @@ description: Le conteneur où Iris Réclamations instruit chaque dossier.
 config:
   type: cloud
   # Réseau limité, sans hôte permis ni gestionnaire de paquets : le dossier
-  # arrive avec le message, l’agent n’a rien à télécharger
+  # arrive avec la session, l’agent n’a rien à télécharger. S’y ajoutent les
+  # serveurs MCP déclarés sur l’agent (allow_mcp_servers) : changer l’adresse
+  # du serveur ne touche pas à l’environnement. Sans cette ligne, la création
+  # d’une session refuserait un serveur MCP absent de allowed_hosts.
   networking:
     type: limited
+    allow_mcp_servers: true
