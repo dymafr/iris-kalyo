@@ -10,8 +10,9 @@ import { backOffice, ErreurBackOffice, type Session } from "./back-office.ts";
 // il génère les PDF de démonstration.)
 
 // Chaque description dit ce que fait l’outil, quand s’en servir, et quand ne
-// pas s’en servir
-const DESCRIPTIONS = {
+// pas s’en servir. Le serveur MCP du back-office (mcp-kalyo-shop/) reprend les
+// mêmes.
+export const DESCRIPTIONS = {
   lister_commandes:
     "Liste les commandes du client dans la boutique, des plus récentes aux plus anciennes : numéro, date, statut, articles et total. À utiliser quand le client parle d’une commande sans en donner le numéro, ou demande où en sont ses commandes. Le client est déjà identifié : cet outil ne demande rien.",
   lire_commande:
@@ -21,7 +22,7 @@ const DESCRIPTIONS = {
   verifier_retour:
     "Dit ce que le client peut encore retourner d’une commande, article par article, selon la politique de retour de la boutique : retour possible jusqu’à quelle date et à quelles conditions, hors délai, ou exclu avec son motif. Donne aussi le délai pour signaler un produit arrivé abîmé, les frais de retour et le délai de remboursement. À utiliser dès que le client demande s’il peut renvoyer, échanger ou se faire rembourser un article d’une commande. Ne lance aucun retour : il vérifie seulement.",
 };
-const DESCRIPTION_NUMERO = "Le numéro de la commande, au format KS- suivi de six chiffres, par exemple KS-104823";
+export const DESCRIPTION_NUMERO = "Le numéro de la commande, au format KS- suivi de six chiffres, par exemple KS-104823";
 
 // L’entrée des outils qui portent sur une commande : son numéro. En mode strict,
 // chaque objet du schéma interdit les propriétés qu’il ne décrit pas.
@@ -154,7 +155,7 @@ export function outilsIris(session: Session, surOutil?: (evenement: EvenementOut
 
 // Le texte libre qu’a saisi le client (ses instructions de livraison) est marqué
 // comme tel dans le résultat : Claude sait d’où il vient
-function marquerSaisies(commande: unknown): unknown {
+export function marquerSaisies(commande: unknown): unknown {
   const { livraison } = commande as { livraison?: { instructions?: string } };
   if (!livraison?.instructions) return commande;
   return { ...(commande as object), livraison: { ...livraison, instructions: { saisi_par_le_client: livraison.instructions } } };
@@ -179,7 +180,7 @@ export async function executerOutil(
 // Le message d’erreur que lit Claude : un code et ce qui s’est passé. Ce qu’il
 // doit en faire est écrit dans son prompt système, pas ici : un résultat
 // d’outil est une donnée, jamais une consigne.
-function expliquer(erreur: unknown): string {
+export function expliquer(erreur: unknown): string {
   // Une commande introuvable, ou celle d’un autre client : le back-office le dit
   if (erreur instanceof ErreurBackOffice && erreur.statut === 404) return `commande_introuvable : ${erreur.message}`;
   // Le back-office ne répond pas (fetch échoue) ou répond par une panne
