@@ -12,6 +12,7 @@ import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { avecCompaction, BETA_COMPACTION, type Preparation, preparerMessages } from "./historique.ts";
 import { EXECUTION_CODE, LECTURE_PAGE, RECHERCHE_WEB } from "./outils-anthropic.ts";
 import { type Appel, outilsIris } from "./outils-iris.ts";
+import { avecConnecteur, BETA_MCP, connecteurMcp, MCP_KALYO_SHOP_URL, outilsMcpLocaux } from "./outils-mcp.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
@@ -70,133 +71,164 @@ export async function repondreEnDirect(
     construirePromptSysteme(chargerBoutique(boutique)) +
     (consigne ? `\n\n<suite>\n${consigne}\n</suite>` : "");
 
-  // Une conversation trop longue est compactée par l’API avant l’envoi
-  const preparation = await preparerMessages(
-    {
-      modele: MODELE,
-      systeme,
-      outils: [...outilsIris({ boutique, client }), ...OUTILS_ANTHROPIC],
-      historique: lireConversation(boutique, client),
-      compaction: lireCompaction(boutique, client),
-    },
-    question,
-  );
-  if (preparation.nouvelleCompaction) {
-    enregistrerCompaction(boutique, client, preparation.nouvelleCompaction);
-  }
-
-  // Une question produit : les quelques fiches du catalogue qui y répondent
-  // le mieux, trouvées sans appel à l’API, rejoignent la question
-  const produits = suite.type === "reponse" && suite.catalogue ? chercherProduits(boutique, question) : [];
-
-  // Les documents de la boutique s’ajoutent ensuite, en tête, et la pièce
-  // jointe avec la question : la limite de l’historique porte sur la
-  // conversation, pas sur eux. Le bloc de compaction, s’il y en a un, passe
-  // devant tout : l’API l’exige en premier. Les documents le suivent, et leur
-  // cache devient propre à cette conversation.
-  const messages = avecCompaction(
-    preparation.bloc,
-    avecDocuments(blocsDocuments(boutique), avecResultats(produits, avecPiece(piece, preparation.messages))),
-  );
-
-  // Chaque tour de la boucle a son flux : on y écoute le texte, les citations
-  // et les outils d’Anthropic
-  let texteRecu = "";
-  const numeroter = numeroterSources();
-  const appelsServeur = new Map<string, Appel>();
-  const ecouter = (flux: BetaMessageStream) => {
-    // L’événement text du SDK ne transmet que les morceaux de texte. Le texte
-    // d’un nouveau tour commence un nouveau paragraphe.
-    let debutDuTour = true;
-    flux.on("text", (texte) => {
-      const morceau = debutDuTour && texteRecu ? `\n\n${texte}` : texte;
-      debutDuTour = false;
-      texteRecu += morceau;
-      surTexte(morceau);
-    });
-
-    // Un passage qui s’appuie sur les documents forme son propre bloc de texte,
-    // avec ses citations : à la fin du bloc, chaque passage cité reçoit un numéro
-    flux.on("contentBlock", (bloc) => {
-      if (bloc.type === "text" && bloc.citations?.length) surSources?.(numeroter(bloc.citations));
-      // Un outil d’Anthropic s’exécute pendant le flux : son appel complet
-      // (server_tool_use), puis son résultat, qui porte l’identifiant de l’appel.
-      // Le texte qui suit un résultat commence un nouveau paragraphe.
-      if (bloc.type === "server_tool_use") {
-        appelsServeur.set(bloc.id, bloc);
-        surOutil?.({ etat: "debut", appel: bloc });
-      } else if ("tool_use_id" in bloc) {
-        const appel = appelsServeur.get(bloc.tool_use_id);
-        if (appel) surOutil?.({ etat: "fin", appel });
-        debutDuTour = true;
-      }
-    });
-  };
-
+  // Les outils du back-office (src/outils-mcp.ts) : sans MCP_KALYO_SHOP_URL,
+  // ceux d’Iris ; avec une adresse locale, ceux du serveur MCP, par le client du
+  // SDK ; avec une adresse publique, le connecteur, et l’API appelle elle-même
+  // le serveur : le runner n’exécute plus rien.
+  const session = { boutique, client };
+  const connecteur = avecConnecteur() ? connecteurMcp(session) : undefined;
+  const mcpLocal = MCP_KALYO_SHOP_URL && !connecteur ? await outilsMcpLocaux(session, surOutil) : undefined;
   try {
-    // La boucle rend la dernière réponse et celle de chaque tour, usage compris
-    const { message, tours } = await boucleAgent(
+    const outils = connecteur ? [] : (mcpLocal?.outils ?? outilsIris(session, surOutil));
+    // web_fetch ne lit que l’adresse d’un résultat de suivre_commande, outil
+    // exécuté par le code. Avec le connecteur, suivre_commande devient un outil
+    // du serveur MCP, dont les résultats ne sont pas une source d’adresse : la
+    // lecture de la page du transporteur s’en va.
+    const outilsAnthropic = connecteur ? [RECHERCHE_WEB, EXECUTION_CODE] : OUTILS_ANTHROPIC;
+
+    // Une conversation trop longue est compactée par l’API avant l’envoi. La
+    // requête qui compacte n’a pas le serveur MCP : le connecteur y manque.
+    const preparation = await preparerMessages(
       {
-        model: MODELE,
-        // Trois phrases suffisent : 2 000 jetons laissent de la marge à la
-        // réflexion, et bornent la sortie d’un tour à 0,04 $
-        max_tokens: 2000,
-        system: systeme,
-        messages,
-        output_config: { effort: "low" },
-        tools: OUTILS_ANTHROPIC,
-        // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
-        // défaut, et none. Les consignes du prompt le guident vers ses outils.
-        // Le cache automatique : l’API place un point de cache sur le dernier
-        // bloc, et le déplace à chaque message. Toute la conversation déjà
-        // envoyée se relit dans le cache, pendant 5 minutes.
-        cache_control: { type: "ephemeral" },
-        // Le nettoyage du contexte (bêta), en garde-fou : si une réponse enchaîne
-        // assez d’outils pour dépasser 100 000 jetons en entrée (une réponse qui
-        // lit la page du transporteur et calcule en reste loin, même en
-        // additionnant les requêtes internes de ces outils), l’API retire les plus
-        // anciens résultats d’outils, et n’en garde que les trois derniers. Chaque
-        // nettoyage invalide le cache qui suit : il ne se fait que s’il retire au
-        // moins 5 000 jetons. suivre_commande reste : web_fetch ne lit que
-        // l’adresse que ce résultat donne.
-        context_management: {
-          edits: [
-            {
-              type: "clear_tool_uses_20250919",
-              trigger: { type: "input_tokens", value: 100_000 },
-              keep: { type: "tool_uses", value: 3 },
-              clear_at_least: { type: "input_tokens", value: 5_000 },
-              exclude_tools: ["suivre_commande"],
-            },
-          ],
-        },
-        // Le repli côté serveur (bêta) : si Claude Opus 5.5 refuse, l’API refait
-        // la requête sur le modèle qu’Anthropic recommande pour ce type de refus,
-        // quand il y en a un. Seul un refus le déclenche, pas une surcharge.
-        // Les deux autres bêtas : le nettoyage du contexte, et la compaction.
-        betas: ["server-side-fallback-2026-07-01", "context-management-2025-06-27", BETA_COMPACTION],
-        fallbacks: "default",
+        modele: MODELE,
+        systeme,
+        outils: [...outils, ...outilsAnthropic],
+        historique: lireConversation(boutique, client),
+        compaction: lireCompaction(boutique, client),
       },
-      // La session : la boutique et le client, pour les outils
-      { boutique, client },
-      // Les appels d’outils, et le signal qui permet d’interrompre la requête
-      { ecouter, surOutil, signal },
+      question,
     );
-    // Un refus (stop_reason « refusal ») : le texte déjà reçu est à jeter, et
-    // l’échange n’entre pas dans l’historique, pour que le tour suivant reparte
-    // sans lui
-    // Une réponse coupée par max_tokens entre dans l’historique, marquée comme
-    // une réponse interrompue
-    if (message.stop_reason !== "refusal") {
-      const texte = message.stop_reason === "max_tokens" ? `${texteRecu} […]` : texteRecu;
-      enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texte);
+    if (preparation.nouvelleCompaction) {
+      enregistrerCompaction(boutique, client, preparation.nouvelleCompaction);
     }
-    return { message, tours, preparation, produits };
-  } catch (erreur) {
-    // Interrompue : le client a déjà lu le début, il entre dans l’historique
-    if (erreur instanceof Anthropic.APIUserAbortError && texteRecu) {
-      enregistrerEchange(boutique, client, texteAvecPiece(question, piece), `${texteRecu} […]`);
+
+    // Une question produit : les quelques fiches du catalogue qui y répondent
+    // le mieux, trouvées sans appel à l’API, rejoignent la question
+    const produits = suite.type === "reponse" && suite.catalogue ? chercherProduits(boutique, question) : [];
+
+    // Les documents de la boutique s’ajoutent ensuite, en tête, et la pièce
+    // jointe avec la question : la limite de l’historique porte sur la
+    // conversation, pas sur eux. Le bloc de compaction, s’il y en a un, passe
+    // devant tout : l’API l’exige en premier. Les documents le suivent, et leur
+    // cache devient propre à cette conversation.
+    const messages = avecCompaction(
+      preparation.bloc,
+      avecDocuments(blocsDocuments(boutique), avecResultats(produits, avecPiece(piece, preparation.messages))),
+    );
+
+    // Chaque tour de la boucle a son flux : on y écoute le texte, les citations
+    // et les outils d’Anthropic
+    let texteRecu = "";
+    const numeroter = numeroterSources();
+    const appelsServeur = new Map<string, Appel>();
+    const ecouter = (flux: BetaMessageStream) => {
+      // L’événement text du SDK ne transmet que les morceaux de texte. Le texte
+      // d’un nouveau tour commence un nouveau paragraphe.
+      let debutDuTour = true;
+      flux.on("text", (texte) => {
+        const morceau = debutDuTour && texteRecu ? `\n\n${texte}` : texte;
+        debutDuTour = false;
+        texteRecu += morceau;
+        surTexte(morceau);
+      });
+
+      // Un passage qui s’appuie sur les documents forme son propre bloc de texte,
+      // avec ses citations : à la fin du bloc, chaque passage cité reçoit un numéro
+      flux.on("contentBlock", (bloc) => {
+        if (bloc.type === "text" && bloc.citations?.length) surSources?.(numeroter(bloc.citations));
+        // Un outil d’Anthropic s’exécute pendant le flux : son appel complet
+        // (server_tool_use), puis son résultat, qui porte l’identifiant de l’appel.
+        // Un outil du connecteur MCP aussi : mcp_tool_use, puis mcp_tool_result.
+        // Le texte qui suit un résultat commence un nouveau paragraphe.
+        if (bloc.type === "server_tool_use" || bloc.type === "mcp_tool_use") {
+          appelsServeur.set(bloc.id, bloc);
+          surOutil?.({ etat: "debut", appel: bloc });
+        } else if ("tool_use_id" in bloc) {
+          const appel = appelsServeur.get(bloc.tool_use_id);
+          if (appel) surOutil?.({ etat: "fin", appel });
+          debutDuTour = true;
+        }
+      });
+    };
+
+    try {
+      // La boucle rend la dernière réponse et celle de chaque tour, usage compris
+      const { message, tours } = await boucleAgent(
+        {
+          model: MODELE,
+          // Trois phrases suffisent : 2 000 jetons laissent de la marge à la
+          // réflexion, et bornent la sortie d’un tour à 0,04 $
+          max_tokens: 2000,
+          system: systeme,
+          messages,
+          output_config: { effort: "low" },
+          // Le serveur MCP du back-office, et l’ensemble de ses outils, quand
+          // l’API l’appelle elle-même
+          mcp_servers: connecteur?.mcp_servers,
+          tools: connecteur ? [connecteur.toolset, ...outilsAnthropic] : outilsAnthropic,
+          // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
+          // défaut, et none. Les consignes du prompt le guident vers ses outils.
+          // Le cache automatique : l’API place un point de cache sur le dernier
+          // bloc, et le déplace à chaque message. Toute la conversation déjà
+          // envoyée se relit dans le cache, pendant 5 minutes.
+          cache_control: { type: "ephemeral" },
+          // Le nettoyage du contexte (bêta), en garde-fou : si une réponse enchaîne
+          // assez d’outils pour dépasser 100 000 jetons en entrée (une réponse qui
+          // lit la page du transporteur et calcule en reste loin, même en
+          // additionnant les requêtes internes de ces outils), l’API retire les plus
+          // anciens résultats d’outils, et n’en garde que les trois derniers. Chaque
+          // nettoyage invalide le cache qui suit : il ne se fait que s’il retire au
+          // moins 5 000 jetons. suivre_commande reste : web_fetch ne lit que
+          // l’adresse que ce résultat donne (sans objet avec le connecteur).
+          context_management: {
+            edits: [
+              {
+                type: "clear_tool_uses_20250919",
+                trigger: { type: "input_tokens", value: 100_000 },
+                keep: { type: "tool_uses", value: 3 },
+                clear_at_least: { type: "input_tokens", value: 5_000 },
+                exclude_tools: connecteur ? undefined : ["suivre_commande"],
+              },
+            ],
+          },
+          // Le repli côté serveur (bêta) : si Claude Opus 5.5 refuse, l’API refait
+          // la requête sur le modèle qu’Anthropic recommande pour ce type de refus,
+          // quand il y en a un. Seul un refus le déclenche, pas une surcharge.
+          // Les autres bêtas : le nettoyage du contexte, la compaction, et le
+          // connecteur MCP.
+          betas: [
+            "server-side-fallback-2026-07-01",
+            "context-management-2025-06-27",
+            BETA_COMPACTION,
+            ...(connecteur ? [BETA_MCP] : []),
+          ],
+          fallbacks: "default",
+        },
+        // La session : la boutique et le client, pour les outils
+        session,
+        // Les outils à exécuter, leurs appels, et le signal qui permet
+        // d’interrompre la requête
+        { ecouter, surOutil, signal, outils },
+      );
+      // Un refus (stop_reason « refusal ») : le texte déjà reçu est à jeter, et
+      // l’échange n’entre pas dans l’historique, pour que le tour suivant reparte
+      // sans lui
+      // Une réponse coupée par max_tokens entre dans l’historique, marquée comme
+      // une réponse interrompue
+      if (message.stop_reason !== "refusal") {
+        const texte = message.stop_reason === "max_tokens" ? `${texteRecu} […]` : texteRecu;
+        enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texte);
+      }
+      return { message, tours, preparation, produits };
+    } catch (erreur) {
+      // Interrompue : le client a déjà lu le début, il entre dans l’historique
+      if (erreur instanceof Anthropic.APIUserAbortError && texteRecu) {
+        enregistrerEchange(boutique, client, texteAvecPiece(question, piece), `${texteRecu} […]`);
+      }
+      throw erreur;
     }
-    throw erreur;
+  } finally {
+    // La connexion au serveur MCP ne sert qu’à cette réponse
+    await mcpLocal?.fermer();
   }
 }

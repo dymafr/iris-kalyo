@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
+import type { BetaRunnableTool } from "@anthropic-ai/sdk/lib/tools/BetaRunnableTool";
 import type { BetaToolRunnerParams, BetaToolUnion } from "@anthropic-ai/sdk/resources/beta/messages";
 import type { Session } from "./back-office.ts";
 import { type EvenementOutil, outilsIris } from "./outils-iris.ts";
@@ -22,6 +23,10 @@ export interface Options {
   surOutil?: (evenement: EvenementOutil) => void; // chaque appel d’outil, à son début et à sa fin
   signal?: AbortSignal;
   maxTours?: number;
+  // Les outils que le runner exécute : ceux d’Iris par défaut, ceux du serveur
+  // MCP du back-office (src/outils-mcp.ts), ou aucun quand l’API appelle
+  // elle-même ce serveur (le connecteur MCP)
+  outils?: BetaRunnableTool[];
 }
 
 // Au-delà du plafond, un appel n’est plus exécuté : il reçoit une erreur, que
@@ -48,7 +53,7 @@ const plafondAtteint = (appel: Anthropic.Beta.BetaToolUseBlock): Anthropic.Beta.
 export async function boucleAgent(
   requete: Omit<BetaToolRunnerParams, "tools"> & { tools?: BetaToolUnion[] },
   session: Session,
-  { ecouter, surOutil, signal, maxTours = MAX_TOURS }: Options = {},
+  { ecouter, surOutil, signal, maxTours = MAX_TOURS, outils = outilsIris(session, surOutil) }: Options = {},
 ): Promise<{
   message: Anthropic.Beta.BetaMessage;
   tours: Anthropic.Beta.BetaMessage[];
@@ -58,8 +63,9 @@ export async function boucleAgent(
     {
       ...requete,
       // Les outils d’Iris, définition et exécution, pour le client de la session,
-      // puis ceux d’Anthropic, simples définitions
-      tools: [...outilsIris(session, surOutil), ...(requete.tools ?? [])],
+      // puis ceux de la requête, simples définitions : ceux d’Anthropic, et
+      // l’ensemble d’outils du connecteur MCP (mcp_toolset)
+      tools: [...outils, ...(requete.tools ?? [])],
       // Chaque tour est un flux, qu’on écoute comme au chapitre 7
       stream: true,
       // Le runner passe par défaut par un fil de messages (message threads, en
