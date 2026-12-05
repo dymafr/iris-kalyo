@@ -1,0 +1,154 @@
+import { readFileSync } from "node:fs";
+import type Anthropic from "@anthropic-ai/sdk";
+import type { BetaManagedAgentsUserMessageEventParams } from "@anthropic-ai/sdk/resources/beta/sessions/events";
+import type { BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
+import { z } from "zod";
+import { lirePiece } from "./pieces.ts";
+import { chargerBoutique } from "./prompt.ts";
+import type { Dossier } from "./reclamations.ts";
+
+// Les deux fichiers qu’ant apply synchronise : leurs chemins sont les clés de
+// claude-lock.json
+export const FICHIER_AGENT = "./agents/iris-reclamations.md";
+export const FICHIER_ENVIRONNEMENT = "./environments/reclamations.yaml";
+
+export interface Identifiants {
+  agent: string;
+  environnement: string;
+}
+
+// claude-lock.json vient d’ant apply : on n’en lit que les deux ID
+const Verrou = z.object({
+  resources: z.object({
+    [FICHIER_AGENT]: z.object({ id: z.string() }),
+    [FICHIER_ENVIRONNEMENT]: z.object({ id: z.string() }),
+  }),
+});
+
+export function lireIdentifiants(verrou = "claude-lock.json"): Identifiants {
+  let contenu: string;
+  try {
+    contenu = readFileSync(verrou, "utf8");
+  } catch {
+    throw new Error(`${verrou} introuvable : lancez d’abord npm run agent:appliquer`);
+  }
+  const lu = Verrou.safeParse(JSON.parse(contenu));
+  if (!lu.success) {
+    throw new Error(`${verrou} ne connaît pas ${FICHIER_AGENT} et ${FICHIER_ENVIRONNEMENT} : lancez npm run agent:appliquer`);
+  }
+  return {
+    agent: lu.data.resources[FICHIER_AGENT].id,
+    environnement: lu.data.resources[FICHIER_ENVIRONNEMENT].id,
+  };
+}
+
+type Bloc = BetaManagedAgentsUserMessageEventParams["content"][number];
+
+// Une photo devient un bloc image, la facture un bloc document
+function blocPiece(chemin: string): Bloc[] {
+  const piece = lirePiece(chemin);
+  const source = { type: "base64", media_type: piece.type, data: piece.donnees } as const;
+  if (piece.type === "application/pdf") return [{ type: "document", title: piece.nom, source }];
+  return [{ type: "text", text: `Photo jointe : ${piece.nom}` }, { type: "image", source }];
+}
+
+// Le dossier part en un seul message : l’en-tête posé par Kalyo, les CGV de la
+// boutique, les pièces jointes, puis le message du client. La boutique et le
+// client viennent du compte qui a déposé le dossier, jamais de ce qu’il a écrit
+export function messageDuDossier(dossier: Dossier): BetaManagedAgentsUserMessageEventParams {
+  const boutique = chargerBoutique(dossier.boutique);
+  const deposeLe = new Date(dossier.deposeLe).toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
+    dateStyle: "full",
+    timeStyle: "short",
+  });
+  const enTete = [
+    "<dossier>",
+    `boutique : ${boutique.nom} (${dossier.boutique})`,
+    `client : ${dossier.client}`,
+    `commande : ${dossier.commande}`,
+    `déposé le : ${deposeLe}, heure de Paris`,
+    "</dossier>",
+  ].join("\n");
+  const cgv = readFileSync(`boutiques/${dossier.boutique}/cgv.md`, "utf8");
+  return {
+    type: "user.message",
+    content: [
+      { type: "text", text: enTete },
+      { type: "document", title: `CGV de ${boutique.nom}`, source: { type: "text", media_type: "text/plain", data: cgv } },
+      ...dossier.pieces.flatMap(blocPiece),
+      { type: "text", text: `<message_client>\n${dossier.message}\n</message_client>\n\nInstruis ce dossier.` },
+    ],
+  };
+}
+
+// Le lien vers la session dans la Console, pour la suivre pendant qu’elle tourne
+export function lienConsole(session: string, espace = process.env.CONSOLE_ESPACE ?? "default"): string {
+  return `https://platform.claude.com/workspaces/${espace}/sessions/${session}`;
+}
+
+export interface Instruction {
+  session: string;
+  version: number;
+  rapport: string;
+  usage: BetaManagedAgentsSessionUsage;
+}
+
+// Instruit un dossier dans une nouvelle session, sur la dernière version de
+// l’agent
+export async function instruire(
+  client: Anthropic,
+  ids: Identifiants,
+  dossier: Dossier,
+  { afficher = (texte: string) => void process.stdout.write(texte) }: { afficher?: (texte: string) => void } = {},
+): Promise<Instruction> {
+  const session = await client.beta.sessions.create({
+    agent: ids.agent,
+    environment_id: ids.environnement,
+    title: `Réclamation ${dossier.commande}`,
+    metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
+  });
+  afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version}\n`);
+  afficher(`${lienConsole(session.id)}\n\n`);
+
+  // Le flux s’ouvre avant l’envoi : il ne livre que ce qui arrive après
+  const flux = await client.beta.sessions.events.stream(session.id);
+  await client.beta.sessions.events.send(session.id, { events: [messageDuDossier(dossier)] });
+
+  const messages: string[] = [];
+  for await (const evenement of flux) {
+    if (evenement.type === "agent.message") {
+      const texte = evenement.content.map((bloc) => (bloc.type === "text" ? bloc.text : "")).join("");
+      messages.push(texte);
+      afficher(`${texte}\n\n`);
+    } else if (evenement.type === "agent.tool_use") {
+      afficher(`[outil : ${evenement.name}]\n`);
+    } else if (evenement.type === "session.error") {
+      afficher(`[erreur : ${evenement.error.message}]\n`);
+    } else if (evenement.type === "session.status_idle") {
+      // Au repos : le travail est fini, ou l’agent attend un accord
+      if (evenement.stop_reason.type === "requires_action") {
+        afficher("[L’agent attend un accord : la session reste ouverte dans la Console]\n");
+      }
+      break;
+    } else if (evenement.type === "session.status_terminated") {
+      break;
+    }
+  }
+
+  // L’usage de la session : jetons, temps actif et coût au prix public
+  const fin = await client.beta.sessions.retrieve(session.id);
+  return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage };
+}
+
+// Le bilan d’une session, en une ligne
+export function resumerUsage(usage: BetaManagedAgentsSessionUsage): string {
+  const cout = usage.list_cost ? `${(Number(usage.list_cost.amount) / 100).toFixed(2)} $` : "inconnu";
+  const cache = (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage.cache_creation?.ephemeral_1h_input_tokens ?? 0);
+  return [
+    `temps actif ${Math.round(usage.active_seconds ?? 0)} s`,
+    `${usage.input_tokens ?? 0} jetons en entrée (+ ${cache} en cache)`,
+    `${usage.output_tokens ?? 0} en sortie`,
+    `coût ${cout} (jetons et exécution, au prix public)`,
+  ].join(" · ");
+}

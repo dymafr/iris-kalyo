@@ -96,6 +96,7 @@ git switch chapitre-06
 | C11-L01 | `npm run dossiers` (les dossiers de réclamation à instruire : le message du client, ses photos, sa facture et les CGV de la boutique) |
 | C11-L02 | Dans la Console, Agents > Créer : décrire l’agent avec le texte de la section « Iris Réclamations, l’agent géré », choisir `claude-opus-5-5`, puis remplacer le prompt système proposé par le texte sous l’en-tête de `agents/iris-reclamations.md` (`prompts/iris-reclamations.md` avant C11-L05) |
 | C11-L05 | `npm run agent:plan` (le plan d’`ant apply` : ce qu’il créerait ou changerait, champ par champ), puis `npm run agent:appliquer` (le plan, puis la confirmation) et `npm test` (la revue de la configuration) |
+| C11-L06 | `npm run agent:appliquer` si `claude-lock.json` manque, puis `npm run instruire -- KS-104950` (une session d’Iris Réclamations : le dossier envoyé en un message avec ses pièces jointes, le rapport de l’agent, puis le temps actif, les jetons et le coût) et `npm run instruire -- KS-301536` |
 
 ## Les conversations
 
@@ -585,3 +586,21 @@ Une modification de l’agent passe désormais par une pull request : le diff du
 fichier montre ce qui change, `npm run agent:plan` ce que l’API recevra, et
 `npm test` vérifie que le modèle, le réseau et les règles du prompt n’ont pas
 bougé par erreur.
+
+### Une session lancée depuis le code
+
+`npm run instruire -- KS-104950` lit les ID de l’agent et de l’environnement
+dans `claude-lock.json`, crée une session, ouvre son flux d’événements, puis
+envoie le dossier en un seul message : l’en-tête que Kalyo pose (la boutique,
+le client et la commande du compte qui l’a déposé), les CGV de la boutique, les
+photos, la facture et le message du client. Le script affiche le rapport de
+l’agent, puis le temps actif, les jetons et le coût de la session au prix
+public, exécution comprise.
+
+Le lien affiché ouvre la session dans la Console, pour la suivre pendant
+qu’elle tourne. Il vise l’espace de travail Default ; pour un autre, renseignez
+`CONSOLE_ESPACE` dans `.env`.
+
+Une fois le rapport rendu, la session passe au repos : elle reste dans votre
+organisation, avec son historique, jusqu’à ce que vous la supprimiez, depuis
+la Console ou par `ant beta:sessions delete --session-id <id>`.

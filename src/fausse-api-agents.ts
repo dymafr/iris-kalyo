@@ -1,0 +1,129 @@
+import { createServer, type IncomingHttpHeaders, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+
+// Une fausse API des agents gérés, servie en local : elle crée des sessions,
+// garde ouvert leur flux d’événements, et y écrit, dès qu’un message arrive,
+// les événements que le scénario lui donne. Le SDK y pointe par baseURL, avec
+// une clé factice : rien n’est créé chez Anthropic, rien n’est facturé.
+
+// Un événement de la session : son type et ses champs, sans id ni date (la
+// fausse API les ajoute)
+export interface EvenementFaux {
+  type: string;
+  [champ: string]: unknown;
+}
+
+export interface ScenarioAgents {
+  // Ce que fait l’agent après le message du dossier, jusqu’au repos
+  evenements: EvenementFaux[];
+  // L’usage de la session, lu une fois au repos
+  usage?: object;
+  // La dernière version de l’agent : celle d’une session qui n’en épingle aucune
+  version?: number;
+  // Les versions de l’agent, telles que les rend GET /v1/agents/{id}/versions
+  versions?: object[];
+}
+
+// Une requête reçue, pour les tests
+export interface RequeteAgents {
+  methode: string;
+  chemin: string;
+  corps: Record<string, unknown>;
+  entetes: IncomingHttpHeaders;
+}
+
+export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port = 0 } = {}) {
+  const requetes: RequeteAgents[] = [];
+  const sessions = new Map<string, Record<string, unknown>>();
+  const flux = new Map<string, ServerResponse>();
+
+  const serveur = createServer(async (req, res) => {
+    let texte = "";
+    for await (const morceau of req) texte += morceau;
+    const methode = req.method ?? "GET";
+    const chemin = new URL(req.url ?? "/", "http://fausse-api").pathname;
+    const corps = texte ? (JSON.parse(texte) as Record<string, unknown>) : {};
+    requetes.push({ methode, chemin, corps, entetes: req.headers });
+    const repondre = (valeur: unknown, statut = 200) => {
+      res.writeHead(statut, { "content-type": "application/json" });
+      res.end(JSON.stringify(valeur));
+    };
+    const maintenant = new Date().toISOString();
+
+    // Créer une session : elle naît au repos, sur la version demandée de l’agent
+    if (methode === "POST" && chemin === "/v1/sessions") {
+      const id = `sesn_faux_${sessions.size + 1}`;
+      const agent = corps.agent as string | { id: string; version?: number };
+      const [idAgent, version] =
+        typeof agent === "string" ? [agent, scenario.version ?? 1] : [agent.id, agent.version ?? scenario.version ?? 1];
+      const session = {
+        id,
+        type: "session",
+        status: "idle",
+        agent: { id: idAgent, version, name: "Iris Réclamations" },
+        environment_id: corps.environment_id,
+        title: corps.title ?? null,
+        metadata: corps.metadata ?? {},
+        usage: {},
+        stats: {},
+        created_at: maintenant,
+        updated_at: maintenant,
+        archived_at: null,
+      };
+      sessions.set(id, session);
+      return repondre(session);
+    }
+
+    // Le flux d’une session : les en-têtes partent tout de suite, les
+    // événements quand un message arrive
+    const enFlux = chemin.match(/^\/v1\/sessions\/([^/]+)\/events\/stream$/);
+    if (methode === "GET" && enFlux?.[1]) {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.flushHeaders();
+      flux.set(enFlux[1], res);
+      return;
+    }
+
+    // Envoyer des événements : un message déroule le scénario dans le flux
+    const envoi = chemin.match(/^\/v1\/sessions\/([^/]+)\/events$/);
+    if (methode === "POST" && envoi?.[1]) {
+      repondre({ data: [] });
+      const ouvert = flux.get(envoi[1]);
+      const evenements = (corps.events ?? []) as EvenementFaux[];
+      if (!ouvert || !evenements.some((evenement) => evenement.type === "user.message")) return;
+      for (const [numero, evenement] of scenario.evenements.entries()) {
+        const complet = { id: `sevt_faux_${numero + 1}`, processed_at: maintenant, ...evenement };
+        ouvert.write(`event: ${evenement.type}\ndata: ${JSON.stringify(complet)}\n\n`);
+      }
+      ouvert.end();
+      flux.delete(envoi[1]);
+      return;
+    }
+
+    // Lire une session : au repos, avec l’usage du scénario
+    const lecture = chemin.match(/^\/v1\/sessions\/([^/]+)$/);
+    const session = lecture?.[1] ? sessions.get(lecture[1]) : undefined;
+    if (methode === "GET" && session) return repondre({ ...session, usage: scenario.usage ?? {} });
+
+    // Lister les sessions, puis les versions de l’agent
+    if (methode === "GET" && chemin === "/v1/sessions") {
+      return repondre({ data: [...sessions.values()].reverse(), next_page: null, prev_page: null });
+    }
+    if (methode === "GET" && /^\/v1\/agents\/[^/]+\/versions$/.test(chemin)) {
+      return repondre({ data: scenario.versions ?? [], next_page: null });
+    }
+
+    repondre({ type: "error", error: { type: "not_found_error", message: `${methode} ${chemin}` } }, 404);
+  });
+
+  await new Promise<void>((pret) => serveur.listen(port, "127.0.0.1", pret));
+  return {
+    url: `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`,
+    requetes,
+    fermer: () =>
+      new Promise<void>((fin) => {
+        for (const ouvert of flux.values()) ouvert.end();
+        serveur.close(() => fin());
+      }),
+  };
+}

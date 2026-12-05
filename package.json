@@ -53,6 +53,7 @@
     "dossiers": "tsx src/afficher-dossiers.ts",
     "agent:plan": "ant apply --dry-run -v agents/iris-reclamations.md environments/reclamations.yaml",
     "agent:appliquer": "ant apply agents/iris-reclamations.md environments/reclamations.yaml",
+    "instruire": "tsx --env-file=.env src/instruire.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
