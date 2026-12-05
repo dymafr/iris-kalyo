@@ -92,6 +92,7 @@ git switch chapitre-06
 | C10-L02 | `npm run kalyo-shop` dans un deuxième terminal et `npm run mcp-kalyo-shop` dans un troisième, puis `npm run client-mcp -- --client elise` (le serveur MCP du back-office essayé par le client MCP du SDK : ses outils, un appel, la commande d’un autre client, un argument de trop et une connexion sans jeton), et `npm test` |
 | C10-L03 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `MCP_KALYO_SHOP_URL=http://localhost:3300/mcp npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris branchée sur le serveur MCP par le client du SDK) ; une fois le serveur déployé, la même commande avec son adresse publique, `MCP_KALYO_SHOP_URL=https://<hôte>/mcp` (le connecteur MCP de l’API) |
 | C10-L04 | `npm run kalyo-shop` dans un second terminal, puis `MCP_KALYO_SHOP_HOTE=mcp.kalyo.example npm run mcp-kalyo-shop` (le serveur tel qu’il tourne derrière son nom public) et les requêtes `curl` de la section « Déployer le serveur MCP » ; sur la machine qui l’héberge, `docker compose up -d` dans `deploiement/` |
+| C10-L05 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `npm run comparer-mcp` (la même question de Léa, avec les outils d’Iris puis avec le serveur MCP appelé par le client du SDK : la réponse, les outils appelés, la durée, les jetons et le coût), et `npm run comparer-mcp -- --public https://<hôte>/mcp` une fois le serveur déployé (le connecteur en plus) |
 
 ## Les conversations
 
@@ -493,6 +494,11 @@ Avec `MCP_KALYO_SHOP_HOTE`, le serveur écoute toutes les interfaces du poste
 (`0.0.0.0`) : le temps de l’essai, le port 3300 peut être joignable depuis
 votre réseau local. Le jeton tient ; le nom, lui, n’arrête pas un client qui
 l’écrit dans l’en-tête `Host`. Arrêtez le serveur ensuite.
+
+`npm run comparer-mcp` répond une fois à la même question de Léa avec chaque
+branchement : les outils d’Iris dans son code, le serveur MCP appelé par le
+client du SDK et, avec `--public`, le serveur appelé par le connecteur. Un
+exemple, pas une mesure.
 
 ## Versionner et comparer les prompts
 
