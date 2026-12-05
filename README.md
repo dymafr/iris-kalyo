@@ -88,6 +88,7 @@ git switch chapitre-06
 | C09-L03 | `npm run kalyo-shop` dans un second terminal, puis `npm run chat -- --client elise "Bonjour, la suspension Halo de ma commande KS-105006 est arrivée cabossée, les ampoules vont bien. Je préfère être remboursée : combien vais-je récupérer exactement ?"` (le calcul du remboursement, écrit en Python et exécuté dans un conteneur d’Anthropic : le code, ce qu’il affiche, et le montant qu’Iris en tire) |
 | C09-L04 | `npm run historique` (la conversation de quatorze échanges de C04-L05, compactée par l’API : les jetons tour par tour, le bloc signé et ce qu’il coûte), puis `npm run kalyo-shop` dans un second terminal et `npm run nettoyage` (le nettoyage du contexte forcé sur une réponse d’Iris : les jetons de chaque tour et les résultats d’outils retirés) |
 | C09-L05 | `npm run kalyo-shop` dans un second terminal, puis `npm run comparer-outils` (la page du transporteur et le calcul du remboursement, chacun avec l’outil d’Anthropic puis avec un outil maison : la réponse, les outils appelés, la durée, les jetons et le coût de chaque variante) |
+| C10-L01 | `npm run mcp-rappel` (le protocole MCP à la main, contre le serveur MCP public de la documentation de Claude : `initialize`, `tools/list` et `tools/call` en JSON-RPC), puis `npm run connecteur-docs` (le même serveur appelé par l’API, avec le connecteur MCP : les blocs `mcp_tool_use` et `mcp_tool_result` de la réponse) |
 
 ## Les conversations
 
@@ -376,6 +377,24 @@ chaque appel reçoit une erreur qui demande à Claude de conclure.
 
 `KALYO_SHOP_LATENCE=800 npm run kalyo-shop` fait attendre le back-office 800 ms
 par requête, comme un vrai.
+
+## Les serveurs MCP
+
+MCP (Model Context Protocol) est un protocole ouvert : un serveur MCP propose
+des outils, que n’importe quel client MCP peut lister et appeler, en JSON-RPC.
+`npm run mcp-rappel` le montre à la main, avec `fetch` et sans SDK, contre le
+serveur MCP public de la documentation de Claude
+(`https://platform.claude.com/docs/mcp`, sans jeton) : la poignée de main
+`initialize`, la liste des outils (`tools/list`) et un appel (`tools/call`),
+en POST sur une seule adresse (transport Streamable HTTP).
+
+`npm run connecteur-docs` pose une question à Claude avec ce même serveur dans
+la requête : le connecteur MCP de l’API (bêta `mcp-client-2025-11-20`). La
+requête donne le serveur (`mcp_servers`) et l’ensemble de ses outils
+(`mcp_toolset` dans `tools`) ; l’API se connecte au serveur, exécute les
+appels que Claude demande, et la réponse contient chaque appel
+(`mcp_tool_use`) et son résultat (`mcp_tool_result`). L’API ne joint qu’un
+serveur public, en HTTPS.
 
 ## Versionner et comparer les prompts
 

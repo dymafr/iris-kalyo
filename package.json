@@ -44,6 +44,8 @@
     "client-malin": "tsx --env-file=.env src/client-malin.ts",
     "nettoyage": "tsx --env-file=.env src/nettoyer-contexte.ts",
     "comparer-outils": "tsx --env-file=.env src/comparer-outils.ts",
+    "mcp-rappel": "tsx src/mcp-rappel.ts",
+    "connecteur-docs": "tsx --env-file=.env src/connecteur-docs.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
