@@ -49,6 +49,7 @@
     "mcp-kalyo-shop": "tsx --env-file=.env mcp-kalyo-shop/serveur.ts",
     "jeton": "tsx --env-file=.env mcp-kalyo-shop/creer-jeton.ts",
     "client-mcp": "tsx --env-file=.env src/client-mcp.ts",
+    "comparer-mcp": "tsx --env-file=.env src/comparer-mcp.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
