@@ -8,11 +8,13 @@ import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/ag
 import {
   type AppelEnAttente,
   comparerVersions,
+  type EtatBudget,
   FICHIER_AGENT,
   FICHIER_ENVIRONNEMENT,
   instruire,
   lireIdentifiants,
   messageDuDossier,
+  plafondSuivant,
   REFUS_CONSEILLER,
   resumerAppel,
 } from "../src/agent-gere.ts";
@@ -94,6 +96,7 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
       environment_id: "env_faux",
       title: "Réclamation KS-104950",
       metadata: { boutique: "atelier-lumen", client: "noe", commande: "KS-104950" },
+      budget: { type: "limit", max_list_cost: { amount: "100", currency: "USD" } },
     });
     assert.equal((resources as unknown[]).length, 3);
     assert.equal((vault_ids as unknown[]).length, 1);
@@ -291,6 +294,76 @@ describe("les politiques de permission", () => {
     const refus = { type: "user.tool_confirmation", tool_use_id: "sevt_historique", result: "deny", deny_message: REFUS_CONSEILLER };
     assert.deepEqual(confirmations(), [refus, refus]);
     assert.match(sortie, /^\[conseiller : refusé\]$/m);
+  });
+});
+
+describe("le budget de la session", () => {
+  let api: Awaited<ReturnType<typeof demarrerFausseApiAgents>>;
+  let anthropic: Anthropic;
+  const usage = (cents: number) => ({ type: "session.usage", usage: { list_cost: { amount: String(cents), currency: "USD" } } });
+
+  // La session franchit son plafond de 5 cents, s’arrête au repos, puis
+  // termine si on le relève
+  before(async () => {
+    api = await demarrerFausseApiAgents({
+      sorties: SORTIES,
+      evenements: [
+        { type: "session.status_running" },
+        { type: "agent.tool_use", name: "bash", input: { command: "pdftotext -layout facture.pdf -" } },
+        usage(6),
+        { type: "session.status_idle", stop_reason: { type: "budget_reached" }, stop_details: null },
+      ],
+      suites: [
+        [
+          { type: "session.status_running" },
+          { type: "agent.message", content: [{ type: "text", text: RAPPORT }] },
+          usage(9),
+          { type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null },
+        ],
+      ],
+    });
+    anthropic = new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 });
+  });
+  after(() => api.fermer());
+  beforeEach(() => void api.requetes.splice(0));
+
+  const mises = () => api.requetes.filter((recue) => recue.methode === "POST" && /^\/v1\/sessions\/[^/]+$/.test(recue.chemin));
+
+  it("pose le plafond à la création, en cents ; relevé, la session reprend d’elle-même", async () => {
+    const etats: EtatBudget[] = [];
+    let sortie = "";
+    const { rapport } = await instruire(anthropic, IDS, dossier, {
+      rangerDans: RANGEMENT,
+      budget: 5,
+      relever: async (etat) => (etats.push(etat), plafondSuivant(etat)),
+      afficher: (texte) => void (sortie += texte),
+    });
+    assert.deepEqual(api.requetes.find((recue) => recue.chemin === "/v1/sessions")?.corps.budget, {
+      type: "limit",
+      max_list_cost: { amount: "5", currency: "USD" },
+    });
+    assert.deepEqual(etats, [{ depense: 6, plafond: 5 }]);
+    assert.deepEqual(
+      mises().map((recue) => recue.corps),
+      [{ budget: { type: "limit", max_list_cost: { amount: "10", currency: "USD" } } }],
+    );
+    assert.match(sortie, /^Session sesn_faux_\d+ · Iris Réclamations, version 1 · budget 0\.05 \$$/m);
+    assert.match(sortie, /^\[dépense : 0\.06 \$ sur 0\.05 \$\]\n\[budget relevé à 0\.10 \$\]$/m);
+    assert.match(sortie, /^\[dépense : 0\.09 \$ sur 0\.10 \$\]$/m);
+    assert.equal(rapport, RAPPORT);
+  });
+
+  it("sans relève, la session reste au repos à son plafond", async () => {
+    let sortie = "";
+    const { rapport } = await instruire(anthropic, IDS, dossier, { rangerDans: RANGEMENT, budget: 5, afficher: (texte) => void (sortie += texte) });
+    assert.deepEqual(mises(), []);
+    assert.match(sortie, /^\[budget atteint : 0\.06 \$ sur 0\.05 \$, la session reste au repos\]$/m);
+    assert.equal(rapport, "");
+  });
+
+  it("propose le double du plafond, toujours au-dessus de la dépense", () => {
+    assert.equal(plafondSuivant({ depense: 103, plafond: 100 }), 200);
+    assert.equal(plafondSuivant({ depense: 260, plafond: 100 }), 261);
   });
 });
 

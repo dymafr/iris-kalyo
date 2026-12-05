@@ -106,6 +106,7 @@ git switch chapitre-06
 | C12-L04 | Dans `agents/iris-reclamations.md`, le nom public de votre serveur MCP à la place de `mcp.kalyo.example`, puis `npm run agent:plan` et `npm run agent:appliquer` (le serveur MCP déclaré sur l’agent, ses trois outils de lecture, l’environnement qui permet les serveurs MCP), et, avec `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run instruire -- KS-104950` (le coffre du dossier passé à la session, les appels au back-office, aucun jeton dans la session) |
 | C12-L05 | `npm run agent:plan` puis `npm run agent:appliquer` (`write` allumé, le prompt qui rend trois sorties), puis `npm run instruire -- KS-104950` (la décision, le brouillon du courrier et les justificatifs téléchargés dans `sorties/KS-104950/`) |
 | C12-L06 | `npm run agent:plan` puis `npm run agent:appliquer` (une politique par outil : `bash` jugé par le serveur, `lister_commandes` allumé sous l’accord du conseiller), puis `npm run instruire -- KS-104950` (chaque appel affiché avec la politique qui l’a jugé) ; pour voir un appel en attente, `suivre_commande` passé en `always_ask` le temps d’un essai, appliqué, puis `npm run instruire -- KS-104950` (répondre `o`) et `npm run instruire -- KS-301536` (répondre `n`), puis `suivre_commande` remis en `always_allow` par écrit et appliqué |
+| C12-L07 | `npm run instruire -- KS-104950` (la session plafonnée à 1 $, la dépense affichée avant chaque repos), puis `npm run instruire -- KS-104950 --budget 0.05` (le plafond atteint, la session au repos ; répondre `o` pour le relever et la laisser finir) |
 
 ## Les conversations
 
@@ -794,3 +795,26 @@ répondant `n` : la décision dit alors ce qui reste à vérifier. Pour revenir,
 ne l’efface pas. Le plan répond « 2 unchanged » et l’outil reste en
 `always_ask`. La réponse peut aussi venir de l’entrée standard :
 `printf 'o\n' | npm run instruire -- KS-104950`.
+
+### Un budget par session
+
+Une session coûte ses jetons, au prix du modèle, et son temps d’exécution
+(0,08 $ de l’heure). `npm run instruire` crée chaque session avec un plafond
+(`budget`) : 1 $ au prix public par défaut (`BUDGET_DOSSIER`), ou le montant
+de `--budget` en dollars. L’API l’attend en cents, écrits en texte :
+`{type: "limit", max_list_cost: {amount: "100", currency: "USD"}}`. Le
+plafond ne se pose qu’à la création ; ensuite, il se relève ou se retire.
+
+Avant chaque repos, la session émet un événement `session.usage` : le script
+affiche la dépense contre le plafond. La plateforme vérifie le plafond avant
+chaque requête au modèle ; celle qui le franchit va à son terme, si bien que la
+dépense finit souvent quelques cents au-dessus. La session passe alors au repos
+(`stop_reason.type: budget_reached`) : elle n’est pas terminée, son bac à sable
+et son historique restent. Le script demande au conseiller s’il relève le
+plafond (au double, et toujours au-dessus de la dépense) : `sessions.update`
+avec le nouveau budget, et la session repart d’elle-même, sur le même flux.
+Sinon, elle reste au repos ; le script prend les sorties déjà écrites, archive
+le coffre et supprime les fichiers téléversés. Relevée plus tard par
+`sessions.update`, elle n’aurait plus le back-office : son coffre est archivé.
+
+`--budget 0.05` montre l’arrêt sans attendre un dossier qui dérape.

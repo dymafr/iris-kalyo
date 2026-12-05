@@ -19,8 +19,8 @@ export interface ScenarioAgents {
   // Ce que fait l’agent après le message du dossier, jusqu’au repos
   evenements: EvenementFaux[];
   // Ce qu’il fait après chaque relance (les réponses du conseiller aux appels
-  // en attente), une suite par relance. Le flux reste ouvert tant qu’il en
-  // reste une
+  // en attente, un budget relevé), une suite par relance. Le flux reste
+  // ouvert tant qu’il en reste une
   suites?: EvenementFaux[][];
   // L’usage de la session, lu une fois au repos
   usage?: object;
@@ -218,6 +218,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
         title: corps.title ?? null,
         metadata: corps.metadata ?? {},
         resources: corps.resources ?? [],
+        budget: corps.budget ?? null,
         usage: {},
         stats: {},
         created_at: maintenant,
@@ -254,6 +255,15 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
     const lecture = chemin.match(/^\/v1\/sessions\/([^/]+)$/);
     const session = lecture?.[1] ? sessions.get(lecture[1]) : undefined;
     if (methode === "GET" && session) return repondre({ ...session, usage: scenario.usage ?? {} });
+
+    // Mettre à jour une session : un budget relevé la fait repartir, et la
+    // suite du scénario se déroule dans son flux
+    if (methode === "POST" && session && lecture?.[1]) {
+      if ("budget" in corps) session.budget = corps.budget;
+      repondre(session);
+      derouler(lecture[1], suivante(lecture[1]));
+      return;
+    }
 
     // Lister les sessions, puis les versions de l’agent
     if (methode === "GET" && chemin === "/v1/sessions") {

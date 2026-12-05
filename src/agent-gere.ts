@@ -8,7 +8,7 @@ import type {
   BetaManagedAgentsUserMessageEventParams,
   BetaManagedAgentsUserToolConfirmationEventParams,
 } from "@anthropic-ai/sdk/resources/beta/sessions/events";
-import type { BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
+import type { BetaManagedAgentsBudgetLimit, BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { z } from "zod";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
 import { chargerBoutique } from "./prompt.ts";
@@ -162,9 +162,37 @@ export interface OptionsInstruction {
   // La réponse du conseiller à un appel qui attend son accord ; sans
   // conseiller pour répondre, l’appel est refusé
   accorder?: (appel: AppelEnAttente) => Promise<boolean>;
+  // Le plafond de la session, en cents, au prix public : BUDGET_DOSSIER par
+  // défaut
+  budget?: number;
+  // Le nouveau plafond quand la session atteint le sien, en cents ; rien pour
+  // la laisser au repos
+  relever?: (etat: EtatBudget) => Promise<number | undefined>;
   afficher?: (texte: string) => void;
 }
 
+// Le plafond d’une instruction : 1 $ au prix public, jetons et exécution
+// compris. Une instruction en coûte quelques dizaines de cents
+export const BUDGET_DOSSIER = 100;
+
+// La dépense d’une session et son plafond, en cents
+export interface EtatBudget {
+  depense: number;
+  plafond: number;
+}
+
+// Le plafond qu’on propose quand le budget est atteint : le double, et
+// toujours au-dessus de la dépense, que l’API compte au-delà du plafond
+export function plafondSuivant({ depense, plafond }: EtatBudget): number {
+  return Math.max(2 * plafond, depense + 1);
+}
+
+// Un plafond en cents, tel que l’API l’attend : un entier en texte, en USD
+export function budgetEnCents(cents: number): BetaManagedAgentsBudgetLimit {
+  return { type: "limit", max_list_cost: { amount: String(cents), currency: "USD" } };
+}
+
+export const dollars = (cents: number) => `${(cents / 100).toFixed(2)} $`;
 const ko = (octets: number) => `${(octets / 1024).toFixed(1).replace(".", ",")} Ko`;
 
 // Instruit un dossier dans une nouvelle session : sur la dernière version de
@@ -178,6 +206,8 @@ export async function instruire(
     secret,
     rangerDans = join("sorties", dossier.commande),
     accorder = async () => false,
+    budget = BUDGET_DOSSIER,
+    relever = async () => undefined,
     afficher = (texte: string) => void process.stdout.write(texte),
   }: OptionsInstruction = {},
 ): Promise<Instruction> {
@@ -202,8 +232,10 @@ export async function instruire(
       metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
       resources: fichiers.map(({ id, montage }) => ({ type: "file", file_id: id, mount_path: montage })),
       ...(coffre && { vault_ids: [coffre] }),
+      // Le plafond ne se pose qu’à la création ; il se relève ensuite
+      budget: budgetEnCents(budget),
     });
-    afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version}\n`);
+    afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version} · budget ${dollars(budget)}\n`);
     afficher(`${lienConsole(session.id)}\n\n`);
 
     // Le flux s’ouvre avant l’envoi : il ne livre que ce qui arrive après
@@ -215,6 +247,8 @@ export async function instruire(
     // Les appels déjà tranchés : la session peut repasser au repos sur les mêmes
     // appels, le temps que ses autres outils finissent
     const tranches = new Set<string>();
+    const etat: EtatBudget = { depense: 0, plafond: budget };
+    let auPlafond = false;
     for await (const evenement of flux) {
       if (evenement.type === "agent.message") {
         const texte = evenement.content.map((bloc) => (bloc.type === "text" ? bloc.text : "")).join("");
@@ -228,26 +262,48 @@ export async function instruire(
         // Un serveur MCP injoignable ou un jeton refusé n’arrêtent pas la
         // session : l’agent continue sans ses outils
         afficher(`[erreur ${evenement.error.type} : ${evenement.error.message}]\n`);
-      } else if (evenement.type === "session.status_idle") {
-        // Au repos : le travail est fini, sauf si des appels attendent un accord
-        if (evenement.stop_reason.type !== "requires_action") break;
-        // Le conseiller répond à chacun ; la session repart une fois tous
-        // tranchés, sur le même flux
-        const aTrancher = evenement.stop_reason.event_ids.filter((id) => !tranches.has(id));
-        if (aTrancher.length === 0) continue;
-        const reponses: BetaManagedAgentsUserToolConfirmationEventParams[] = [];
-        for (const id of aTrancher) {
-          tranches.add(id);
-          const appel = enAttente.get(id);
-          const accorde = appel ? await accorder(appel) : false;
-          afficher(`[conseiller : ${accorde ? "accordé" : "refusé"}]\n`);
-          reponses.push(
-            accorde
-              ? { type: "user.tool_confirmation", tool_use_id: id, result: "allow" }
-              : { type: "user.tool_confirmation", tool_use_id: id, result: "deny", deny_message: REFUS_CONSEILLER },
-          );
+      } else if (evenement.type === "session.usage") {
+        // La dépense de la session au prix public, relevée avant chaque repos
+        if (evenement.usage.list_cost) {
+          etat.depense = Number(evenement.usage.list_cost.amount);
+          afficher(`[dépense : ${dollars(etat.depense)} sur ${dollars(etat.plafond)}]\n`);
         }
-        await client.beta.sessions.events.send(session.id, { events: reponses });
+      } else if (evenement.type === "session.status_idle") {
+        const arret = evenement.stop_reason;
+        if (arret.type === "requires_action") {
+          // Des appels attendent un accord : le conseiller répond à chacun, et
+          // la session repart une fois tous tranchés, sur le même flux
+          const aTrancher = arret.event_ids.filter((id) => !tranches.has(id));
+          if (aTrancher.length === 0) continue;
+          const reponses: BetaManagedAgentsUserToolConfirmationEventParams[] = [];
+          for (const id of aTrancher) {
+            tranches.add(id);
+            const appel = enAttente.get(id);
+            const accorde = appel ? await accorder(appel) : false;
+            afficher(`[conseiller : ${accorde ? "accordé" : "refusé"}]\n`);
+            reponses.push(
+              accorde
+                ? { type: "user.tool_confirmation", tool_use_id: id, result: "allow" }
+                : { type: "user.tool_confirmation", tool_use_id: id, result: "deny", deny_message: REFUS_CONSEILLER },
+            );
+          }
+          await client.beta.sessions.events.send(session.id, { events: reponses });
+        } else if (arret.type === "budget_reached") {
+          // Le plafond est atteint : la session attend au repos, son bac à
+          // sable et son historique gardés. Le relever la fait repartir
+          const nouveau = await relever({ ...etat });
+          if (!nouveau) {
+            afficher(`[budget atteint : ${dollars(etat.depense)} sur ${dollars(etat.plafond)}, la session reste au repos]\n`);
+            auPlafond = true;
+            break;
+          }
+          await client.beta.sessions.update(session.id, { budget: budgetEnCents(nouveau) });
+          etat.plafond = nouveau;
+          afficher(`[budget relevé à ${dollars(nouveau)}]\n`);
+        } else {
+          // Le travail est fini (end_turn), refusé ou à court de reprises
+          break;
+        }
       } else if (evenement.type === "session.status_terminated") {
         break;
       }
@@ -256,8 +312,9 @@ export async function instruire(
     // L’usage de la session : jetons, temps actif et coût au prix public
     const fin = await client.beta.sessions.retrieve(session.id);
 
-    // Ce que l’agent a écrit dans /mnt/session/outputs/, téléchargé
-    const sorties = await recupererSorties(client, session.id, rangerDans);
+    // Ce que l’agent a écrit dans /mnt/session/outputs/, téléchargé. Arrêtée à
+    // son plafond, la session n’écrira pas la décision : on prend ce qui est là
+    const sorties = await recupererSorties(client, session.id, rangerDans, auPlafond ? { essais: 1 } : {});
     afficher(sorties.length ? `Sorties dans ${rangerDans}/ :\n` : "Aucune sortie : la session n’a rien écrit dans ses sorties\n");
     for (const sortie of sorties) afficher(`  ${sortie.nom} · ${ko(sortie.taille)}\n`);
     return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage, sorties };
@@ -271,7 +328,7 @@ export async function instruire(
 
 // Le bilan d’une session, en une ligne
 export function resumerUsage(usage: BetaManagedAgentsSessionUsage): string {
-  const cout = usage.list_cost ? `${(Number(usage.list_cost.amount) / 100).toFixed(2)} $` : "inconnu";
+  const cout = usage.list_cost ? dollars(Number(usage.list_cost.amount)) : "inconnu";
   const cache = (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation?.ephemeral_5m_input_tokens ?? 0) + (usage.cache_creation?.ephemeral_1h_input_tokens ?? 0);
   return [
     `temps actif ${Math.round(usage.active_seconds ?? 0)} s`,

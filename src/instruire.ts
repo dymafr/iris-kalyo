@@ -1,7 +1,18 @@
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
-import { type AppelEnAttente, instruire, lireIdentifiants, resumerAppel, resumerUsage } from "./agent-gere.ts";
+import { z } from "zod";
+import {
+  type AppelEnAttente,
+  BUDGET_DOSSIER,
+  dollars,
+  type EtatBudget,
+  instruire,
+  lireIdentifiants,
+  plafondSuivant,
+  resumerAppel,
+  resumerUsage,
+} from "./agent-gere.ts";
 import { chargerDossier } from "./reclamations.ts";
 
 // Instruit un dossier de réclamation avec Iris Réclamations, l’agent géré créé
@@ -9,21 +20,34 @@ import { chargerDossier } from "./reclamations.ts";
 //   npm run instruire -- KS-104950
 // --version épingle la session sur une version de l’agent :
 //   npm run instruire -- KS-104950 --version 1
+// --budget fixe le plafond de la session en dollars (1.00 par défaut) :
+//   npm run instruire -- KS-104950 --budget 0.05
 // Quand l’agent déclare le serveur MCP du back-office, MCP_KALYO_SHOP_SECRET
 // (dans .env) signe le jeton que la session reçoit par son coffre.
-// Un appel qui attend un accord est posé au conseiller dans le terminal ; la
-// réponse peut aussi arriver par l’entrée standard :
+// Un appel qui attend un accord, ou un budget atteint, se pose au conseiller
+// dans le terminal ; la réponse peut aussi arriver par l’entrée standard :
 //   printf 'o\n' | npm run instruire -- KS-104950
-const { positionals, values } = parseArgs({ allowPositionals: true, options: { version: { type: "string" } } });
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { version: { type: "string" }, budget: { type: "string" } },
+});
 const dossier = chargerDossier(positionals[0] ?? "KS-104950");
 const anthropic = new Anthropic();
+
+// Le budget tapé en dollars, au cent près, devient des cents
+const Dollars = z
+  .string()
+  .regex(/^\d+(\.\d{1,2})?$/, "--budget attend un montant en dollars, comme 0.50")
+  .transform((texte) => Math.round(Number(texte) * 100))
+  .refine((cents) => cents > 0, "--budget doit dépasser 0");
+const budget = values.budget ? Dollars.parse(values.budget) : BUDGET_DOSSIER;
 
 // Les réponses du conseiller, ligne à ligne : l’itérateur garde les lignes
 // arrivées avant la question
 const entree = createInterface({ input: process.stdin });
 const lignes = entree[Symbol.asyncIterator]();
-async function accorder({ nom, entree: argument }: AppelEnAttente): Promise<boolean> {
-  process.stdout.write(`Accorder ${resumerAppel(nom, argument)} ? [o/N] `);
+async function demander(question: string): Promise<boolean> {
+  process.stdout.write(`${question} [o/N] `);
   const { value, done } = await lignes.next();
   const reponse = done ? "" : String(value).trim();
   // Une réponse arrivée par l’entrée standard ne s’affiche pas d’elle-même
@@ -31,10 +55,18 @@ async function accorder({ nom, entree: argument }: AppelEnAttente): Promise<bool
   return /^o(ui)?$/i.test(reponse);
 }
 
+const accorder = ({ nom, entree: argument }: AppelEnAttente) => demander(`Accorder ${resumerAppel(nom, argument)} ?`);
+
+async function relever(etat: EtatBudget): Promise<number | undefined> {
+  const propose = plafondSuivant(etat);
+  const oui = await demander(`Budget atteint : ${dollars(etat.depense)} dépensés sur ${dollars(etat.plafond)}. Relever le plafond à ${dollars(propose)} ?`);
+  return oui ? propose : undefined;
+}
+
 const version = values.version ? Number(values.version) : undefined;
 const secret = process.env.MCP_KALYO_SHOP_SECRET;
 try {
-  const { usage } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder });
+  const { usage } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder, budget, relever });
   console.log(resumerUsage(usage));
 } finally {
   entree.close();
