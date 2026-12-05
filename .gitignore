@@ -10,3 +10,7 @@ donnees/
 # Les identifiants des fichiers téléversés : ils ne valent que dans le workspace
 # de la clé qui les a créés (npm run televerser)
 fichiers.local.json
+
+# Les sorties d’Iris Réclamations : décisions, courriers et justificatifs
+# portent les données des clients (npm run instruire)
+sorties/

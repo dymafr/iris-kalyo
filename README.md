@@ -104,6 +104,7 @@ git switch chapitre-06
 | C12-L02 | `npm run agent:plan` puis `npm run agent:appliquer` (les outils du bac à sable allumés un à un : bash, read, glob et grep, sans écriture ni web), puis `npm run instruire -- KS-301536` (chaque appel d’outil affiché avec son argument) |
 | C12-L03 | Avec `MCP_KALYO_SHOP_URL` (l’adresse publique du serveur MCP déployé en C10-L04) et `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run coffre -- KS-104950` (le coffre d’un dossier : le jeton du client pour le serveur MCP, que l’API ne rend jamais, puis le coffre archivé) ; dans la Console, la page des coffres d’identifiants |
 | C12-L04 | Dans `agents/iris-reclamations.md`, le nom public de votre serveur MCP à la place de `mcp.kalyo.example`, puis `npm run agent:plan` et `npm run agent:appliquer` (le serveur MCP déclaré sur l’agent, ses trois outils de lecture, l’environnement qui permet les serveurs MCP), et, avec `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run instruire -- KS-104950` (le coffre du dossier passé à la session, les appels au back-office, aucun jeton dans la session) |
+| C12-L05 | `npm run agent:plan` puis `npm run agent:appliquer` (`write` allumé, le prompt qui rend trois sorties), puis `npm run instruire -- KS-104950` (la décision, le brouillon du courrier et les justificatifs téléchargés dans `sorties/KS-104950/`) |
 
 ## Les conversations
 
@@ -602,8 +603,9 @@ envoie le dossier en un seul message : l’en-tête que Kalyo pose (la boutique,
 le client et la commande du compte qui l’a déposé), les CGV de la boutique, les
 photos, la facture et le message du client (les CGV et les pièces sont montées
 dans le bac à sable depuis C12-L01). Le script affiche le rapport de
-l’agent, puis le temps actif, les jetons et le coût de la session au prix
-public, exécution comprise.
+l’agent (depuis C12-L05, ses trois lignes de fin : le rapport est dans
+`decision.md`), puis le temps actif, les jetons et le coût de la session au
+prix public, exécution comprise.
 
 Le lien affiché ouvre la session dans la Console, pour la suivre pendant
 qu’elle tourne. Il vise l’espace de travail Default ; pour un autre, renseignez
@@ -654,9 +656,10 @@ fichier), `glob` et `grep` (retrouver un fichier, une ligne), `web_fetch` et
 (`default_config: {enabled: false}`) et n’allume que ceux dont l’instruction a
 besoin : `bash`, `read`, `glob` et `grep`. Le conteneur a déjà ce qu’il faut :
 `pdftotext` met la facture en texte, `read` montre chaque photo à l’agent.
-Rien à écrire tant que l’agent ne rend que son rapport, et pas de web : le
-réseau limité de l’environnement ne permet aucun hôte, et tout ce qu’il faut
-lire arrive avec le dossier.
+Rien à écrire tant que l’agent ne rend que son rapport (`write` s’allume en
+C12-L05, avec les sorties), et pas de web : le réseau limité de
+l’environnement ne permet aucun hôte, et tout ce qu’il faut lire arrive avec le
+dossier.
 
 `npm run instruire` affiche chaque appel d’outil sur une ligne, avec son
 premier argument : la commande de `bash`, le chemin ouvert par `read`.
@@ -719,3 +722,28 @@ de `deploiement/Caddyfile` laisse passer les adresses d’où Anthropic appelle
 les serveurs MCP. Une requête qu’il refuse n’atteint pas le serveur MCP : son
 journal (`docker compose logs mcp-kalyo-shop`) reste muet, et la session
 affiche un `mcp_connection_failed_error`.
+
+### La décision, le courrier et les justificatifs
+
+L’agent rend des fichiers, plus un message à recopier. Le prompt lui fait
+écrire dans `/mnt/session/outputs/` : `decision.md`, le rapport pour le
+conseiller, dont la première ligne donne le verdict ; `courrier.md`, le
+brouillon de la réponse au client, qui propose sans promettre ; un
+`justificatif-<sujet>` par fait qui fonde la décision (l’extrait de la facture,
+le suivi du colis, la photo du dommage recadrée). L’outil `write` s’allume pour
+cela ; `edit` reste éteint, chaque sortie s’écrit d’un trait.
+
+Ce que la session écrit dans ce dossier remonte dans l’API Files, rattaché à
+la session. Au repos, `npm run instruire` liste les fichiers de la session
+(`client.beta.files.list` avec `scope_id`, sous l’en-tête bêta des agents
+gérés), télécharge les sorties (`client.files.download`) dans
+`sorties/<commande>/`, et affiche leur nom et leur taille. La liste porte aussi
+la copie de chaque pièce montée, qui ne se télécharge pas : elle est laissée.
+Les fichiers arrivent parfois quelques secondes après le repos, et pas tous
+ensemble : `src/sorties.ts` relit la liste toutes les deux secondes tant que
+`decision.md` ou `courrier.md` y manquent, puis jusqu’à ce que deux lectures
+de suite rendent les mêmes fichiers, dix fois au plus. `sorties/` reste hors du dépôt :
+ces fichiers portent les données du client.
+
+Le dernier message de l’agent tient en trois lignes : le verdict, la mesure
+proposée, les fichiers écrits.

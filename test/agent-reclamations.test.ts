@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { RACINE_MONTAGE, SERVEUR_MCP } from "../src/agent-gere.ts";
+import { DECISION, RACINE_SORTIES } from "../src/sorties.ts";
 
 // La configuration d’Iris Réclamations passe en revue comme le code : ces
 // tests relisent les fichiers qu’ant apply enverra, sans rien appeler.
@@ -19,9 +20,9 @@ const allumes = (type: string) => [...ensemble(type).matchAll(/\{name: (\w+), en
 describe("la configuration d’Iris Réclamations", () => {
   it("l’agent tourne sur Claude Opus 5.5, avec les seuls outils du dossier", () => {
     assert.match(entete, /^model: claude-opus-5-5$/m);
-    // Tout part éteint : web_fetch, web_search, write et edit restent éteints
+    // Tout part éteint : web_fetch, web_search et edit restent éteints
     assert.match(ensemble("agent_toolset_20260401"), /default_config: \{enabled: false,/);
-    assert.deepEqual(allumes("agent_toolset_20260401"), ["bash", "read", "glob", "grep"]);
+    assert.deepEqual(allumes("agent_toolset_20260401"), ["bash", "read", "write", "glob", "grep"]);
   });
 
   it("le serveur MCP du back-office, ses trois outils de lecture, et aucun jeton", () => {
@@ -40,6 +41,13 @@ describe("la configuration d’Iris Réclamations", () => {
 
   it("le prompt cherche le dossier là où la session le monte", () => {
     assert.ok(prompt.includes(`${RACINE_MONTAGE}/dossier/`));
+  });
+
+  it("le prompt écrit ses sorties là où le script les relit", () => {
+    assert.ok(prompt.includes(`${RACINE_SORTIES}/`));
+    assert.match(prompt, new RegExp(`^1\\. ${DECISION.replace(".", "\\.")} :`, "m"));
+    assert.match(prompt, /^2\. courrier\.md :/m);
+    assert.match(prompt, /justificatif-<sujet>/);
   });
 
   it("le conteneur n’ouvre le réseau qu’aux serveurs MCP de l’agent", () => {

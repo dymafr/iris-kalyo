@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
@@ -17,6 +17,7 @@ import {
 import { lireJeton } from "../mcp-kalyo-shop/jeton.ts";
 import { demarrerFausseApiAgents } from "../src/fausse-api-agents.ts";
 import { chargerDossier } from "../src/reclamations.ts";
+import { recupererSorties } from "../src/sorties.ts";
 
 // Iris Réclamations contre une fausse API des agents gérés, servie en local :
 // aucune session n’est créée chez Anthropic
@@ -24,7 +25,14 @@ const IDS = { agent: "agent_faux", environnement: "env_faux" };
 const RAPPORT = "## Décision proposée\nRecevable (article 8) : remboursement de 95,00 €.";
 const SERVEUR = "https://mcp.kalyo.example/mcp";
 const SECRET = "un-secret-de-test-assez-long-pour-signer-des-jetons";
-const OPTIONS = { secret: SECRET, afficher: () => {} };
+// Les sorties de l’agent se rangent dans un dossier temporaire
+const RANGEMENT = join(mkdtempSync(join(tmpdir(), "iris-sorties-")), "KS-104950");
+const OPTIONS = { secret: SECRET, rangerDans: RANGEMENT, afficher: () => {} };
+const SORTIES = [
+  { nom: "decision.md", contenu: "Verdict : recevable\n\n## Dossier\nKS-104950, Atelier Lumen, noe." },
+  { nom: "courrier.md", contenu: "Bonjour Noé,\n\nnous vous proposons le remboursement de l’applique Sillage." },
+  { nom: "justificatif-facture.txt", contenu: "Applique Sillage   1   95,00 €" },
+];
 const dossier = chargerDossier("KS-104950");
 
 describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
@@ -35,6 +43,7 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
     api = await demarrerFausseApiAgents({
       version: 2,
       serveursMcp: [{ type: "url", name: "kalyo-shop", url: SERVEUR }],
+      sorties: SORTIES,
       evenements: [
         { type: "session.status_running" },
         { type: "agent.tool_use", name: "read", input: { file_path: "/mnt/session/uploads/dossier/pieces/applique-sillage-felee.jpg" } },
@@ -57,7 +66,7 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
     const resultat = await instruire(anthropic, IDS, dossier, OPTIONS);
     const id = resultat.session;
     assert.deepEqual(
-      api.requetes.map((recue) => `${recue.methode} ${recue.chemin.replace(/(file|vlt)_faux_\d+/, "{id}")}`),
+      api.requetes.map((recue) => `${recue.methode} ${recue.chemin.replace(/(file|vlt)_(faux|sortie)_\d+/, "{id}")}`),
       [
         "GET /v1/agents/agent_faux",
         ...Array(3).fill("POST /v1/files"),
@@ -67,6 +76,10 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
         `GET /v1/sessions/${id}/events/stream`,
         `POST /v1/sessions/${id}/events`,
         `GET /v1/sessions/${id}`,
+        // Deux lectures identiques des sorties avant de les télécharger
+        "GET /v1/files",
+        "GET /v1/files",
+        ...Array(3).fill("GET /v1/files/{id}/content"),
         "POST /v1/vaults/{id}/archive",
         ...Array(3).fill("DELETE /v1/files/{id}"),
       ],
@@ -100,6 +113,20 @@ describe("Iris Réclamations, contre une fausse API des agents gérés", () => {
     const session = api.requetes.filter((recue) => recue.chemin.startsWith("/v1/sessions"));
     assert.ok(!JSON.stringify(session.map((recue) => recue.corps)).includes(identifiant.token));
     assert.ok(requete("POST", `/v1/vaults/${coffre[0]}/archive`));
+  });
+
+  it("télécharge la décision, le courrier et les justificatifs de la session", async () => {
+    let sortie = "";
+    const { session, sorties } = await instruire(anthropic, IDS, dossier, { ...OPTIONS, afficher: (texte) => void (sortie += texte) });
+    const liste = requete("GET", "/v1/files");
+    assert.deepEqual(liste?.parametres, { scope_id: session });
+    assert.match(String(liste?.entetes["anthropic-beta"]), /managed-agents-2026-04-01/);
+    assert.deepEqual(
+      sorties.map(({ nom, chemin }) => [nom, readFileSync(chemin, "utf8")]),
+      SORTIES.map(({ nom, contenu }) => [nom, contenu]),
+    );
+    assert.ok(sorties.every(({ chemin }) => chemin.startsWith(RANGEMENT)));
+    assert.match(sortie, /^ {2}decision\.md · 0,1 Ko$/m);
   });
 
   it("monte les CGV et les pièces dans le bac à sable, puis supprime les originaux", async () => {
@@ -165,6 +192,7 @@ describe("Iris Réclamations sans serveur MCP, ou sans secret", () => {
   const essayer = async (serveursMcp: object[], essai: (api: Awaited<ReturnType<typeof demarrerFausseApiAgents>>, anthropic: Anthropic) => Promise<void>) => {
     const api = await demarrerFausseApiAgents({
       serveursMcp,
+      sorties: SORTIES,
       evenements: [{ type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null }],
     });
     try {
@@ -176,7 +204,7 @@ describe("Iris Réclamations sans serveur MCP, ou sans secret", () => {
 
   it("une version de l’agent sans serveur MCP instruit sans coffre", () =>
     essayer([], async (api, anthropic) => {
-      await instruire(anthropic, IDS, dossier, { afficher: () => {} });
+      await instruire(anthropic, IDS, dossier, { rangerDans: RANGEMENT, afficher: () => {} });
       assert.ok(!api.requetes.some((recue) => recue.chemin.startsWith("/v1/vaults")));
       assert.equal(api.requetes.find((recue) => recue.chemin === "/v1/sessions")?.corps.vault_ids, undefined);
     }));
@@ -189,6 +217,39 @@ describe("Iris Réclamations sans serveur MCP, ou sans secret", () => {
         ["GET /v1/agents/agent_faux"],
       );
     }));
+});
+
+describe("les sorties de l’agent", () => {
+  it("se relisent tant que la décision manque : elles arrivent parfois après le repos", async () => {
+    const api = await demarrerFausseApiAgents({ evenements: [], sorties: SORTIES, listesVides: 2 });
+    try {
+      const anthropic = new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 });
+      const sorties = await recupererSorties(anthropic, "sesn_faux_1", RANGEMENT, { attente: 5 });
+      // Deux listes vides, puis deux lectures identiques
+      assert.equal(api.requetes.filter((recue) => recue.chemin === "/v1/files").length, 4);
+      assert.deepEqual(
+        sorties.map(({ nom }) => nom),
+        ["decision.md", "courrier.md", "justificatif-facture.txt"],
+      );
+    } finally {
+      await api.fermer();
+    }
+  });
+
+  it("attendent le courrier et les justificatifs écrits après la décision", async () => {
+    const api = await demarrerFausseApiAgents({ evenements: [], sorties: SORTIES, listesPartielles: 2 });
+    try {
+      const anthropic = new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 });
+      const sorties = await recupererSorties(anthropic, "sesn_faux_1", RANGEMENT, { attente: 5 });
+      assert.equal(api.requetes.filter((recue) => recue.chemin === "/v1/files").length, 4);
+      assert.deepEqual(
+        sorties.map(({ nom }) => nom),
+        ["decision.md", "courrier.md", "justificatif-facture.txt"],
+      );
+    } finally {
+      await api.fermer();
+    }
+  });
 });
 
 describe("le dossier envoyé à l’agent", () => {

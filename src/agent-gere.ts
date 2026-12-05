@@ -1,5 +1,5 @@
 import { createReadStream, readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
 import type { BetaManagedAgentsUserMessageEventParams } from "@anthropic-ai/sdk/resources/beta/sessions/events";
@@ -8,6 +8,7 @@ import { z } from "zod";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
 import { chargerBoutique } from "./prompt.ts";
 import type { Dossier } from "./reclamations.ts";
+import { recupererSorties, type Sortie } from "./sorties.ts";
 
 // Les deux fichiers qu’ant apply synchronise : leurs chemins sont les clés de
 // claude-lock.json
@@ -121,6 +122,8 @@ export interface Instruction {
   version: number;
   rapport: string;
   usage: BetaManagedAgentsSessionUsage;
+  // La décision, le courrier et les justificatifs, téléchargés
+  sorties: Sortie[];
 }
 
 export interface OptionsInstruction {
@@ -128,8 +131,12 @@ export interface OptionsInstruction {
   version?: number;
   // Le secret qui signe le jeton du serveur MCP (MCP_KALYO_SHOP_SECRET)
   secret?: string;
+  // Où ranger les sorties de l’agent : sorties/<commande>/ par défaut
+  rangerDans?: string;
   afficher?: (texte: string) => void;
 }
+
+const ko = (octets: number) => `${(octets / 1024).toFixed(1).replace(".", ",")} Ko`;
 
 // Instruit un dossier dans une nouvelle session : sur la dernière version de
 // l’agent, ou sur celle qu’on épingle
@@ -137,7 +144,12 @@ export async function instruire(
   client: Anthropic,
   ids: Identifiants,
   dossier: Dossier,
-  { version, secret, afficher = (texte: string) => void process.stdout.write(texte) }: OptionsInstruction = {},
+  {
+    version,
+    secret,
+    rangerDans = join("sorties", dossier.commande),
+    afficher = (texte: string) => void process.stdout.write(texte),
+  }: OptionsInstruction = {},
 ): Promise<Instruction> {
   // L’adresse du serveur MCP, lue sur l’agent : le coffre ne donne le jeton
   // qu’au serveur dont l’adresse correspond
@@ -195,7 +207,12 @@ export async function instruire(
 
     // L’usage de la session : jetons, temps actif et coût au prix public
     const fin = await client.beta.sessions.retrieve(session.id);
-    return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage };
+
+    // Ce que l’agent a écrit dans /mnt/session/outputs/, téléchargé
+    const sorties = await recupererSorties(client, session.id, rangerDans);
+    afficher(sorties.length ? `Sorties dans ${rangerDans}/ :\n` : "Aucune sortie : la session n’a rien écrit dans ses sorties\n");
+    for (const sortie of sorties) afficher(`  ${sortie.nom} · ${ko(sortie.taille)}\n`);
+    return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage, sorties };
   } finally {
     // Le coffre archivé efface le jeton ; les originaux des fichiers ne servent
     // plus, la session garde sa propre copie

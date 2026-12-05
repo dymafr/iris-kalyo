@@ -2,9 +2,11 @@ import { createServer, type IncomingHttpHeaders, type ServerResponse } from "nod
 import type { AddressInfo } from "node:net";
 
 // Une fausse API des agents gérés, servie en local : elle reçoit les fichiers
-// téléversés, ouvre des coffres, crée des sessions, garde ouvert leur flux d’événements, et y
-// écrit, dès qu’un message arrive, les événements que le scénario lui donne. Le SDK y pointe par baseURL, avec
-// une clé factice : rien n’est créé chez Anthropic, rien n’est facturé.
+// téléversés, ouvre des coffres, crée des sessions, garde ouvert leur flux
+// d’événements et y écrit, dès qu’un message arrive, les événements que le
+// scénario lui donne ; puis elle rend les sorties de l’agent. Le SDK y pointe
+// par baseURL, avec une clé factice : rien n’est créé chez Anthropic, rien
+// n’est facturé.
 
 // Un événement de la session : son type et ses champs, sans id ni date (la
 // fausse API les ajoute)
@@ -24,6 +26,14 @@ export interface ScenarioAgents {
   versions?: object[];
   // Les serveurs MCP que déclare l’agent, tels que les rend GET /v1/agents/{id}
   serveursMcp?: object[];
+  // Ce que l’agent écrit dans /mnt/session/outputs/, listé par
+  // GET /v1/files?scope_id=<session> après autant de listes vides que
+  // listesVides, puis autant de listes qui ne portent que la première sortie
+  // que listesPartielles : les sorties arrivent parfois après le repos, et pas
+  // toutes ensemble
+  sorties?: { nom: string; contenu: string }[];
+  listesVides?: number;
+  listesPartielles?: number;
 }
 
 // Une requête reçue, pour les tests
@@ -41,6 +51,8 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
   const flux = new Map<string, ServerResponse>();
   const coffres = new Map<string, { coffre: Record<string, unknown>; identifiants: object[] }>();
   let fichiers = 0;
+  let listesVides = scenario.listesVides ?? 0;
+  let listesPartielles = scenario.listesPartielles ?? 0;
 
   const serveur = createServer(async (req, res) => {
     let texte = "";
@@ -95,6 +107,47 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
     }
     const fichier = chemin.match(/^\/v1\/files\/([^/]+)$/);
     if (methode === "DELETE" && fichier?.[1]) return repondre({ id: fichier[1], type: "file_deleted" });
+
+    // Les sorties d’une session, puis le contenu de chacune
+    const sorties = (scenario.sorties ?? []).map(({ nom, contenu }, rang) => ({
+      id: `file_sortie_${rang + 1}`,
+      type: "file",
+      filename: nom,
+      mime_type: "text/plain",
+      size_bytes: Buffer.byteLength(contenu),
+      created_at: maintenant,
+      downloadable: true,
+      contenu,
+    }));
+    // La liste d’une session porte aussi la copie de chaque pièce montée, qui ne
+    // se télécharge pas
+    if (methode === "GET" && chemin === "/v1/files" && parametres.scope_id) {
+      const montees = ((sessions.get(parametres.scope_id)?.resources ?? []) as { mount_path: string }[]).map(({ mount_path }, rang) => ({
+        id: `file_copie_${rang + 1}`,
+        type: "file",
+        filename: mount_path.split("/").at(-1),
+        mime_type: "application/octet-stream",
+        size_bytes: 0,
+        created_at: maintenant,
+        downloadable: false,
+      }));
+      const ecrites = sorties.map(({ contenu: _contenu, ...metadonnees }) => metadonnees);
+      if (listesVides > 0) {
+        listesVides -= 1;
+        return repondre({ data: [], next_page: null });
+      }
+      if (listesPartielles > 0) {
+        listesPartielles -= 1;
+        return repondre({ data: [...montees, ...ecrites.slice(0, 1)], next_page: null });
+      }
+      return repondre({ data: [...montees, ...ecrites], next_page: null });
+    }
+    const contenu = chemin.match(/^\/v1\/files\/([^/]+)\/content$/);
+    const sortie = sorties.find(({ id }) => id === contenu?.[1]);
+    if (methode === "GET" && sortie) {
+      res.writeHead(200, { "content-type": "application/octet-stream" });
+      return res.end(sortie.contenu);
+    }
 
     // Les coffres et leurs identifiants. Comme la vraie API, la fausse garde le
     // jeton et ne le rend jamais : un identifiant ne montre que son type et
