@@ -100,6 +100,7 @@ git switch chapitre-06
 | C11-L05 | `npm run agent:plan` (le plan d’`ant apply` : ce qu’il créerait ou changerait, champ par champ), puis `npm run agent:appliquer` (le plan, puis la confirmation) et `npm test` (la revue de la configuration) |
 | C11-L06 | `npm run agent:appliquer` si `claude-lock.json` manque, puis `npm run instruire -- KS-104950` (une session d’Iris Réclamations : le dossier envoyé en un message avec ses pièces jointes, le rapport de l’agent, puis le temps actif, les jetons et le coût) et `npm run instruire -- KS-301536` |
 | C11-L07 | `npm run agent:plan` puis `npm run agent:appliquer` (le prompt modifié devient une nouvelle version), `npm run instruire -- KS-104950` (la dernière version) et `npm run instruire -- KS-104950 --version 1` (épinglée sur la première), puis `npm run versions` ; pour revenir en arrière, `git checkout HEAD~1 -- agents/iris-reclamations.md`, `npm run agent:appliquer` et `npm run versions` |
+| C12-L01 | `npm run agent:appliquer` (le prompt qui lit le dossier dans le bac à sable), puis `npm run instruire -- KS-104950` (les CGV, la photo et la facture téléversées par l’API Files, montées dans la session sous `/mnt/session/uploads/dossier/`, supprimées une fois le rapport rendu) ; dans la Console, Ressources > Fichiers pendant l’instruction |
 
 ## Les conversations
 
@@ -596,7 +597,8 @@ bougé par erreur.
 dans `claude-lock.json`, crée une session, ouvre son flux d’événements, puis
 envoie le dossier en un seul message : l’en-tête que Kalyo pose (la boutique,
 le client et la commande du compte qui l’a déposé), les CGV de la boutique, les
-photos, la facture et le message du client. Le script affiche le rapport de
+photos, la facture et le message du client (les CGV et les pièces sont montées
+dans le bac à sable depuis C12-L01). Le script affiche le rapport de
 l’agent, puis le temps actif, les jetons et le coût de la session au prix
 public, exécution comprise.
 
@@ -623,3 +625,19 @@ dernières sessions et la version de chacune.
 Pour revenir à une version précédente, remettez l’ancien fichier et
 appliquez-le : `ant apply` crée une version de plus, identique à l’ancienne,
 et le dépôt garde la trace du retour.
+
+### Les pièces du dossier, montées dans la session
+
+Le dossier ne voyage plus dans le message. `npm run instruire` téléverse les
+CGV de la boutique et les pièces jointes du client par l’API Files
+(`client.files.upload`), puis crée la session avec ces fichiers dans
+`resources` : chacun est monté dans le bac à sable de la session, en lecture
+seule, sous `/mnt/session/uploads/` suivi de son `mount_path`
+(`/dossier/cgv.md`, `/dossier/pieces/…`). Le message ne porte plus que
+l’en-tête du dossier, la liste de ces chemins et le message du client ; l’agent
+ouvre chaque fichier avec ses outils.
+
+La session garde sa propre copie de chaque fichier. Les originaux, visibles
+dans la Console sous Ressources > Fichiers pendant l’instruction, sont
+supprimés une fois le rapport rendu : un fichier téléversé est lisible par
+toute clé de l’espace de travail, et ceux-ci portent les données d’un client.

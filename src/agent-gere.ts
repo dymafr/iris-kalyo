@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { createReadStream, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
 import type { BetaManagedAgentsUserMessageEventParams } from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import type { BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { z } from "zod";
-import { lirePiece } from "./pieces.ts";
 import { chargerBoutique } from "./prompt.ts";
 import type { Dossier } from "./reclamations.ts";
 
@@ -43,19 +43,23 @@ export function lireIdentifiants(verrou = "claude-lock.json"): Identifiants {
   };
 }
 
-type Bloc = BetaManagedAgentsUserMessageEventParams["content"][number];
+// Les fichiers montés dans une session se lisent sous ce dossier du bac à
+// sable, en lecture seule
+export const RACINE_MONTAGE = "/mnt/session/uploads";
 
-// Une photo devient un bloc image, la facture un bloc document
-function blocPiece(chemin: string): Bloc[] {
-  const piece = lirePiece(chemin);
-  const source = { type: "base64", media_type: piece.type, data: piece.donnees } as const;
-  if (piece.type === "application/pdf") return [{ type: "document", title: piece.nom, source }];
-  return [{ type: "text", text: `Photo jointe : ${piece.nom}` }, { type: "image", source }];
+// Les fichiers du dossier : les CGV de la boutique, puis les pièces jointes du
+// client, chacun avec son chemin sur le poste et son chemin dans le bac à sable
+export function fichiersDuDossier(dossier: Dossier): { local: string; montage: string }[] {
+  return [
+    { local: `boutiques/${dossier.boutique}/cgv.md`, montage: "/dossier/cgv.md" },
+    ...dossier.pieces.map((piece) => ({ local: piece, montage: `/dossier/pieces/${basename(piece)}` })),
+  ];
 }
 
-// Le dossier part en un seul message : l’en-tête posé par Kalyo, les CGV de la
-// boutique, les pièces jointes, puis le message du client. La boutique et le
-// client viennent du compte qui a déposé le dossier, jamais de ce qu’il a écrit
+// Le dossier part en un seul message : l’en-tête posé par Kalyo, la liste des
+// fichiers montés dans le bac à sable, puis le message du client. La boutique
+// et le client viennent du compte qui a déposé le dossier, jamais de ce qu’il
+// a écrit
 export function messageDuDossier(dossier: Dossier): BetaManagedAgentsUserMessageEventParams {
   const boutique = chargerBoutique(dossier.boutique);
   const deposeLe = new Date(dossier.deposeLe).toLocaleString("fr-FR", {
@@ -71,16 +75,26 @@ export function messageDuDossier(dossier: Dossier): BetaManagedAgentsUserMessage
     `déposé le : ${deposeLe}, heure de Paris`,
     "</dossier>",
   ].join("\n");
-  const cgv = readFileSync(`boutiques/${dossier.boutique}/cgv.md`, "utf8");
+  const fichiers = fichiersDuDossier(dossier).map(({ montage }) => `${RACINE_MONTAGE}${montage}`);
   return {
     type: "user.message",
     content: [
       { type: "text", text: enTete },
-      { type: "document", title: `CGV de ${boutique.nom}`, source: { type: "text", media_type: "text/plain", data: cgv } },
-      ...dossier.pieces.flatMap(blocPiece),
+      { type: "text", text: `<fichiers>\n${fichiers.join("\n")}\n</fichiers>` },
       { type: "text", text: `<message_client>\n${dossier.message}\n</message_client>\n\nInstruis ce dossier.` },
     ],
   };
+}
+
+// Téléverse les fichiers du dossier par l’API Files : chacun reçoit un ID,
+// que la session monte dans son bac à sable
+export async function televerserDossier(client: Anthropic, dossier: Dossier): Promise<{ id: string; montage: string }[]> {
+  const televerses = [];
+  for (const { local, montage } of fichiersDuDossier(dossier)) {
+    const fichier = await client.files.upload({ file: createReadStream(local) });
+    televerses.push({ id: fichier.id, montage });
+  }
+  return televerses;
 }
 
 // Le lien vers la session dans la Console, pour la suivre pendant qu’elle tourne
@@ -103,43 +117,51 @@ export async function instruire(
   dossier: Dossier,
   { version, afficher = (texte: string) => void process.stdout.write(texte) }: { version?: number; afficher?: (texte: string) => void } = {},
 ): Promise<Instruction> {
-  const session = await client.beta.sessions.create({
-    agent: version ? { type: "agent", id: ids.agent, version } : ids.agent,
-    environment_id: ids.environnement,
-    title: `Réclamation ${dossier.commande}`,
-    metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
-  });
-  afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version}\n`);
-  afficher(`${lienConsole(session.id)}\n\n`);
+  const fichiers = await televerserDossier(client, dossier);
+  afficher(`${fichiers.length} fichiers téléversés, montés sous ${RACINE_MONTAGE}/dossier/\n`);
+  try {
+    const session = await client.beta.sessions.create({
+      agent: version ? { type: "agent", id: ids.agent, version } : ids.agent,
+      environment_id: ids.environnement,
+      title: `Réclamation ${dossier.commande}`,
+      metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
+      resources: fichiers.map(({ id, montage }) => ({ type: "file", file_id: id, mount_path: montage })),
+    });
+    afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version}\n`);
+    afficher(`${lienConsole(session.id)}\n\n`);
 
-  // Le flux s’ouvre avant l’envoi : il ne livre que ce qui arrive après
-  const flux = await client.beta.sessions.events.stream(session.id);
-  await client.beta.sessions.events.send(session.id, { events: [messageDuDossier(dossier)] });
+    // Le flux s’ouvre avant l’envoi : il ne livre que ce qui arrive après
+    const flux = await client.beta.sessions.events.stream(session.id);
+    await client.beta.sessions.events.send(session.id, { events: [messageDuDossier(dossier)] });
 
-  const messages: string[] = [];
-  for await (const evenement of flux) {
-    if (evenement.type === "agent.message") {
-      const texte = evenement.content.map((bloc) => (bloc.type === "text" ? bloc.text : "")).join("");
-      messages.push(texte);
-      afficher(`${texte}\n\n`);
-    } else if (evenement.type === "agent.tool_use") {
-      afficher(`[outil : ${evenement.name}]\n`);
-    } else if (evenement.type === "session.error") {
-      afficher(`[erreur : ${evenement.error.message}]\n`);
-    } else if (evenement.type === "session.status_idle") {
-      // Au repos : le travail est fini, ou l’agent attend un accord
-      if (evenement.stop_reason.type === "requires_action") {
-        afficher("[L’agent attend un accord : la session reste ouverte dans la Console]\n");
+    const messages: string[] = [];
+    for await (const evenement of flux) {
+      if (evenement.type === "agent.message") {
+        const texte = evenement.content.map((bloc) => (bloc.type === "text" ? bloc.text : "")).join("");
+        messages.push(texte);
+        afficher(`${texte}\n\n`);
+      } else if (evenement.type === "agent.tool_use") {
+        afficher(`[outil : ${evenement.name}]\n`);
+      } else if (evenement.type === "session.error") {
+        afficher(`[erreur : ${evenement.error.message}]\n`);
+      } else if (evenement.type === "session.status_idle") {
+        // Au repos : le travail est fini, ou l’agent attend un accord
+        if (evenement.stop_reason.type === "requires_action") {
+          afficher("[L’agent attend un accord : la session reste ouverte dans la Console]\n");
+        }
+        break;
+      } else if (evenement.type === "session.status_terminated") {
+        break;
       }
-      break;
-    } else if (evenement.type === "session.status_terminated") {
-      break;
     }
-  }
 
-  // L’usage de la session : jetons, temps actif et coût au prix public
-  const fin = await client.beta.sessions.retrieve(session.id);
-  return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage };
+    // L’usage de la session : jetons, temps actif et coût au prix public
+    const fin = await client.beta.sessions.retrieve(session.id);
+    return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage };
+  } finally {
+    // Les originaux ne servent plus : la session garde sa propre copie
+    for (const { id } of fichiers) await client.files.delete(id);
+  }
 }
 
 // Le bilan d’une session, en une ligne

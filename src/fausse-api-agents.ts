@@ -1,9 +1,9 @@
 import { createServer, type IncomingHttpHeaders, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-// Une fausse API des agents gérés, servie en local : elle crée des sessions,
-// garde ouvert leur flux d’événements, et y écrit, dès qu’un message arrive,
-// les événements que le scénario lui donne. Le SDK y pointe par baseURL, avec
+// Une fausse API des agents gérés, servie en local : elle reçoit les fichiers
+// téléversés, crée des sessions, garde ouvert leur flux d’événements, et y
+// écrit, dès qu’un message arrive, les événements que le scénario lui donne. Le SDK y pointe par baseURL, avec
 // une clé factice : rien n’est créé chez Anthropic, rien n’est facturé.
 
 // Un événement de la session : son type et ses champs, sans id ni date (la
@@ -36,19 +36,42 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
   const requetes: RequeteAgents[] = [];
   const sessions = new Map<string, Record<string, unknown>>();
   const flux = new Map<string, ServerResponse>();
+  let fichiers = 0;
 
   const serveur = createServer(async (req, res) => {
     let texte = "";
     for await (const morceau of req) texte += morceau;
     const methode = req.method ?? "GET";
     const chemin = new URL(req.url ?? "/", "http://fausse-api").pathname;
-    const corps = texte ? (JSON.parse(texte) as Record<string, unknown>) : {};
+    // Un téléversement arrive en multipart : on n’en garde que le nom du fichier
+    const multipart = req.headers["content-type"]?.startsWith("multipart/form-data");
+    const corps = multipart
+      ? { fichier: texte.match(/filename="([^"]+)"/)?.[1] ?? "" }
+      : texte
+        ? (JSON.parse(texte) as Record<string, unknown>)
+        : {};
     requetes.push({ methode, chemin, corps, entetes: req.headers });
     const repondre = (valeur: unknown, statut = 200) => {
       res.writeHead(statut, { "content-type": "application/json" });
       res.end(JSON.stringify(valeur));
     };
     const maintenant = new Date().toISOString();
+
+    // Téléverser un fichier, puis le supprimer
+    if (methode === "POST" && chemin === "/v1/files") {
+      fichiers += 1;
+      return repondre({
+        id: `file_faux_${fichiers}`,
+        type: "file",
+        filename: corps.fichier,
+        mime_type: "application/octet-stream",
+        size_bytes: texte.length,
+        created_at: maintenant,
+        downloadable: false,
+      });
+    }
+    const fichier = chemin.match(/^\/v1\/files\/([^/]+)$/);
+    if (methode === "DELETE" && fichier?.[1]) return repondre({ id: fichier[1], type: "file_deleted" });
 
     // Créer une session : elle naît au repos, sur la version demandée de l’agent
     if (methode === "POST" && chemin === "/v1/sessions") {
@@ -64,6 +87,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
         environment_id: corps.environment_id,
         title: corps.title ?? null,
         metadata: corps.metadata ?? {},
+        resources: corps.resources ?? [],
         usage: {},
         stats: {},
         created_at: maintenant,
