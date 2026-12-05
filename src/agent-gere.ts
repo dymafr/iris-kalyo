@@ -2,7 +2,12 @@ import { createReadStream, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
-import type { BetaManagedAgentsUserMessageEventParams } from "@anthropic-ai/sdk/resources/beta/sessions/events";
+import type {
+  BetaManagedAgentsAgentMCPToolUseEvent,
+  BetaManagedAgentsAgentToolUseEvent,
+  BetaManagedAgentsUserMessageEventParams,
+  BetaManagedAgentsUserToolConfirmationEventParams,
+} from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import type { BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { z } from "zod";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
@@ -103,14 +108,35 @@ export async function televerserDossier(client: Anthropic, dossier: Dossier): Pr
   return televerses;
 }
 
-// Un appel d’outil en une ligne : son nom, puis son premier argument texte (la
-// commande de bash, le chemin de read, le motif de grep), coupé à 100 signes
-export function resumerAppel(nom: string, entree: Record<string, unknown>): string {
+// Un appel d’outil en une ligne : son nom, son premier argument texte (la
+// commande de bash, le chemin de read, le motif de grep) coupé à 100 signes,
+// puis la permission qui l’a jugé
+export function resumerAppel(nom: string, entree: Record<string, unknown>, permission?: string): string {
   const argument = Object.values(entree).find((valeur) => typeof valeur === "string");
-  if (typeof argument !== "string") return `[outil : ${nom}]`;
-  const ligne = argument.replace(/\s+/g, " ").trim();
-  return `[outil : ${nom} · ${ligne.length > 100 ? `${ligne.slice(0, 99)}…` : ligne}]`;
+  const ligne = typeof argument === "string" ? argument.replace(/\s+/g, " ").trim() : undefined;
+  const morceaux = [nom, ligne && (ligne.length > 100 ? `${ligne.slice(0, 99)}…` : ligne), permission].filter(Boolean);
+  return `[outil : ${morceaux.join(" · ")}]`;
 }
+
+// La politique qui a jugé un appel, et son issue : « always_allow → allow »,
+// « always_ask → ask », « auto → deny (high_risk) ». Un appel refusé avant
+// toute politique (un outil éteint) n’a pas d’évaluation
+export function resumerPermission({ evaluated_permission: issue, evaluation }: BetaManagedAgentsAgentToolUseEvent | BetaManagedAgentsAgentMCPToolUseEvent): string | undefined {
+  if (!issue) return undefined;
+  const jugement = evaluation?.type === "auto" ? evaluation.evaluated_permission : undefined;
+  const raison = jugement && "reason_code" in jugement ? ` (${jugement.reason_code})` : "";
+  return `${evaluation?.type ?? "aucune politique"} → ${issue}${raison}`;
+}
+
+// Un appel qui attend l’accord du conseiller
+export interface AppelEnAttente {
+  id: string;
+  nom: string;
+  entree: Record<string, unknown>;
+}
+
+// Ce que l’agent lit quand le conseiller refuse un appel
+export const REFUS_CONSEILLER = "Le conseiller n’a pas accordé cet appel : conclus sans, et dis ce qui reste à vérifier.";
 
 // Le lien vers la session dans la Console, pour la suivre pendant qu’elle tourne
 export function lienConsole(session: string, espace = process.env.CONSOLE_ESPACE ?? "default"): string {
@@ -133,6 +159,9 @@ export interface OptionsInstruction {
   secret?: string;
   // Où ranger les sorties de l’agent : sorties/<commande>/ par défaut
   rangerDans?: string;
+  // La réponse du conseiller à un appel qui attend son accord ; sans
+  // conseiller pour répondre, l’appel est refusé
+  accorder?: (appel: AppelEnAttente) => Promise<boolean>;
   afficher?: (texte: string) => void;
 }
 
@@ -148,6 +177,7 @@ export async function instruire(
     version,
     secret,
     rangerDans = join("sorties", dossier.commande),
+    accorder = async () => false,
     afficher = (texte: string) => void process.stdout.write(texte),
   }: OptionsInstruction = {},
 ): Promise<Instruction> {
@@ -181,25 +211,43 @@ export async function instruire(
     await client.beta.sessions.events.send(session.id, { events: [messageDuDossier(dossier)] });
 
     const messages: string[] = [];
+    const enAttente = new Map<string, AppelEnAttente>();
+    // Les appels déjà tranchés : la session peut repasser au repos sur les mêmes
+    // appels, le temps que ses autres outils finissent
+    const tranches = new Set<string>();
     for await (const evenement of flux) {
       if (evenement.type === "agent.message") {
         const texte = evenement.content.map((bloc) => (bloc.type === "text" ? bloc.text : "")).join("");
         messages.push(texte);
         afficher(`${texte}\n\n`);
-      } else if (evenement.type === "agent.tool_use") {
-        afficher(`${resumerAppel(evenement.name, evenement.input)}\n`);
-      } else if (evenement.type === "agent.mcp_tool_use") {
-        afficher(`${resumerAppel(`${evenement.name} (${evenement.mcp_server_name})`, evenement.input)}\n`);
+      } else if (evenement.type === "agent.tool_use" || evenement.type === "agent.mcp_tool_use") {
+        const nom = evenement.type === "agent.mcp_tool_use" ? `${evenement.name} (${evenement.mcp_server_name})` : evenement.name;
+        afficher(`${resumerAppel(nom, evenement.input, resumerPermission(evenement))}\n`);
+        if (evenement.evaluated_permission === "ask") enAttente.set(evenement.id, { id: evenement.id, nom, entree: evenement.input });
       } else if (evenement.type === "session.error") {
         // Un serveur MCP injoignable ou un jeton refusé n’arrêtent pas la
         // session : l’agent continue sans ses outils
         afficher(`[erreur ${evenement.error.type} : ${evenement.error.message}]\n`);
       } else if (evenement.type === "session.status_idle") {
-        // Au repos : le travail est fini, ou l’agent attend un accord
-        if (evenement.stop_reason.type === "requires_action") {
-          afficher("[L’agent attend un accord : la session reste ouverte dans la Console]\n");
+        // Au repos : le travail est fini, sauf si des appels attendent un accord
+        if (evenement.stop_reason.type !== "requires_action") break;
+        // Le conseiller répond à chacun ; la session repart une fois tous
+        // tranchés, sur le même flux
+        const aTrancher = evenement.stop_reason.event_ids.filter((id) => !tranches.has(id));
+        if (aTrancher.length === 0) continue;
+        const reponses: BetaManagedAgentsUserToolConfirmationEventParams[] = [];
+        for (const id of aTrancher) {
+          tranches.add(id);
+          const appel = enAttente.get(id);
+          const accorde = appel ? await accorder(appel) : false;
+          afficher(`[conseiller : ${accorde ? "accordé" : "refusé"}]\n`);
+          reponses.push(
+            accorde
+              ? { type: "user.tool_confirmation", tool_use_id: id, result: "allow" }
+              : { type: "user.tool_confirmation", tool_use_id: id, result: "deny", deny_message: REFUS_CONSEILLER },
+          );
         }
-        break;
+        await client.beta.sessions.events.send(session.id, { events: reponses });
       } else if (evenement.type === "session.status_terminated") {
         break;
       }

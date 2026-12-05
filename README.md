@@ -105,6 +105,7 @@ git switch chapitre-06
 | C12-L03 | Avec `MCP_KALYO_SHOP_URL` (l’adresse publique du serveur MCP déployé en C10-L04) et `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run coffre -- KS-104950` (le coffre d’un dossier : le jeton du client pour le serveur MCP, que l’API ne rend jamais, puis le coffre archivé) ; dans la Console, la page des coffres d’identifiants |
 | C12-L04 | Dans `agents/iris-reclamations.md`, le nom public de votre serveur MCP à la place de `mcp.kalyo.example`, puis `npm run agent:plan` et `npm run agent:appliquer` (le serveur MCP déclaré sur l’agent, ses trois outils de lecture, l’environnement qui permet les serveurs MCP), et, avec `MCP_KALYO_SHOP_SECRET` dans `.env`, `npm run instruire -- KS-104950` (le coffre du dossier passé à la session, les appels au back-office, aucun jeton dans la session) |
 | C12-L05 | `npm run agent:plan` puis `npm run agent:appliquer` (`write` allumé, le prompt qui rend trois sorties), puis `npm run instruire -- KS-104950` (la décision, le brouillon du courrier et les justificatifs téléchargés dans `sorties/KS-104950/`) |
+| C12-L06 | `npm run agent:plan` puis `npm run agent:appliquer` (une politique par outil : `bash` jugé par le serveur, `lister_commandes` allumé sous l’accord du conseiller), puis `npm run instruire -- KS-104950` (chaque appel affiché avec la politique qui l’a jugé) ; pour voir un appel en attente, `suivre_commande` passé en `always_ask` le temps d’un essai, appliqué, puis `npm run instruire -- KS-104950` (répondre `o`) et `npm run instruire -- KS-301536` (répondre `n`), puis `suivre_commande` remis en `always_allow` par écrit et appliqué |
 
 ## Les conversations
 
@@ -700,7 +701,8 @@ ensemble `mcp_toolset` qui en allume trois outils : `lire_commande`,
 `suivre_commande` et `verifier_retour`, lancés sans accord (`always_allow`) :
 ils ne font que lire, et le jeton les limite au client du dossier.
 `lister_commandes` reste éteint : l’instruction porte sur une commande, pas sur
-tout l’historique du client. Aucun jeton dans ce fichier : l’agent sert à tous
+tout l’historique du client (il s’allume en C12-L06, sous l’accord du
+conseiller). Aucun jeton dans ce fichier : l’agent sert à tous
 les dossiers, et chaque session apporte celui de son client, par son coffre.
 
 Remplacez `mcp.kalyo.example` par le nom public de votre serveur (C10-L04)
@@ -747,3 +749,48 @@ ces fichiers portent les données du client.
 
 Le dernier message de l’agent tient en trois lignes : le verdict, la mesure
 proposée, les fichiers écrits.
+
+### Les politiques de permission
+
+Un outil allumé se lance selon sa politique de permission : `always_allow`
+(sans accord), `always_ask` (la session attend un accord) ou `auto` (le serveur
+juge chaque appel : il le lance, le refuse, ou attend un accord quand il ne
+tranche pas). L’en-tête de `agents/iris-reclamations.md` en pose une par
+outil, ou pour tout un ensemble dans `default_config` :
+
+| Outil | Politique | Pourquoi |
+| --- | --- | --- |
+| `read`, `write`, `glob`, `grep` | `always_allow` | lire le dossier, écrire les sorties : rien ne sort du bac à sable |
+| `bash` | `auto` | une commande peut tout faire : le serveur la juge |
+| `lire_commande`, `suivre_commande`, `verifier_retour` | `always_allow` | la commande du dossier, et le jeton limite au client |
+| `lister_commandes` | `always_ask` | tout l’historique du client : le conseiller décide |
+
+Le prompt dit à l’agent quand appeler `lister_commandes` (un article réclamé
+absent de la facture, une autre commande citée), et quoi faire d’un refus :
+conclure sans, et dire ce qui reste à vérifier.
+
+`auto` n’est pas un contrôle humain : un appel jugé sûr part sans que personne
+le voie. Et le serveur lit le message de la session comme l’intention de qui
+l’envoie ; ici, ce message porte le texte du client. Un client ne doit pas
+pouvoir obtenir l’historique en le demandant : `lister_commandes` est en
+`always_ask`, pas en `auto`.
+
+`npm run instruire` affiche, au bout de chaque appel, la politique qui l’a jugé
+et son issue (`auto → allow`, `auto → deny (high_risk)`, `always_ask → ask`).
+Quand un appel attend un accord, la session passe au repos
+(`stop_reason.type: requires_action`) avec l’ID de l’appel ; le script pose la
+question au conseiller dans le terminal, envoie sa réponse
+(`user.tool_confirmation`, `allow` ou `deny` avec la raison du refus), et la
+session repart sur le même flux. Un appel refusé par le serveur sous `auto` ne
+se rattrape pas : l’API refuse une confirmation pour un appel qui n’attend pas.
+
+Aucun dossier de démonstration n’a besoin de l’historique. Pour voir la
+question, passez `suivre_commande` en `always_ask` le temps d’un essai,
+appliquez, instruisez `KS-104950` en répondant `o`, puis `KS-301536` en
+répondant `n` : la décision dit alors ce qui reste à vérifier. Pour revenir,
+écrivez `permission_policy: {type: always_allow}` sur la ligne de
+`suivre_commande` et appliquez de nouveau. Retirer la politique ne suffit pas :
+`ant apply` garde la valeur d’un champ que le fichier ne porte plus quand l’API
+ne l’efface pas. Le plan répond « 2 unchanged » et l’outil reste en
+`always_ask`. La réponse peut aussi venir de l’entrée standard :
+`printf 'o\n' | npm run instruire -- KS-104950`.

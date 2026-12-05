@@ -15,7 +15,7 @@ const environnement = sansCommentaires(readFileSync("environments/reclamations.y
 
 // Un ensemble d’outils de l’en-tête, et les outils qu’il allume
 const ensemble = (type: string) => entete.split(/\n {2}- type: /).find((bloc) => bloc.startsWith(type)) ?? "";
-const allumes = (type: string) => [...ensemble(type).matchAll(/\{name: (\w+), enabled: true/g)].map(([, nom]) => nom);
+const allumes = (type: string) => [...ensemble(type).matchAll(/\{name: (\w+), enabled: true/g)].map(([, nom]) => String(nom));
 
 describe("la configuration d’Iris Réclamations", () => {
   it("l’agent tourne sur Claude Opus 5.5, avec les seuls outils du dossier", () => {
@@ -25,12 +25,29 @@ describe("la configuration d’Iris Réclamations", () => {
     assert.deepEqual(allumes("agent_toolset_20260401"), ["bash", "read", "write", "glob", "grep"]);
   });
 
-  it("le serveur MCP du back-office, ses trois outils de lecture, et aucun jeton", () => {
+  it("le serveur MCP du back-office, ses outils de lecture, et aucun jeton", () => {
     assert.match(entete, new RegExp(`^mcp_servers:\\n\\s+- \\{type: url, name: ${SERVEUR_MCP}, url: "https://[^"]+/mcp"\\}$`, "m"));
     assert.match(ensemble("mcp_toolset"), new RegExp(`mcp_server_name: ${SERVEUR_MCP}\\n`));
     assert.match(ensemble("mcp_toolset"), /default_config: \{enabled: false, permission_policy: \{type: always_allow\}\}/);
-    assert.deepEqual(allumes("mcp_toolset"), ["lire_commande", "suivre_commande", "verifier_retour"]);
+    assert.deepEqual(allumes("mcp_toolset"), ["lire_commande", "suivre_commande", "verifier_retour", "lister_commandes"]);
     assert.doesNotMatch(fichierAgent, /token|bearer|authorization/i);
+  });
+
+  it("chaque outil allumé a sa politique : bash jugé par le serveur, l’historique accordé par le conseiller", () => {
+    // La politique d’un outil : la sienne, sinon celle de son ensemble
+    const politique = (type: string, nom: string) => {
+      const propre = ensemble(type).match(new RegExp(`\\{name: ${nom}, enabled: true, permission_policy: \\{type: (\\w+)\\}`))?.[1];
+      return propre ?? ensemble(type).match(/default_config: \{enabled: false, permission_policy: \{type: (\w+)\}/)?.[1];
+    };
+    assert.deepEqual(
+      Object.fromEntries(allumes("agent_toolset_20260401").map((nom) => [nom, politique("agent_toolset_20260401", nom)])),
+      { bash: "auto", read: "always_allow", write: "always_allow", glob: "always_allow", grep: "always_allow" },
+    );
+    assert.deepEqual(
+      Object.fromEntries(allumes("mcp_toolset").map((nom) => [nom, politique("mcp_toolset", nom)])),
+      { lire_commande: "always_allow", suivre_commande: "always_allow", verifier_retour: "always_allow", lister_commandes: "always_ask" },
+    );
+    assert.match(prompt, /lister_commandes donne tout l’historique du client/);
   });
 
   it("le prompt système garde les règles du dossier", () => {

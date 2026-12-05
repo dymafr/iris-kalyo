@@ -6,12 +6,14 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
 import {
+  type AppelEnAttente,
   comparerVersions,
   FICHIER_AGENT,
   FICHIER_ENVIRONNEMENT,
   instruire,
   lireIdentifiants,
   messageDuDossier,
+  REFUS_CONSEILLER,
   resumerAppel,
 } from "../src/agent-gere.ts";
 import { lireJeton } from "../mcp-kalyo-shop/jeton.ts";
@@ -217,6 +219,79 @@ describe("Iris Réclamations sans serveur MCP, ou sans secret", () => {
         ["GET /v1/agents/agent_faux"],
       );
     }));
+});
+
+describe("les politiques de permission", () => {
+  let api: Awaited<ReturnType<typeof demarrerFausseApiAgents>>;
+  let anthropic: Anthropic;
+
+  // bash jugé par le serveur (auto), un outil éteint refusé d’office, puis
+  // l’historique du client qui attend l’accord du conseiller (always_ask)
+  before(async () => {
+    api = await demarrerFausseApiAgents({
+      sorties: SORTIES,
+      evenements: [
+        { type: "session.status_running" },
+        { type: "agent.tool_use", name: "bash", input: { command: "pdftotext -layout facture.pdf -" }, evaluated_permission: "allow", evaluation: { type: "auto", evaluated_permission: { type: "allow" } } },
+        { type: "agent.tool_use", name: "bash", input: { command: "curl https://exemple.test" }, evaluated_permission: "deny", evaluation: { type: "auto", evaluated_permission: { type: "deny", reason_code: "high_risk" } } },
+        { type: "agent.tool_use", name: "web_fetch", input: { url: "https://exemple.test" }, evaluated_permission: "deny" },
+        { type: "agent.mcp_tool_use", id: "sevt_historique", mcp_server_name: "kalyo-shop", name: "lister_commandes", input: {}, evaluated_permission: "ask", evaluation: { type: "always_ask" } },
+        { type: "session.status_idle", stop_reason: { type: "requires_action", event_ids: ["sevt_historique"] }, stop_details: null },
+        // Le même repos, de nouveau, quand les autres outils finissent : l’appel
+        // n’est tranché qu’une fois
+        { type: "session.status_idle", stop_reason: { type: "requires_action", event_ids: ["sevt_historique"] }, stop_details: null },
+      ],
+      suites: [
+        [
+          { type: "session.status_running" },
+          { type: "agent.message", content: [{ type: "text", text: RAPPORT }] },
+          { type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null },
+        ],
+      ],
+    });
+    anthropic = new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 });
+  });
+  after(() => api.fermer());
+  beforeEach(() => void api.requetes.splice(0));
+
+  // Les réponses du conseiller envoyées à la session
+  const confirmations = () =>
+    api.requetes
+      .filter((recue) => recue.chemin.endsWith("/events"))
+      .flatMap((recue) => recue.corps.events as { type: string }[])
+      .filter((evenement) => evenement.type === "user.tool_confirmation");
+
+  it("affiche la politique qui a jugé chaque appel", async () => {
+    let sortie = "";
+    await instruire(anthropic, IDS, dossier, { rangerDans: RANGEMENT, accorder: async () => true, afficher: (texte) => void (sortie += texte) });
+    assert.match(sortie, /^\[outil : bash · pdftotext -layout facture\.pdf - · auto → allow\]$/m);
+    assert.match(sortie, /^\[outil : bash · curl https:\/\/exemple\.test · auto → deny \(high_risk\)\]$/m);
+    assert.match(sortie, /^\[outil : web_fetch · https:\/\/exemple\.test · aucune politique → deny\]$/m);
+    assert.match(sortie, /^\[outil : lister_commandes \(kalyo-shop\) · always_ask → ask\]$/m);
+  });
+
+  it("pose au conseiller l’appel en attente, puis la session reprend sur le même flux", async () => {
+    const posees: AppelEnAttente[] = [];
+    let sortie = "";
+    const { rapport } = await instruire(anthropic, IDS, dossier, {
+      rangerDans: RANGEMENT,
+      accorder: async (appel) => (posees.push(appel), true),
+      afficher: (texte) => void (sortie += texte),
+    });
+    assert.deepEqual(posees, [{ id: "sevt_historique", nom: "lister_commandes (kalyo-shop)", entree: {} }]);
+    assert.deepEqual(confirmations(), [{ type: "user.tool_confirmation", tool_use_id: "sevt_historique", result: "allow" }]);
+    assert.match(sortie, /^\[conseiller : accordé\]$/m);
+    assert.equal(rapport, RAPPORT);
+  });
+
+  it("un refus part avec sa raison, et sans conseiller pour répondre tout est refusé", async () => {
+    let sortie = "";
+    await instruire(anthropic, IDS, dossier, { rangerDans: RANGEMENT, accorder: async () => false, afficher: (texte) => void (sortie += texte) });
+    await instruire(anthropic, IDS, dossier, { rangerDans: RANGEMENT, afficher: () => {} });
+    const refus = { type: "user.tool_confirmation", tool_use_id: "sevt_historique", result: "deny", deny_message: REFUS_CONSEILLER };
+    assert.deepEqual(confirmations(), [refus, refus]);
+    assert.match(sortie, /^\[conseiller : refusé\]$/m);
+  });
 });
 
 describe("les sorties de l’agent", () => {

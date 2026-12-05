@@ -18,6 +18,10 @@ export interface EvenementFaux {
 export interface ScenarioAgents {
   // Ce que fait l’agent après le message du dossier, jusqu’au repos
   evenements: EvenementFaux[];
+  // Ce qu’il fait après chaque relance (les réponses du conseiller aux appels
+  // en attente), une suite par relance. Le flux reste ouvert tant qu’il en
+  // reste une
+  suites?: EvenementFaux[][];
   // L’usage de la session, lu une fois au repos
   usage?: object;
   // La dernière version de l’agent : celle d’une session qui n’en épingle aucune
@@ -53,6 +57,26 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
   let fichiers = 0;
   let listesVides = scenario.listesVides ?? 0;
   let listesPartielles = scenario.listesPartielles ?? 0;
+  let numero = 0;
+  // Les suites que chaque session n’a pas encore déroulées
+  const suites = new Map<string, EvenementFaux[][]>();
+
+  // Écrit des événements dans le flux d’une session, puis le ferme si le
+  // scénario n’a plus rien à dire
+  const derouler = (session: string, evenements: EvenementFaux[]) => {
+    const ouvert = flux.get(session);
+    if (!ouvert) return;
+    for (const evenement of evenements) {
+      numero += 1;
+      const complet = { id: `sevt_faux_${numero}`, processed_at: new Date().toISOString(), ...evenement };
+      ouvert.write(`event: ${evenement.type}\ndata: ${JSON.stringify(complet)}\n\n`);
+    }
+    if (!suites.get(session)?.length) {
+      ouvert.end();
+      flux.delete(session);
+    }
+  };
+  const suivante = (session: string) => suites.get(session)?.shift() ?? [];
 
   const serveur = createServer(async (req, res) => {
     let texte = "";
@@ -201,6 +225,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
         archived_at: null,
       };
       sessions.set(id, session);
+      suites.set(id, [...(scenario.suites ?? [])]);
       return repondre(session);
     }
 
@@ -214,19 +239,14 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       return;
     }
 
-    // Envoyer des événements : un message déroule le scénario dans le flux
+    // Envoyer des événements : le message déroule le scénario dans le flux, les
+    // réponses du conseiller sa suite
     const envoi = chemin.match(/^\/v1\/sessions\/([^/]+)\/events$/);
     if (methode === "POST" && envoi?.[1]) {
       repondre({ data: [] });
-      const ouvert = flux.get(envoi[1]);
-      const evenements = (corps.events ?? []) as EvenementFaux[];
-      if (!ouvert || !evenements.some((evenement) => evenement.type === "user.message")) return;
-      for (const [numero, evenement] of scenario.evenements.entries()) {
-        const complet = { id: `sevt_faux_${numero + 1}`, processed_at: maintenant, ...evenement };
-        ouvert.write(`event: ${evenement.type}\ndata: ${JSON.stringify(complet)}\n\n`);
-      }
-      ouvert.end();
-      flux.delete(envoi[1]);
+      const types = ((corps.events ?? []) as EvenementFaux[]).map((evenement) => evenement.type);
+      if (types.includes("user.message")) derouler(envoi[1], scenario.evenements);
+      else if (types.includes("user.tool_confirmation")) derouler(envoi[1], suivante(envoi[1]));
       return;
     }
 
