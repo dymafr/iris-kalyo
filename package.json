@@ -51,6 +51,8 @@
     "client-mcp": "tsx --env-file=.env src/client-mcp.ts",
     "comparer-mcp": "tsx --env-file=.env src/comparer-mcp.ts",
     "dossiers": "tsx src/afficher-dossiers.ts",
+    "agent:plan": "ant apply --dry-run -v agents/iris-reclamations.md environments/reclamations.yaml",
+    "agent:appliquer": "ant apply agents/iris-reclamations.md environments/reclamations.yaml",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

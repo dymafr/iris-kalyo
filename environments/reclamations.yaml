@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://platform.claude.com/schemas/ant/beta/environment.json
+# Le conteneur de chaque session d’Iris Réclamations, créé dans la Console
+# (C11-L03), décrit dans le dépôt. Un environnement n’a pas de versions : ant
+# apply le met à jour sur place.
+name: kalyo-reclamations
+description: Le conteneur où Iris Réclamations instruit chaque dossier.
+config:
+  type: cloud
+  # Réseau limité, sans hôte permis ni gestionnaire de paquets : le dossier
+  # arrive avec le message, l’agent n’a rien à télécharger
+  networking:
+    type: limited

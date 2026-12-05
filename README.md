@@ -94,7 +94,8 @@ git switch chapitre-06
 | C10-L04 | `npm run kalyo-shop` dans un second terminal, puis `MCP_KALYO_SHOP_HOTE=mcp.kalyo.example npm run mcp-kalyo-shop` (le serveur tel qu’il tourne derrière son nom public) et les requêtes `curl` de la section « Déployer le serveur MCP » ; sur la machine qui l’héberge, `docker compose up -d` dans `deploiement/` |
 | C10-L05 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `npm run comparer-mcp` (la même question de Léa, avec les outils d’Iris puis avec le serveur MCP appelé par le client du SDK : la réponse, les outils appelés, la durée, les jetons et le coût), et `npm run comparer-mcp -- --public https://<hôte>/mcp` une fois le serveur déployé (le connecteur en plus) |
 | C11-L01 | `npm run dossiers` (les dossiers de réclamation à instruire : le message du client, ses photos, sa facture et les CGV de la boutique) |
-| C11-L02 | Dans la Console, Agents > Créer : décrire l’agent avec le texte de la section « Iris Réclamations, l’agent géré », choisir `claude-opus-5-5`, puis remplacer le prompt système proposé par le contenu de `prompts/iris-reclamations.md` |
+| C11-L02 | Dans la Console, Agents > Créer : décrire l’agent avec le texte de la section « Iris Réclamations, l’agent géré », choisir `claude-opus-5-5`, puis remplacer le prompt système proposé par le texte sous l’en-tête de `agents/iris-reclamations.md` (`prompts/iris-reclamations.md` avant C11-L05) |
+| C11-L05 | `npm run agent:plan` (le plan d’`ant apply` : ce qu’il créerait ou changerait, champ par champ), puis `npm run agent:appliquer` (le plan, puis la confirmation) et `npm test` (la revue de la configuration) |
 
 ## Les conversations
 
@@ -551,6 +552,36 @@ Pour le créer dans la Console (Agents > Créer), décrivez-le ainsi :
 > décision proposée.
 
 Dans la configuration proposée, choisissez le modèle `claude-opus-5-5` et
-remplacez le prompt système par celui de `prompts/iris-reclamations.md`. Il
+remplacez le prompt système par celui de `agents/iris-reclamations.md`. Il
 pose le rôle d’Iris Réclamations et les règles communes à toutes les
 boutiques ; les CGV de la boutique arrivent avec chaque dossier.
+
+### L’agent décrit dans le dépôt
+
+`agents/iris-reclamations.md` décrit l’agent : l’en-tête porte sa
+configuration, le texte dessous devient son prompt système.
+`environments/reclamations.yaml` décrit son conteneur. Le CLI `ant` les
+synchronise avec votre organisation :
+
+1. Installez `ant` (version 1.30.0 au moins) en suivant
+   https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart, puis
+   connectez-le par `ant auth login`, ou exportez `ANTHROPIC_API_KEY` dans le
+   terminal : `ant` ne lit pas le fichier `.env`.
+2. `npm run agent:plan` affiche ce qu’`ant apply` créerait ou changerait, champ
+   par champ, sans rien appliquer.
+3. `npm run agent:appliquer` affiche le même plan, puis demande confirmation.
+
+Le premier `ant apply` écrit `claude-lock.json` : les ID de l’agent et de
+l’environnement, et l’organisation où ils vivent. Commitez-le dans votre
+dépôt : sans lui, le prochain `ant apply` créerait un second agent. Ce dépôt de
+formation n’en contient pas, puisque le sien désignerait notre organisation.
+
+`ant apply` ne reprend pas un agent créé à la main dans la Console. Pour
+garder celui de C11-L02, téléchargez-le par **Export as code** : l’archive
+contient son propre `claude-lock.json`, et `ant apply` met alors à jour l’agent
+de la Console au lieu d’en créer un second.
+
+Une modification de l’agent passe désormais par une pull request : le diff du
+fichier montre ce qui change, `npm run agent:plan` ce que l’API recevra, et
+`npm test` vérifie que le modèle, le réseau et les règles du prompt n’ont pas
+bougé par erreur.
