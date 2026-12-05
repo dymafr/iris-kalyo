@@ -93,6 +93,7 @@ git switch chapitre-06
 | C10-L03 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `MCP_KALYO_SHOP_URL=http://localhost:3300/mcp npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris branchée sur le serveur MCP par le client du SDK) ; une fois le serveur déployé, la même commande avec son adresse publique, `MCP_KALYO_SHOP_URL=https://<hôte>/mcp` (le connecteur MCP de l’API) |
 | C10-L04 | `npm run kalyo-shop` dans un second terminal, puis `MCP_KALYO_SHOP_HOTE=mcp.kalyo.example npm run mcp-kalyo-shop` (le serveur tel qu’il tourne derrière son nom public) et les requêtes `curl` de la section « Déployer le serveur MCP » ; sur la machine qui l’héberge, `docker compose up -d` dans `deploiement/` |
 | C10-L05 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `npm run comparer-mcp` (la même question de Léa, avec les outils d’Iris puis avec le serveur MCP appelé par le client du SDK : la réponse, les outils appelés, la durée, les jetons et le coût), et `npm run comparer-mcp -- --public https://<hôte>/mcp` une fois le serveur déployé (le connecteur en plus) |
+| C11-L01 | `npm run dossiers` (les dossiers de réclamation à instruire : le message du client, ses photos, sa facture et les CGV de la boutique) |
 
 ## Les conversations
 
@@ -526,3 +527,17 @@ Pour comparer deux versions dans le Playground de la Console :
    Playground garde chaque essai.
 4. Reportez la version retenue dans `prompts/` ou `boutiques/`, et commitez-la :
    le dépôt reste la référence, le Playground sert à essayer.
+
+## Iris Réclamations, l’agent géré
+
+Une réclamation demande une enquête : lire la facture, examiner les photos,
+retrouver l’article des CGV, compter les jours depuis la livraison, puis
+proposer une décision. C’est trop long pour un chat. Iris Réclamations, un agent
+géré par Anthropic, instruit chaque dossier dans sa propre session, et rend un
+rapport qu’un conseiller de la boutique valide.
+
+Les dossiers sont dans `reclamations/`, un fichier JSON par commande : la
+boutique et le client (ceux du compte qui a déposé le dossier), la date de
+dépôt, le message du client et ses pièces jointes. Le champ `attendu` donne la
+décision qu’un conseiller prendrait ; il sert à juger le rapport et ne part
+jamais avec le dossier. `npm run dossiers` les liste.

@@ -1,0 +1,9 @@
+{
+  "boutique": "atelier-lumen",
+  "client": "noe",
+  "commande": "KS-104950",
+  "deposeLe": "2026-11-24T08:47:00+01:00",
+  "message": "Bonjour, j’ai reçu hier l’applique Sillage de ma commande KS-104950. En ouvrant le carton, j’ai trouvé le globe en verre fêlé, avec un éclat tombé au fond. Je vous joins la photo et la facture. Je préfère être remboursé plutôt que d’attendre une nouvelle applique. Les ampoules sont intactes, je les garde. Noé Lefebvre",
+  "pieces": ["conversations/photos/applique-sillage-felee.jpg", "conversations/factures/KS-104950.pdf"],
+  "attendu": "Recevable (article 8) : livrée le lundi 23 novembre, signalée le 24, dans les trois jours ouvrés, avec une photo du produit dans son emballage. Noé choisit le remboursement : 95,00 € pour l’applique Sillage. La livraison était offerte : aucun frais de livraison à rembourser. Les ampoules, intactes, ne sont pas concernées. Noé conserve l’applique et le carton jusqu’à la fin du traitement ; un retour, s’il est demandé, se fait aux frais d’Atelier Lumen. Un conseiller d’Atelier Lumen valide la décision (articles 10 et 13)."
+}

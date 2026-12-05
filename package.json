@@ -50,11 +50,12 @@
     "jeton": "tsx --env-file=.env mcp-kalyo-shop/creer-jeton.ts",
     "client-mcp": "tsx --env-file=.env src/client-mcp.ts",
     "comparer-mcp": "tsx --env-file=.env src/comparer-mcp.ts",
+    "dossiers": "tsx src/afficher-dossiers.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@fastify/static": "^11.0.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/fastify": "^2.0.1",
