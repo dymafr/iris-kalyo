@@ -91,6 +91,7 @@ git switch chapitre-06
 | C10-L01 | `npm run mcp-rappel` (le protocole MCP à la main, contre le serveur MCP public de la documentation de Claude : `initialize`, `tools/list` et `tools/call` en JSON-RPC), puis `npm run connecteur-docs` (le même serveur appelé par l’API, avec le connecteur MCP : les blocs `mcp_tool_use` et `mcp_tool_result` de la réponse) |
 | C10-L02 | `npm run kalyo-shop` dans un deuxième terminal et `npm run mcp-kalyo-shop` dans un troisième, puis `npm run client-mcp -- --client elise` (le serveur MCP du back-office essayé par le client MCP du SDK : ses outils, un appel, la commande d’un autre client, un argument de trop et une connexion sans jeton), et `npm test` |
 | C10-L03 | `npm run kalyo-shop` et `npm run mcp-kalyo-shop` dans deux autres terminaux, puis `MCP_KALYO_SHOP_URL=http://localhost:3300/mcp npm run chat -- --client lea "Bonjour, où en est ma suspension Halo ? Et je pourrai la renvoyer si elle ne va pas dans mon salon ?"` (Iris branchée sur le serveur MCP par le client du SDK) ; une fois le serveur déployé, la même commande avec son adresse publique, `MCP_KALYO_SHOP_URL=https://<hôte>/mcp` (le connecteur MCP de l’API) |
+| C10-L04 | `npm run kalyo-shop` dans un second terminal, puis `MCP_KALYO_SHOP_HOTE=mcp.kalyo.example npm run mcp-kalyo-shop` (le serveur tel qu’il tourne derrière son nom public) et les requêtes `curl` de la section « Déployer le serveur MCP » ; sur la machine qui l’héberge, `docker compose up -d` dans `deploiement/` |
 
 ## Les conversations
 
@@ -444,6 +445,46 @@ Avec le connecteur, `web_fetch` quitte la requête : il ne lit qu’une adresse
 rendue par `suivre_commande` exécuté par le code (`url_sources`), et les
 résultats du connecteur n’en sont pas. Sans `MCP_KALYO_SHOP_URL`, Iris garde
 ses propres outils.
+
+### Déployer le serveur MCP
+
+Le connecteur ne joint qu’un serveur public, en HTTPS. `deploiement/` le
+prépare pour une machine à vous (un petit serveur virtuel suffit), avec Docker
+Compose :
+
+- `Dockerfile` : l’image du projet, qui sert au serveur MCP et au
+  back-office de démonstration ;
+- `compose.yaml` : Caddy, seul exposé (ports 80 et 443), qui obtient le
+  certificat HTTPS du nom de domaine et transmet au serveur MCP ; le serveur MCP
+  et le back-office restent sur le réseau privé de Compose, sans port publié ;
+- `Caddyfile` : le nom public, et le filtre des adresses IP d’où partent les
+  appels de l’API vers les serveurs MCP.
+
+Sur la machine, dans `deploiement/`, un fichier `.env` (jamais commité) donne
+`MCP_KALYO_SHOP_HOTE` (le nom public, dont l’enregistrement DNS pointe vers la
+machine) et `MCP_KALYO_SHOP_SECRET` (le même que celui du serveur d’Iris),
+puis `docker compose up -d`. Pour appeler le serveur depuis votre poste,
+ajoutez son adresse IP dans `IP_EN_PLUS`. `docker compose down` arrête tout ; supprimer la
+machine et l’enregistrement DNS efface le reste.
+
+Derrière son nom public, le serveur n’accepte que des requêtes adressées à ce
+nom (en-tête `Host`, protection contre le DNS rebinding du SDK) et refuse de
+démarrer avec un secret de moins de 32 caractères. Pour l’essayer sur votre
+poste :
+
+```bash
+MCP_KALYO_SHOP_HOTE=mcp.kalyo.example npm run mcp-kalyo-shop
+JETON=$(npm run -s jeton -- --client lea)
+# Sans jeton : 401
+curl -i -X POST http://127.0.0.1:3300/mcp -H "Host: mcp.kalyo.example" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+# Avec le jeton : 200 ; adressée à un autre nom : 403
+curl -i -X POST http://127.0.0.1:3300/mcp -H "Host: mcp.kalyo.example" -H "Authorization: Bearer $JETON" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -H "MCP-Protocol-Version: 2025-11-25" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Avec `MCP_KALYO_SHOP_HOTE`, le serveur écoute toutes les interfaces du poste
+(`0.0.0.0`) : le temps de l’essai, le port 3300 peut être joignable depuis
+votre réseau local. Le jeton tient ; le nom, lui, n’arrête pas un client qui
+l’écrit dans l’en-tête `Host`. Arrêtez le serveur ensuite.
 
 ## Versionner et comparer les prompts
 
