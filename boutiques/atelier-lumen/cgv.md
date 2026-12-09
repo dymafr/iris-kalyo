@@ -8,7 +8,7 @@ Les présentes conditions générales de vente (CGV) régissent les ventes de lu
 
 ## Article 2 – Le vendeur et la plateforme
 
-Atelier Lumen est une société par actions simplifiée dont l’atelier et le siège sont situés à Lyon, immatriculée au registre du commerce et des sociétés de Lyon. Elle conçoit, assemble et vend des luminaires de créateurs fabriqués en petites séries.
+Atelier Lumen est une société par actions simplifiée dont l’atelier et le siège sont situés à Villeurbanne, dans la métropole de Lyon, immatriculée au registre du commerce et des sociétés de Lyon. Elle conçoit, assemble et vend des luminaires de créateurs fabriqués en petites séries.
 
 La boutique est hébergée par Kalyo Shop, plateforme de commerce en ligne éditée par la société Kalyo. Kalyo fournit le site, le paiement sécurisé et l’assistante du service client, Iris. Kalyo n’est pas le vendeur : le contrat de vente est conclu entre le client et Atelier Lumen, seule responsable des produits, des livraisons, des retours et des remboursements.
 

@@ -56,11 +56,13 @@
     "instruire": "tsx --env-file=.env src/instruire.ts",
     "versions": "tsx --env-file=.env src/versions.ts",
     "coffre": "tsx --env-file=.env src/montrer-coffre.ts",
+    "skills": "tsx --env-file=.env src/lister-skills.ts",
+    "avoir": "tsx --env-file=.env src/generer-avoir.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.18.0",
+    "@anthropic-ai/sdk": "^1.19.0",
     "@fastify/static": "^11.0.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/fastify": "^2.0.1",

@@ -107,6 +107,7 @@ git switch chapitre-06
 | C12-L05 | `npm run agent:plan` puis `npm run agent:appliquer` (`write` allumé, le prompt qui rend trois sorties), puis `npm run instruire -- KS-104950` (la décision, le brouillon du courrier et les justificatifs téléchargés dans `sorties/KS-104950/`) |
 | C12-L06 | `npm run agent:plan` puis `npm run agent:appliquer` (une politique par outil : `bash` jugé par le serveur, `lister_commandes` allumé sous l’accord du conseiller), puis `npm run instruire -- KS-104950` (chaque appel affiché avec la politique qui l’a jugé) ; pour voir un appel en attente, `suivre_commande` passé en `always_ask` le temps d’un essai, appliqué, puis `npm run instruire -- KS-104950` (répondre `o`) et `npm run instruire -- KS-301536` (répondre `n`), puis `suivre_commande` remis en `always_allow` par écrit et appliqué |
 | C12-L07 | `npm run instruire -- KS-104950` (la session plafonnée à 1 $, la dépense affichée avant chaque repos), puis `npm run instruire -- KS-104950 --budget 0.05` (le plafond atteint, la session au repos ; répondre `o` pour le relever et la laisser finir) |
+| C13-L01 | `npm run skills` (les Skills d’Anthropic : pdf, docx, xlsx et pptx, la date de leur dernière version et le début de leur description), puis `npm run avoir -- KS-104950 AL-SIL-01 --motif "Applique arrivée fêlée"` (l’avoir calculé depuis le back-office, mis en page en PDF par Claude avec la Skill pdf, téléchargé dans `sorties/KS-104950/`) |
 
 ## Les conversations
 
@@ -818,3 +819,31 @@ le coffre et supprime les fichiers téléversés. Relevée plus tard par
 `sessions.update`, elle n’aurait plus le back-office : son coffre est archivé.
 
 `--budget 0.05` montre l’arrêt sans attendre un dossier qui dérape.
+
+## Les Skills
+
+Une Skill est un dossier : un fichier `SKILL.md` (un en-tête avec son nom et
+sa description, puis ses instructions), et au besoin des modèles et des
+scripts. Claude ne voit d’abord que le nom et la description de chaque Skill ;
+il lit `SKILL.md` quand la tâche s’y prête, puis les autres fichiers s’il en a
+besoin. Les Skills tournent dans le conteneur de l’exécution de code : une
+requête les déclare dans `container.skills`, avec l’outil d’exécution de code
+dans `tools`.
+
+### L’avoir en PDF avec une Skill d’Anthropic
+
+`npm run skills` liste les Skills qu’Anthropic met à disposition de tous les
+workspaces (`client.skills.list({ source: "anthropic" })`) : pdf, docx, xlsx
+et pptx. `npm run avoir -- KS-104950 AL-SIL-01` calcule l’avoir depuis le
+back-office (`src/avoir.ts`) : les articles remboursés, leurs montants et le
+total. Claude ne fait que la mise en page, avec la Skill pdf
+(`src/skills.ts`). Une Skill d’Anthropic s’épingle par une date
+(`version: "20261201"`) ; `"latest"` suivrait chaque nouvelle version.
+
+Le PDF n’est rendu que s’il est copié dans `$OUTPUT_DIR` : la commande Bash
+qui l’y dépose rend son `file_id`, et le script le télécharge par l’API Files.
+Une réponse longue peut s’arrêter en `pause_turn` : le script la renvoie avec
+l’ID du conteneur, sinon les fichiers déjà écrits seraient perdus. Sans
+`web_search` ni `web_fetch` dans la requête, l’exécution de code se facture
+au temps (5 minutes au moins par conteneur), au-delà des 1 550 heures offertes
+chaque mois à l’organisation.

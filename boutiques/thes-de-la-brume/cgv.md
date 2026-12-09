@@ -8,7 +8,7 @@ Les présentes conditions générales de vente (CGV) régissent les ventes concl
 
 ## Article 2 – Le vendeur et la plateforme
 
-Thés de la Brume est une entreprise artisanale dont l’atelier de mélange et de conditionnement est situé dans le Morvan. Elle sélectionne, mélange et conditionne des thés et des infusions issus de l’agriculture biologique.
+Thés de la Brume est une entreprise artisanale dont l’atelier de mélange et de conditionnement et le siège sont situés à Brest. Elle sélectionne, mélange et conditionne des thés et des infusions issus de l’agriculture biologique.
 
 La boutique est hébergée par Kalyo Shop, plateforme de commerce en ligne éditée par la société Kalyo, qui fournit le site, le paiement sécurisé et l’assistante du service client, Iris. Le contrat de vente est conclu entre le client et Thés de la Brume, seule responsable des produits, des livraisons, des retours et des remboursements.
 
