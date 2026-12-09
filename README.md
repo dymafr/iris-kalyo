@@ -108,6 +108,7 @@ git switch chapitre-06
 | C12-L06 | `npm run agent:plan` puis `npm run agent:appliquer` (une politique par outil : `bash` jugé par le serveur, `lister_commandes` allumé sous l’accord du conseiller), puis `npm run instruire -- KS-104950` (chaque appel affiché avec la politique qui l’a jugé) ; pour voir un appel en attente, `suivre_commande` passé en `always_ask` le temps d’un essai, appliqué, puis `npm run instruire -- KS-104950` (répondre `o`) et `npm run instruire -- KS-301536` (répondre `n`), puis `suivre_commande` remis en `always_allow` par écrit et appliqué |
 | C12-L07 | `npm run instruire -- KS-104950` (la session plafonnée à 1 $, la dépense affichée avant chaque repos), puis `npm run instruire -- KS-104950 --budget 0.05` (le plafond atteint, la session au repos ; répondre `o` pour le relever et la laisser finir) |
 | C13-L01 | `npm run skills` (les Skills d’Anthropic : pdf, docx, xlsx et pptx, la date de leur dernière version et le début de leur description), puis `npm run avoir -- KS-104950 AL-SIL-01 --motif "Applique arrivée fêlée"` (l’avoir calculé depuis le back-office, mis en page en PDF par Claude avec la Skill pdf, téléchargé dans `sorties/KS-104950/`) |
+| C13-L02 | `npm run skill:appliquer` (la Skill du courrier client téléversée par `ant apply`, son ID et sa version dans `claude-lock.json`), puis, une fois la décision d’Iris Réclamations dans `sorties/KS-104950/` (`npm run instruire -- KS-104950`), `npm run courrier -- KS-104950` (le courrier en PDF au format d’Atelier Lumen, ses mentions obligatoires vérifiées dans le conteneur) |
 
 ## Les conversations
 
@@ -847,3 +848,20 @@ l’ID du conteneur, sinon les fichiers déjà écrits seraient perdus. Sans
 `web_search` ni `web_fetch` dans la requête, l’exécution de code se facture
 au temps (5 minutes au moins par conteneur), au-delà des 1 550 heures offertes
 chaque mois à l’organisation.
+
+### La Skill du courrier client
+
+`skills/courrier-client/` met le courrier au format de chaque boutique :
+`SKILL.md` dit les étapes, `modeles/<boutique>.md` le ton, l’en-tête, la
+formule de fin et les mentions obligatoires de la boutique, et
+`scripts/verifier_courrier.py` vérifie qu’un courrier, en Markdown ou en PDF,
+porte toutes ses mentions. Claude ne lit que le modèle de la boutique du
+courrier ; le code du script n’entre pas dans son contexte, seule sa sortie.
+
+`npm run skill:appliquer` (`ant apply skills/courrier-client`) téléverse la
+Skill et note son ID et sa version dans `claude-lock.json` ; chaque
+modification téléversée crée une nouvelle version. `npm run courrier --
+KS-104950` lit la décision d’Iris Réclamations dans `sorties/KS-104950/` et
+demande le courrier en PDF avec deux Skills : la nôtre, épinglée sur la version
+du lockfile, et la Skill pdf. Une Skill personnalisée est visible de toutes les
+clés du workspace qui l’a créée.

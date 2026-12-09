@@ -58,6 +58,8 @@
     "coffre": "tsx --env-file=.env src/montrer-coffre.ts",
     "skills": "tsx --env-file=.env src/lister-skills.ts",
     "avoir": "tsx --env-file=.env src/generer-avoir.ts",
+    "skill:appliquer": "ant apply skills/courrier-client",
+    "courrier": "tsx --env-file=.env src/rediger-courrier.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
