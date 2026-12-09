@@ -236,6 +236,9 @@ export async function instruire(
       budget: budgetEnCents(budget),
     });
     afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version} · budget ${dollars(budget)}\n`);
+    // Les Skills de l’agent, épinglées sur leur version : la session n’en
+    // voit d’abord que le nom et la description
+    if (agent.skills?.length) afficher(`Skills : ${agent.skills.map(({ skill_id, version }) => `${skill_id} (version ${version})`).join(", ")}\n`);
     afficher(`${lienConsole(session.id)}\n\n`);
 
     // Le flux s’ouvre avant l’envoi : il ne livre que ce qui arrive après

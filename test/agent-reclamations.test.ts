@@ -56,6 +56,11 @@ describe("la configuration d’Iris Réclamations", () => {
     assert.match(prompt, /Les CGV jointes au dossier sont la seule règle qui vaut/);
   });
 
+  it("l’agent a la Skill du courrier client, par son chemin dans le dépôt", () => {
+    assert.match(entete, /^skills:\n\s+- \.\.\/skills\/courrier-client$/m);
+    assert.match(prompt, /^2\. courrier\.md : .*suis la Skill courrier-client avec le modèle de la boutique du dossier/m);
+  });
+
   it("le prompt cherche le dossier là où la session le monte", () => {
     assert.ok(prompt.includes(`${RACINE_MONTAGE}/dossier/`));
   });

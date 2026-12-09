@@ -109,6 +109,7 @@ git switch chapitre-06
 | C12-L07 | `npm run instruire -- KS-104950` (la session plafonnée à 1 $, la dépense affichée avant chaque repos), puis `npm run instruire -- KS-104950 --budget 0.05` (le plafond atteint, la session au repos ; répondre `o` pour le relever et la laisser finir) |
 | C13-L01 | `npm run skills` (les Skills d’Anthropic : pdf, docx, xlsx et pptx, la date de leur dernière version et le début de leur description), puis `npm run avoir -- KS-104950 AL-SIL-01 --motif "Applique arrivée fêlée"` (l’avoir calculé depuis le back-office, mis en page en PDF par Claude avec la Skill pdf, téléchargé dans `sorties/KS-104950/`) |
 | C13-L02 | `npm run skill:appliquer` (la Skill du courrier client téléversée par `ant apply`, son ID et sa version dans `claude-lock.json`), puis, une fois la décision d’Iris Réclamations dans `sorties/KS-104950/` (`npm run instruire -- KS-104950`), `npm run courrier -- KS-104950` (le courrier en PDF au format d’Atelier Lumen, ses mentions obligatoires vérifiées dans le conteneur) |
+| C13-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (l’agent épinglé sur la Skill du courrier client), puis `npm run instruire -- KS-104950` (le brouillon du courrier écrit avec la Skill, au format d’Atelier Lumen) |
 
 ## Les conversations
 
@@ -865,3 +866,13 @@ KS-104950` lit la décision d’Iris Réclamations dans `sorties/KS-104950/` et
 demande le courrier en PDF avec deux Skills : la nôtre, épinglée sur la version
 du lockfile, et la Skill pdf. Une Skill personnalisée est visible de toutes les
 clés du workspace qui l’a créée.
+
+### La même Skill pour l’agent
+
+`agents/iris-reclamations.md` cite la Skill par son chemin,
+`../skills/courrier-client`, sous `skills`. `npm run agent:plan` la montre dans
+le plan, et `npm run agent:appliquer` la téléverse si elle a changé, puis
+épingle l’agent sur sa version : l’API Messages et l’agent utilisent la même
+Skill, à la même version. Une Skill a besoin de l’outil `read` de l’agent.
+Le prompt fait écrire `courrier.md` au format de la boutique du dossier, puis
+le passer au script de vérification de la Skill.
