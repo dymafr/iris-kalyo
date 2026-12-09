@@ -110,6 +110,7 @@ git switch chapitre-06
 | C13-L01 | `npm run skills` (les Skills d’Anthropic : pdf, docx, xlsx et pptx, la date de leur dernière version et le début de leur description), puis `npm run avoir -- KS-104950 AL-SIL-01 --motif "Applique arrivée fêlée"` (l’avoir calculé depuis le back-office, mis en page en PDF par Claude avec la Skill pdf, téléchargé dans `sorties/KS-104950/`) |
 | C13-L02 | `npm run skill:appliquer` (la Skill du courrier client téléversée par `ant apply`, son ID et sa version dans `claude-lock.json`), puis, une fois la décision d’Iris Réclamations dans `sorties/KS-104950/` (`npm run instruire -- KS-104950`), `npm run courrier -- KS-104950` (le courrier en PDF au format d’Atelier Lumen, ses mentions obligatoires vérifiées dans le conteneur) |
 | C13-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (l’agent épinglé sur la Skill du courrier client), puis `npm run instruire -- KS-104950` (le brouillon du courrier écrit avec la Skill, au format d’Atelier Lumen) |
+| C13-L04 | `npm run instruire -- KS-301536` et `npm run instruire -- KS-203344` (trois boutiques, trois formats : chaque courrier relu contre les mentions obligatoires de sa boutique) |
 
 ## Les conversations
 
@@ -876,3 +877,13 @@ le plan, et `npm run agent:appliquer` la téléverse si elle a changé, puis
 Skill, à la même version. Une Skill a besoin de l’outil `read` de l’agent.
 Le prompt fait écrire `courrier.md` au format de la boutique du dossier, puis
 le passer au script de vérification de la Skill.
+
+### Trois boutiques, trois formats
+
+Un dossier par boutique de démonstration : `KS-104950` (Atelier Lumen),
+`KS-301536` (Thés de la Brume) et `KS-203344` (Bivouac Boréal, un échange de
+taille). Chaque session reçoit le coffre de son client ; l’en-tête du dossier
+nomme la boutique, et l’agent lit le modèle de cette boutique, et seulement
+lui. À la fin, `npm run instruire` relit `courrier.md` contre les mentions
+obligatoires du modèle (`src/mentions.ts`) : le conseiller voit tout de suite
+si le courrier est au format de la boutique.

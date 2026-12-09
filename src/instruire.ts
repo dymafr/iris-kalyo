@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
@@ -13,7 +14,9 @@ import {
   resumerAppel,
   resumerUsage,
 } from "./agent-gere.ts";
+import { mentionsManquantes, mentionsObligatoires } from "./mentions.ts";
 import { chargerDossier } from "./reclamations.ts";
+import { COURRIER } from "./sorties.ts";
 
 // Instruit un dossier de réclamation avec Iris Réclamations, l’agent géré créé
 // par ant apply (ses ID sont dans claude-lock.json) :
@@ -66,7 +69,19 @@ async function relever(etat: EtatBudget): Promise<number | undefined> {
 const version = values.version ? Number(values.version) : undefined;
 const secret = process.env.MCP_KALYO_SHOP_SECRET;
 try {
-  const { usage } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder, budget, relever });
+  const { usage, sorties } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder, budget, relever });
+  // Le courrier est-il au format de la boutique du dossier ? Ses mentions
+  // obligatoires, relues dans le modèle de la Skill
+  const courrier = sorties.find((sortie) => sortie.nom === COURRIER);
+  if (courrier) {
+    const manquantes = mentionsManquantes(dossier.boutique, readFileSync(courrier.chemin, "utf8"));
+    const total = mentionsObligatoires(dossier.boutique).length;
+    console.log(
+      manquantes.length
+        ? `${COURRIER} : ${manquantes.length} mention(s) obligatoire(s) de ${dossier.boutique} manquante(s) :\n${manquantes.map((m) => `  - ${m}`).join("\n")}`
+        : `${COURRIER} : les ${total} mentions obligatoires de ${dossier.boutique} y sont`,
+    );
+  }
   console.log(resumerUsage(usage));
 } finally {
   entree.close();

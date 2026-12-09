@@ -1,0 +1,9 @@
+{
+  "boutique": "bivouac-boreal",
+  "client": "chloe",
+  "commande": "KS-203344",
+  "deposeLe": "2026-12-02T19:12:00+01:00",
+  "message": "Salut ! J’ai récupéré mon sac de couchage Givre en taille M au point relais. Je l’ai déplié chez moi et je m’y suis glissée : il est trop court pour moi, je fais 1,78 m. Il n’a jamais servi dehors, il a encore ses étiquettes et je l’ai remis dans sa housse. Je peux l’échanger contre la taille L ? La facture est jointe. Merci ! Chloé",
+  "pieces": ["conversations/factures/KS-203344.pdf"],
+  "attendu": "Recevable (article 9) : retiré le 18 novembre, demande le 2 décembre, dans les 60 jours ; essayé chez soi, jamais utilisé dehors, avec ses étiquettes : un article non utilisé au sens des CGV. Chloé demande un échange de taille : le sac de couchage Givre en taille L, sans frais, le retour gratuit en point relais, le nouvel article envoyé dès la réception du sac retourné. Si la taille L est indisponible, l’échange devient un retour remboursé (289,00 €). Un conseiller de Bivouac Boréal valide la décision (articles 9 et 13)."
+}
