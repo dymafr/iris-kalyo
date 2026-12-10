@@ -130,6 +130,7 @@ git switch chapitre-06
 | C17-L03 | `npm run identite` (l’identité que prend le code, sans secret, et un comptage de jetons qui prouve qu’Anthropic l’accepte) ; en CI, `.github/workflows/identite.yml` (identité fédérée, sans clé) ; sur le VPS, `cd deploiement && ./remplacer-cle.sh` (la nouvelle clé du compte de service `iris-recepteur` sur l’entrée standard) |
 | C17-L04 | `npm run plateformes` (ce qu’Iris garde et perd sur chaque plateforme : API d’Anthropic, Claude Platform on AWS, Bedrock, Google Cloud géré par Anthropic ou par Google, Foundry) ; `npm run plateformes -- <plateforme>` (le détail, et une première requête si ses identifiants sont dans l’environnement) ; `IRIS_PLATEFORME=aws` ou `google-cloud` dans le `.env` |
 | C18-L01 | `banc/criteres.md` (ce que le banc d’essai mesure sur chaque partie d’Iris, comment, et le seuil à atteindre), puis `npm test` (les seuils de `src/banc/criteres.ts` et ceux de `banc/criteres.md` disent la même chose) |
+| C18-L02 | `npm run banc -- jeu` (la composition du jeu d’essai, sans appel à l’API : cent conversations et quarante réclamations, par jeu, par boutique, par intention, par origine ; les cas ambigus, les relances, les urgences hautes et l’échantillon des réponses), puis `npm test` (chaque attendu relu contre le code et les données du projet) |
 
 ## Les conversations
 
@@ -1372,3 +1373,47 @@ pas au conseiller) est une erreur grave : tolérance nulle. Le coût et le temps
 ont des ordres de grandeur, sans seuil bloquant. Les mêmes seuils sont écrits en
 code dans `src/banc/criteres.ts` (`SEUILS`, `respecte`, `decrireSeuil`) ; un
 test vérifie que les deux fichiers disent la même chose.
+
+### Le jeu d’essai
+
+Des cas dont on connaît la bonne réponse, dans `banc/` :
+
+- `banc/conversations-travail.json` (70 conversations) et
+  `banc/conversations-cache.json` (30) : le message d’un client, la boutique, le
+  client connecté, parfois les messages précédents (`contexte`, pour une
+  relance), et ce qu’on attend : l’intention, le numéro de commande, l’urgence,
+  la question de clarification, et la suite que le code en tire (`reponse`,
+  `catalogue`, `outil:suivre_commande`, `outil:verifier_retour` ou
+  `conseiller`). Un cas où même un humain hésiterait prend la liste des valeurs
+  acceptables.
+- Les seize messages du jeu du tri (`conversations/messages-clients.json`),
+  repris tels quels, les messages des tests d’injection (`test/iris.test.ts`),
+  et des cas écrits pour le banc : les trois boutiques (le tutoiement chez
+  Bivouac Boréal), toutes les intentions, des numéros mal écrits, un message
+  très long, des messages hors sujet, des tentatives d’injection, des relances
+  et des urgences hautes.
+- Un échantillon de dix-huit conversations porte aussi une `reponse` : les faits
+  que la réponse d’Iris doit contenir, et les formules qui ne doivent pas y
+  figurer.
+- `banc/reclamations.json` : les quarante réclamations du 8 décembre, avec le
+  verdict, les articles et le montant attendus, tirés du texte `attendu` de
+  chaque dossier.
+
+Deux jeux : on règle Iris sur le jeu de travail ; le jeu caché, qu’on ne
+regarde pas en réglant, vérifie qu’un réglage ne vaut pas seulement pour les
+cas qu’on a sous les yeux.
+
+`src/banc/jeu.ts` charge les fichiers et les valide par des schémas Zod : un
+fichier mal formé fait échouer le chargement. `npm run banc -- jeu` (`src/banc.ts`)
+en donne la composition, sans appel à l’API. `test/banc-jeu.test.ts` relit
+chaque attendu contre le projet : une commande citée existe pour le client du
+cas, la suite attendue est celle que `decider` tire du tri attendu pour chaque
+valeur acceptée, chaque réclamation est bien du 8 décembre, et son verdict est
+le début de son texte attendu.
+
+Le banc ne touche à rien de ce que servent les vrais clients : `src/banc.ts`
+pose `IRIS_BASE=:memory:` avant de charger le code d’Iris, et
+`src/conversations.ts` ouvre alors une base en mémoire au lieu de
+`donnees/iris.sqlite`. Le script lit `.env` s’il existe
+(`--env-file-if-exists`) ; sans lui, Node l’écrit (« .env not found ») et
+continue.

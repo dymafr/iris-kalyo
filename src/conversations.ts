@@ -1,14 +1,19 @@
 import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Tri } from "./tri.ts";
 
 // Les conversations vivent côté serveur, dans une base SQLite : un fichier dans
 // donnees/, que .gitignore exclut du dépôt (ce sont les messages des clients).
-mkdirSync("donnees", { recursive: true });
+// IRIS_BASE en désigne une autre : le banc d’essai prend ":memory:", une base
+// en mémoire, effacée à la fin du processus, pour ne rien écrire dans celle
+// des vrais clients.
+const fichierBase = process.env.IRIS_BASE ?? "donnees/iris.sqlite";
+if (fichierBase !== ":memory:") mkdirSync(dirname(fichierBase), { recursive: true });
 // timeout : un autre processus qui écrit (un test, le serveur) fait attendre
 // jusqu’à 5 secondes au lieu d’échouer sur « database is locked »
-const base = new DatabaseSync("donnees/iris.sqlite", { timeout: 5000 });
+const base = new DatabaseSync(fichierBase, { timeout: 5000 });
 
 // Une ligne par message. Une conversation, ce sont les messages d’un client
 // dans une boutique, dans l’ordre où ils ont été écrits.

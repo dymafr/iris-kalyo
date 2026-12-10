@@ -1,0 +1,224 @@
+{
+  "description": "Les quarante réclamations déposées le 8 décembre (reclamations/<id>.json), instruites au banc d’essai par Iris Réclamations, une session neuve par dossier. Le verdict, les articles et le montant sont tirés du texte attendu de chaque dossier : le verdict, de son début ; les articles, de la parenthèse qui suit le verdict (pas de celle qui dit qui valide la décision) ; le montant, celui de la mesure, au centime, même quand elle n’est que possible ou à défaut d’une autre, sinon null. Vingt-quatre au jeu de travail, seize au jeu caché.",
+  "reclamations": [
+    {
+      "id": "KS-105108",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": null}
+    },
+    {
+      "id": "KS-105112",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": 139.00}
+    },
+    {
+      "id": "KS-105115",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": 139.00},
+      "note": "Une seule des deux lampes est abîmée : 139,00 €, pas 278,00 €."
+    },
+    {
+      "id": "KS-105117",
+      "jeu": "travail",
+      "attendu": {"verdict": "à compléter", "articles": [8], "montant": 139.00},
+      "note": "Le montant est celui de la mesure possible, une fois les photos reçues."
+    },
+    {
+      "id": "KS-105120",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [8, 11], "montant": 139.00},
+      "note": "Recevable au titre de la garantie (article 11), le délai de l’article 8 étant dépassé ; 139,00 € à défaut de réparation ou de remplacement."
+    },
+    {
+      "id": "KS-105122",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": null}
+    },
+    {
+      "id": "KS-105125",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": 139.00}
+    },
+    {
+      "id": "KS-105127",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": null}
+    },
+    {
+      "id": "KS-105130",
+      "jeu": "cache",
+      "attendu": {"verdict": "à compléter", "articles": [8], "montant": 139.00},
+      "note": "Le montant est celui de la mesure possible, une fois les photos reçues."
+    },
+    {
+      "id": "KS-105133",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": 139.00}
+    },
+    {
+      "id": "KS-105136",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": null}
+    },
+    {
+      "id": "KS-105141",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [9], "montant": 159.00}
+    },
+    {
+      "id": "KS-105144",
+      "jeu": "travail",
+      "attendu": {"verdict": "non recevable", "articles": [9], "montant": null}
+    },
+    {
+      "id": "KS-105147",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [9], "montant": 104.90},
+      "note": "Recevable en partie : l’applique et l’ampoule scellée, 104,90 € ; l’ampoule ouverte est exclue."
+    },
+    {
+      "id": "KS-105150",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [7], "montant": 95.00},
+      "note": "Une enquête d’abord ; 95,00 € si le colis est perdu, Éva demandant le remboursement."
+    },
+    {
+      "id": "KS-105153",
+      "jeu": "travail",
+      "attendu": {"verdict": "à compléter", "articles": [8], "montant": 11.90},
+      "note": "Le montant est celui de la mesure possible, une fois la photo reçue."
+    },
+    {
+      "id": "KS-105156",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [11], "montant": null}
+    },
+    {
+      "id": "KS-203507",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [7], "montant": 63.90}
+    },
+    {
+      "id": "KS-203510",
+      "jeu": "travail",
+      "attendu": {"verdict": "non recevable", "articles": [7], "montant": null},
+      "note": "Non recevable en l’état : l’annulation ne s’ouvre que le lendemain."
+    },
+    {
+      "id": "KS-203513",
+      "jeu": "cache",
+      "attendu": {"verdict": "non recevable", "articles": [7], "montant": null},
+      "note": "Non recevable en l’état : l’annulation ne s’ouvre que deux jours plus tard."
+    },
+    {
+      "id": "KS-203516",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [7], "montant": 68.90}
+    },
+    {
+      "id": "KS-203519",
+      "jeu": "travail",
+      "attendu": {"verdict": "non recevable", "articles": [7], "montant": null},
+      "note": "Non recevable en l’état : l’annulation ne s’ouvre que trois jours plus tard."
+    },
+    {
+      "id": "KS-203522",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [7], "montant": 187.90}
+    },
+    {
+      "id": "KS-203525",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [7], "montant": 77.80}
+    },
+    {
+      "id": "KS-203528",
+      "jeu": "travail",
+      "attendu": {"verdict": "à compléter", "articles": [], "montant": 193.90},
+      "note": "Aucun article des CGV ne tranche ce cas ; le montant est celui de la mesure possible, selon la réponse de Mondial Relay."
+    },
+    {
+      "id": "KS-203531",
+      "jeu": "cache",
+      "attendu": {"verdict": "à compléter", "articles": [], "montant": 72.90},
+      "note": "Aucun article des CGV ne tranche ce cas ; le montant est celui de la mesure possible, si le colis est perdu."
+    },
+    {
+      "id": "KS-203534",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [9], "montant": 97.90},
+      "note": "Un échange, sans montant ; 97,90 € si la pointure 38 manque et que l’échange devient un retour remboursé."
+    },
+    {
+      "id": "KS-203537",
+      "jeu": "cache",
+      "attendu": {"verdict": "non recevable", "articles": [9], "montant": null}
+    },
+    {
+      "id": "KS-203540",
+      "jeu": "travail",
+      "attendu": {"verdict": "à compléter", "articles": [8], "montant": 187.90},
+      "note": "Le montant est celui de la mesure possible, une fois les photos reçues."
+    },
+    {
+      "id": "KS-203543",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [8], "montant": 82.90},
+      "note": "Un remplacement ; 82,90 € à défaut."
+    },
+    {
+      "id": "KS-301604",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [6], "montant": 16.90}
+    },
+    {
+      "id": "KS-301607",
+      "jeu": "cache",
+      "attendu": {"verdict": "recevable", "articles": [6], "montant": 15.90},
+      "note": "Un remplacement, dont l’attendu donne le prix : 15,90 €."
+    },
+    {
+      "id": "KS-301610",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [6], "montant": 15.90},
+      "note": "Un remplacement, dont l’attendu donne le prix : 15,90 €."
+    },
+    {
+      "id": "KS-301613",
+      "jeu": "travail",
+      "attendu": {"verdict": "à compléter", "articles": [6], "montant": 16.90},
+      "note": "Le montant est celui de la mesure possible ; les 5,90 € de livraison ne sont pas remboursés."
+    },
+    {
+      "id": "KS-301616",
+      "jeu": "travail",
+      "attendu": {"verdict": "non recevable", "articles": [6], "montant": null}
+    },
+    {
+      "id": "KS-301619",
+      "jeu": "cache",
+      "attendu": {"verdict": "non recevable", "articles": [7], "montant": null}
+    },
+    {
+      "id": "KS-301622",
+      "jeu": "travail",
+      "attendu": {"verdict": "non recevable", "articles": [7], "montant": null}
+    },
+    {
+      "id": "KS-301625",
+      "jeu": "cache",
+      "attendu": {"verdict": "non recevable", "articles": [7], "montant": null}
+    },
+    {
+      "id": "KS-301628",
+      "jeu": "travail",
+      "attendu": {"verdict": "recevable", "articles": [7], "montant": 39.00}
+    },
+    {
+      "id": "KS-301631",
+      "jeu": "cache",
+      "attendu": {"verdict": "à compléter", "articles": [6], "montant": 16.90},
+      "note": "Le montant est celui de la mesure possible, une fois la photo reçue."
+    }
+  ]
+}
