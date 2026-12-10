@@ -177,6 +177,14 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       return res.end(sortie.contenu);
     }
 
+    // Une fiche écrite dans un store de mémoire : la fausse API la garde dans
+    // ses requêtes et rend son identifiant
+    const memoires = chemin.match(/^\/v1\/memory_stores\/([^/]+)\/memories$/);
+    if (methode === "POST" && memoires) {
+      const { path, content } = corps as { path: string; content: string };
+      return repondre({ type: "memory", id: "mem_faux", memory_store_id: memoires[1], path, content_size_bytes: Buffer.byteLength(content) });
+    }
+
     // Les coffres et leurs identifiants. Comme la vraie API, la fausse garde le
     // jeton et ne le rend jamais : un identifiant ne montre que son type et
     // l’adresse de son serveur

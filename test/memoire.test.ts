@@ -6,7 +6,7 @@ import { after, before, describe, it } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
 import { instruire, messageDuDossier } from "../src/agent-gere.ts";
 import { demarrerFausseApiAgents } from "../src/fausse-api-agents.ts";
-import { consigneMemoire, ficheDuDossier, nomMemoire, ressourceMemoire } from "../src/memoire.ts";
+import { consigneMemoire, enregistrerFiche, FICHE, ficheDuDossier, nomMemoire, ressourceMemoire } from "../src/memoire.ts";
 import { chargerDossier } from "../src/reclamations.ts";
 
 // La mémoire d’Iris Réclamations : un store par client et par boutique, monté
@@ -30,17 +30,18 @@ describe("la mémoire du client", () => {
     assert.doesNotMatch(enTetePremier?.type === "text" ? enTetePremier.text : "", /^dossier :/m);
   });
 
-  it("une fiche par dossier, que la consigne nomme", () => {
+  it("une fiche par dossier, que l’agent rédige dans ses sorties", () => {
     assert.equal(ficheDuDossier(retour), "/reclamations/KS-104950-2.md");
-    assert.match(consigneMemoire(retour), /reclamations\/KS-104950-2\.md/);
+    assert.equal(FICHE, "fiche.md");
+    assert.match(consigneMemoire(retour), /en lecture seule\. Rédige la fiche de ce dossier dans fiche\.md/);
     assert.ok(consigneMemoire(retour).length <= 4096);
   });
 
-  it("la session reçoit le store en lecture et en écriture", () => {
+  it("la session reçoit le store en lecture seule", () => {
     assert.deepEqual(ressourceMemoire({ id: "memstore_faux" }, retour), {
       type: "memory_store",
       memory_store_id: "memstore_faux",
-      access: "read_write",
+      access: "read_only",
       instructions: consigneMemoire(retour),
     });
   });
@@ -72,7 +73,14 @@ describe("une session avec la mémoire du client, contre une fausse API", () => 
     const ressources = creation?.corps.resources as { type: string }[];
     assert.deepEqual(ressources.map(({ type }) => type), ["file", "file", "memory_store"]);
     assert.equal(creation?.corps.title, "Réclamation KS-104950-2");
-    assert.match(sortie, /^Mémoire montée sous \/mnt\/memory\/memstore_faux \(lecture et écriture\)$/m);
+    assert.match(sortie, /^Mémoire montée sous \/mnt\/memory\/memstore_faux \(lecture seule\)$/m);
     assert.match(sortie, /\[outil : read · \/mnt\/memory\/historique-atelier-lumen-noe\/reclamations\/KS-104950\.md\]/);
+  });
+
+  it("la fiche validée entre dans la mémoire, au chemin du dossier, écrite par le code", async () => {
+    const memoire = await enregistrerFiche(anthropic, { id: "memstore_faux" }, retour, "Verdict proposé : à compléter.");
+    assert.equal(memoire.path, "/reclamations/KS-104950-2.md");
+    const ecriture = api.requetes.find((recue) => recue.methode === "POST" && recue.chemin === "/v1/memory_stores/memstore_faux/memories");
+    assert.deepEqual(ecriture?.corps, { path: "/reclamations/KS-104950-2.md", content: "Verdict proposé : à compléter." });
   });
 });

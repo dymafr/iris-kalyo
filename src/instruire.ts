@@ -15,16 +15,17 @@ import {
   resumerUsage,
 } from "./agent-gere.ts";
 import { objectifDuDossier } from "./grille.ts";
-import { memoireDuClient } from "./memoire.ts";
+import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "./memoire.ts";
 import { mentionsManquantes, mentionsObligatoires } from "./mentions.ts";
 import { chargerDossier } from "./reclamations.ts";
-import { COURRIER } from "./sorties.ts";
+import { COURRIER, DECISION } from "./sorties.ts";
 
 // Instruit un dossier de réclamation avec Iris Réclamations, l’agent géré créé
 // par ant apply (ses ID sont dans claude-lock.json) :
 //   npm run instruire -- KS-104950
 // La session reçoit la mémoire du client (src/memoire.ts), créée à son
-// premier dossier : les fiches des dossiers déjà instruits. Elle reçoit aussi
+// premier dossier, en lecture seule : les fiches des dossiers déjà instruits.
+// La fiche de ce dossier n’y entre qu’après la validation du conseiller. Elle reçoit aussi
 // un objectif : decision.md et courrier.md conformes à la grille de la
 // boutique (boutiques/<slug>/grille.md), jugés par un correcteur séparé.
 // --version épingle la session sur une version de l’agent :
@@ -91,6 +92,19 @@ try {
     );
   }
   console.log(resumerUsage(usage));
+  // La validation du conseiller : la fiche rédigée par l’agent n’entre dans la
+  // mémoire du client que si la décision est validée
+  const fiche = sorties.find((sortie) => sortie.nom === FICHE);
+  const decision = sorties.find((sortie) => sortie.nom === DECISION);
+  if (fiche && decision) {
+    const verdict = readFileSync(decision.chemin, "utf8").split("\n")[0];
+    if (await demander(`${verdict}. Le conseiller valide-t-il la décision ?`)) {
+      const memoire = await enregistrerFiche(anthropic, store, dossier, readFileSync(fiche.chemin, "utf8"));
+      console.log(`Fiche ${ficheDuDossier(dossier)} enregistrée dans ${store.name} (${memoire.id})`);
+    } else {
+      console.log(`Décision non validée : rien n’entre dans la mémoire de ${dossier.client}`);
+    }
+  }
 } finally {
   entree.close();
 }

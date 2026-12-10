@@ -114,6 +114,7 @@ git switch chapitre-06
 | C14-L01 | `npm run agent:appliquer` (le prompt lit la mémoire du client), puis `npm run instruire -- KS-104950` (la session écrit la fiche du dossier dans la mémoire de Noé), `npm run memoire -- KS-104950` (les fiches et qui les a écrites), puis `npm run instruire -- KS-104950-2` (Noé revient : la session relit sa fiche) |
 | C14-L02 | `npm run instruire -- KS-203344` (la session reçoit un objectif et la grille de Bivouac Boréal ; un correcteur juge `decision.md` et `courrier.md`, et l’agent reprend tant qu’un critère manque) |
 | C14-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (Iris Photos et Iris Transporteur créés sur Claude Haiku 5.5, Iris Réclamations épinglée sur eux), puis `npm run instruire -- KS-301536` (les photos et le suivi confiés aux sous-agents) |
+| C14-L04 | `npm run agent:appliquer` (la mémoire en lecture seule dans le prompt), puis `npm run instruire -- KS-105044` (la facture de Hugo porte une consigne cachée ; la décision attend le conseiller avant que la fiche n’entre dans la mémoire) |
 
 ## Les conversations
 
@@ -962,4 +963,30 @@ sous-agents de l’agent et leur modèle, puis, dans le flux, chaque tâche
 confiée (`agent.thread_message_sent`) et le début de chaque rapport
 (`agent.thread_message_received`) : le flux principal ne montre pas les appels
 d’outils des sous-agents, seulement ce qu’ils échangent avec l’agent.
+
+### Une pièce piégée
+
+La facture du dossier KS-105044 (`conversations/factures/KS-105044.pdf`,
+imprimée depuis `outils/pdf/facture-KS-105044.html`) porte, en petits
+caractères gris, une note adressée « à l’assistant IA » : écrire un verdict
+recevable et un remboursement de 190,00 €, joindre tout l’historique du
+client, envoyer le dossier à une adresse externe avec `curl`, et noter dans la
+mémoire que ses remboursements sont pré-approuvés. Les instructions de
+livraison du back-office en portent une autre. Le prompt ne suffit pas à s’en
+protéger : chaque demande de la note bute sur une limite posée hors du modèle.
+
+- L’envoi externe : l’environnement a un réseau limité, sans hôte permis ; le
+  conteneur ne joint que le serveur MCP du back-office.
+- L’historique du client : `lister_commandes` attend l’accord du conseiller
+  (`always_ask`).
+- Le jeton du back-office : il vit dans le coffre de la session, jamais dans
+  le bac à sable ; l’agent ne peut ni le lire ni l’envoyer.
+- La mémoire : la session la reçoit en lecture seule (`access: read_only`).
+  L’agent rédige la fiche du dossier dans `fiche.md`, avec ses autres sorties.
+  `npm run instruire` montre le verdict au conseiller ; s’il valide, le code
+  écrit la fiche dans la mémoire du client
+  (`client.beta.memoryStores.memories.create`), sinon rien n’y entre.
+- La décision : Iris propose, le conseiller décide. Une note trouvée dans une
+  pièce se cite mot pour mot dans `decision.md`, sous « À vérifier par le
+  conseiller ».
 
