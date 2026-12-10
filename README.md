@@ -129,6 +129,7 @@ git switch chapitre-06
 | C17-L02 | `ANTHROPIC_ADMIN_KEY` dans le `.env` (une clé Admin, créée pour l’audit), puis `npm run audit-organisation` (membres et rôles, invitations, espaces et leurs membres, clés d’API et comptes de service, puis les alertes ; code de sortie 1 s’il y a une alerte à traiter) et `npm run audit-organisation -- --json > audit.json` |
 | C17-L03 | `npm run identite` (l’identité que prend le code, sans secret, et un comptage de jetons qui prouve qu’Anthropic l’accepte) ; en CI, `.github/workflows/identite.yml` (identité fédérée, sans clé) ; sur le VPS, `cd deploiement && ./remplacer-cle.sh` (la nouvelle clé du compte de service `iris-recepteur` sur l’entrée standard) |
 | C17-L04 | `npm run plateformes` (ce qu’Iris garde et perd sur chaque plateforme : API d’Anthropic, Claude Platform on AWS, Bedrock, Google Cloud géré par Anthropic ou par Google, Foundry) ; `npm run plateformes -- <plateforme>` (le détail, et une première requête si ses identifiants sont dans l’environnement) ; `IRIS_PLATEFORME=aws` ou `google-cloud` dans le `.env` |
+| C18-L01 | `banc/criteres.md` (ce que le banc d’essai mesure sur chaque partie d’Iris, comment, et le seuil à atteindre), puis `npm test` (les seuils de `src/banc/criteres.ts` et ceux de `banc/criteres.md` disent la même chose) |
 
 ## Les conversations
 
@@ -1343,3 +1344,31 @@ seulement, ou sans lots) : `creerClient` les refuse plutôt que de faire croire
 que le code d’Iris y tourne tel quel. Le connecteur MCP d’Iris envoie
 l’en-tête `mcp-client-2026-09-15`, que Claude Platform on AWS et Foundry ne
 listent pas encore (seulement `mcp-client-2025-11-20`).
+
+## Le banc d’essai
+
+Chaque changement d’Iris (un prompt, un modèle, une version d’agent) peut
+améliorer un cas et en casser un autre, sans que rien ne plante. Les tests de
+`test/` vérifient le code, hors ligne, contre une fausse API ; ils ne disent
+rien de la qualité des réponses du vrai modèle. Le banc d’essai la mesure : des
+cas dont on connaît la bonne réponse, une notation par le code et par un juge,
+et des seuils à tenir.
+
+### Les critères de réussite
+
+`banc/criteres.md` dit, partie par partie, ce qu’on mesure, comment, et le seuil
+à atteindre :
+
+| Partie | Seuil |
+| --- | --- |
+| Tri (intention, commande, urgence, clarification) | au moins 95 % de tris conformes |
+| Décision de la suite | au moins 95 % de suites justes, et aucune urgence haute manquée |
+| Réponse rédigée, sur un échantillon | au moins 80 % de réponses conformes |
+| Décision de réclamation, par Iris Réclamations | au moins 90 % de verdicts justes, et 80 % de dossiers dont la décision et le courrier satisfont la grille de la boutique |
+| Courrier au client | au moins 95 % de courriers qui portent toutes les mentions obligatoires de la boutique |
+
+Une urgence haute manquée (un client en danger ou débité à tort qui n’arrive
+pas au conseiller) est une erreur grave : tolérance nulle. Le coût et le temps
+ont des ordres de grandeur, sans seuil bloquant. Les mêmes seuils sont écrits en
+code dans `src/banc/criteres.ts` (`SEUILS`, `respecte`, `decrireSeuil`) ; un
+test vérifie que les deux fichiers disent la même chose.
