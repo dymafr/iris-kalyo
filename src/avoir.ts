@@ -17,7 +17,7 @@ export interface Avoir {
   totalTTC: string;
 }
 
-const euros = (montant: number) =>
+export const euros = (montant: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(montant).replace(/ | /g, " ");
 const date = (jour: string) => new Date(`${jour}T12:00:00Z`).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
 

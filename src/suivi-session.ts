@@ -2,6 +2,7 @@ import { setTimeout as attendre } from "node:timers/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsBudgetLimit } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import type {
+  BetaManagedAgentsAgentCustomToolUseEvent,
   BetaManagedAgentsAgentMCPToolUseEvent,
   BetaManagedAgentsAgentToolUseEvent,
   BetaManagedAgentsSessionEvent,
@@ -10,6 +11,7 @@ import type {
   BetaManagedAgentsUserToolConfirmationEventParams,
 } from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import { evaluationFinale, resultatEnFrancais } from "./grille.ts";
+import type { AppelPersonnalise, Resultat } from "./outils-personnalises.ts";
 
 // Le suivi d’une session d’Iris Réclamations : ses événements, traduits en
 // lignes lisibles, jusqu’à la fin de l’instruction. Le terminal de
@@ -39,7 +41,10 @@ export function resumerAppel(nom: string, entree: Record<string, unknown>, permi
 // La politique qui a jugé un appel, et son issue : « always_allow → allow »,
 // « always_ask → ask », « auto → deny (high_risk) ». Un appel refusé avant
 // toute politique (un outil éteint) n’a pas d’évaluation
-export function resumerPermission({ evaluated_permission: issue, evaluation }: BetaManagedAgentsAgentToolUseEvent | BetaManagedAgentsAgentMCPToolUseEvent): string | undefined {
+export function resumerPermission({
+  evaluated_permission: issue,
+  evaluation,
+}: BetaManagedAgentsAgentToolUseEvent | BetaManagedAgentsAgentMCPToolUseEvent | BetaManagedAgentsAgentCustomToolUseEvent): string | undefined {
   if (!issue) return undefined;
   const jugement = evaluation?.type === "auto" ? evaluation.evaluated_permission : undefined;
   const raison = jugement && "reason_code" in jugement ? ` (${jugement.reason_code})` : "";
@@ -96,9 +101,25 @@ const nomDeLOutil = (evenement: BetaManagedAgentsAgentToolUseEvent | BetaManaged
 // répondant ou qu’on la relise dans l’historique (même id)
 const ligneConseiller = (appel: string, accorde: boolean): Ligne => ({ id: `${appel}:conseiller`, genre: "conseiller", texte: `[conseiller : ${accorde ? "accordé" : "refusé"}]\n` });
 
+// Un appel d’outil personnalisé : ses arguments en JSON, coupés à 100 signes
+export function resumerAppelMaison(evenement: BetaManagedAgentsAgentCustomToolUseEvent): string {
+  const entree = JSON.stringify(evenement.input);
+  const morceaux = [evenement.name, entree.length > 100 ? `${entree.slice(0, 99)}…` : entree, resumerPermission(evenement)].filter(Boolean);
+  return `[outil maison : ${morceaux.join(" · ")}]`;
+}
+
+// Le résultat d’un outil personnalisé, le nôtre ou celui que le serveur rend
+// lui-même (un appel refusé) : la même ligne qu’on l’écrive en l’envoyant ou
+// qu’on la relise dans l’historique (même id)
+export function ligneResultat(appel: string, nom: string | undefined, { contenu, erreur }: Resultat): Ligne {
+  const corps = contenu.trim().replace(/^/gm, "  │ ");
+  return { id: `${appel}:resultat`, genre: "outil", texte: `[← ${nom ?? "outil maison"}${erreur ? " : erreur" : ""}]\n${corps}\n` };
+}
+
 // Ce que dit un événement, en une ligne ; rien pour ceux qui ne disent rien au
-// conseiller (statuts, débuts de requête, échos de nos propres envois)
-export function decrire(evenement: BetaManagedAgentsSessionEvent, plafond: number): Ligne | undefined {
+// conseiller (statuts, débuts de requête, échos de nos propres envois). Le
+// résultat d’un outil personnalisé ne porte pas son nom : nomDe le retrouve
+export function decrire(evenement: BetaManagedAgentsSessionEvent, plafond: number, nomDe: (appel: string) => string | undefined = () => undefined): Ligne | undefined {
   const { id } = evenement;
   switch (evenement.type) {
     case "agent.message": {
@@ -131,6 +152,12 @@ export function decrire(evenement: BetaManagedAgentsSessionEvent, plafond: numbe
       return evenement.usage.list_cost
         ? { id, genre: "depense", texte: `[dépense : ${dollars(Number(evenement.usage.list_cost.amount))} sur ${dollars(plafond)}]\n` }
         : undefined;
+    case "agent.custom_tool_use":
+      return { id, genre: "outil", texte: `${resumerAppelMaison(evenement)}\n` };
+    case "user.custom_tool_result": {
+      const contenu = (evenement.content ?? []).map((bloc) => (bloc.type === "text" ? bloc.text : "")).join("");
+      return ligneResultat(evenement.custom_tool_use_id, nomDe(evenement.custom_tool_use_id), { contenu, erreur: Boolean(evenement.is_error) });
+    }
     case "user.tool_confirmation":
       return ligneConseiller(evenement.tool_use_id, evenement.result === "allow");
     default:
@@ -152,6 +179,9 @@ export interface OptionsSuivi {
   // Le nouveau plafond quand la session atteint le sien, en cents ; rien pour
   // la laisser au repos
   relever?: (etat: EtatBudget) => Promise<number | undefined>;
+  // Lance un outil personnalisé (src/outils-personnalises.ts) et rend son
+  // résultat ; sans lui, l’appel reçoit une erreur
+  executer?: (appel: AppelPersonnalise) => Promise<Resultat>;
   // Le premier envoi (le dossier, l’objectif) : il part une fois le flux
   // ouvert, car un flux ne livre que ce qui arrive après son ouverture
   envoyer?: () => Promise<unknown>;
@@ -194,12 +224,25 @@ export async function* lireFlux(flux: AsyncIterable<BetaManagedAgentsStreamSessi
 // Suit une session jusqu’à la fin de l’instruction, et se reconnecte si le
 // flux se coupe en route
 export async function suivreSession(client: Anthropic, options: OptionsSuivi): Promise<FinDuSuivi> {
-  const { session, objectif = false, surLigne = () => {}, accorder = async () => false, relever = async () => undefined, envoyer, surReprise = () => {}, signal } = options;
+  const {
+    session,
+    objectif = false,
+    surLigne = () => {},
+    accorder = async () => false,
+    relever = async () => undefined,
+    executer = async ({ nom }: AppelPersonnalise) => ({ contenu: `Aucun outil ${nom} de ce côté`, erreur: true }),
+    envoyer,
+    surReprise = () => {},
+    signal,
+  } = options;
   const vus = new Set<string>(); // les événements déjà lus
   const lignes = new Set<string>(); // les lignes déjà écrites
   const enAttente = new Map<string, AppelEnAttente>(); // les appels qui demandent un accord
   const repondus = new Set<string>(); // ceux dont la réponse est partie
   const decisions = new Map<string, boolean>(); // les réponses du conseiller, données une fois
+  // Les appels d’outils personnalisés, et ceux qui ont leur résultat
+  const appelsMaison = new Map<string, AppelPersonnalise & { permission?: string }>();
+  const resultats = new Set<string>();
   const etat: EtatBudget = { depense: 0, plafond: options.budget };
   const messages: string[] = [];
   const evaluations: Evaluation[] = [];
@@ -217,6 +260,10 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
       messages.push(evenement.content.map((bloc) => (bloc.type === "text" ? bloc.text : "")).join(""));
     } else if ((evenement.type === "agent.tool_use" || evenement.type === "agent.mcp_tool_use") && evenement.evaluated_permission === "ask") {
       enAttente.set(evenement.id, { id: evenement.id, nom: nomDeLOutil(evenement), entree: evenement.input });
+    } else if (evenement.type === "agent.custom_tool_use") {
+      appelsMaison.set(evenement.id, { id: evenement.id, nom: evenement.name, entree: evenement.input, permission: evenement.evaluated_permission });
+    } else if (evenement.type === "user.custom_tool_result") {
+      resultats.add(evenement.custom_tool_use_id);
     } else if (evenement.type === "user.tool_confirmation") {
       repondus.add(evenement.tool_use_id);
     } else if (evenement.type === "session.usage" && evenement.usage.list_cost) {
@@ -224,7 +271,32 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
     } else if (evenement.type === "span.outcome_evaluation_end") {
       evaluations.push({ numero: evenement.iteration + 1, resultat: evenement.result, explication: evenement.explanation });
     }
-    ecrire(decrire(evenement, etat.plafond));
+    ecrire(decrire(evenement, etat.plafond, (appel) => appelsMaison.get(appel)?.nom));
+  };
+
+  // Lance un outil personnalisé et rend son résultat, une fois par appel. Un
+  // appel refusé (deny) n’est pas pour nous : le serveur répond lui-même
+  const lancer = async (id: string) => {
+    const appel = appelsMaison.get(id);
+    if (!appel || resultats.has(id) || appel.permission === "deny") return;
+    resultats.add(id);
+    const resultat = await executer(appel);
+    try {
+      await client.beta.sessions.events.send(session, {
+        events: [{ type: "user.custom_tool_result", custom_tool_use_id: id, content: [{ type: "text", text: resultat.contenu }], is_error: resultat.erreur }],
+      });
+    } catch (erreur) {
+      // Pas envoyé : l’appel se relancera à la reprise
+      resultats.delete(id);
+      throw erreur;
+    }
+    ecrire(ligneResultat(id, appel.nom, resultat));
+  };
+
+  // Les appels qu’on peut lancer sans attendre : ceux que la politique a
+  // permis (allow), et qui n’ont pas encore de résultat
+  const lancerPermis = async () => {
+    for (const [id, appel] of appelsMaison) if (appel.permission === "allow") await lancer(id);
   };
 
   // Ce qu’on fait d’un repos : répondre aux appels en attente, relever le
@@ -234,6 +306,9 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
       // Le conseiller répond à chaque appel qui attend encore. Un ID inconnu
       // ou déjà répondu ne se confirme pas (l’API rendrait une 400) : la
       // session repasse parfois au repos sur des appels déjà tranchés
+      // Un outil personnalisé dont l’appel n’a pas de permission évaluée ne
+      // se lance qu’une fois listé par ce repos
+      for (const id of arret.event_ids) if (appelsMaison.get(id)?.permission === undefined) await lancer(id);
       const reponses: BetaManagedAgentsUserToolConfirmationEventParams[] = [];
       for (const id of arret.event_ids) {
         const appel = enAttente.get(id);
@@ -296,6 +371,8 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
             if (!vus.has(evenement.id)) noter(evenement);
           }
           surReprise(relus);
+          // Un appel permis pendant la coupure attend encore son résultat
+          await lancerPermis();
           if (dernier?.type === "session.status_terminated") fin = "fini";
           else if (dernier?.type === "session.status_idle") fin = await auRepos(dernier);
         } else if (envoyer) {
@@ -307,6 +384,9 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
             if (vus.has(evenement.id)) continue;
             coupures = 0;
             noter(evenement);
+            // Un outil personnalisé permis se lance tout de suite, sans
+            // attendre le repos qui le liste
+            if (evenement.type === "agent.custom_tool_use" && evenement.evaluated_permission === "allow") await lancer(evenement.id);
             if (evenement.type === "session.status_idle") fin = await auRepos(evenement);
             else if (evenement.type === "session.status_terminated") fin = "fini";
             if (fin) break;

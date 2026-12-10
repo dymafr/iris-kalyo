@@ -39,6 +39,37 @@ tools:
       - {name: lire_commande, enabled: true}
       - {name: verifier_retour, enabled: true}
       - {name: lister_commandes, enabled: true, permission_policy: {type: always_ask}}
+  # Un outil personnalisé : Anthropic ne le lance pas. La session demande
+  # l’appel, et le serveur de Kalyo qui la suit (npm run instruire ou le
+  # back-office) calcule le montant dans le back-office, puis rend le résultat
+  # (src/outils-personnalises.ts). Sans politique écrite, il se lance sans
+  # accord (always_allow).
+  - type: custom
+    name: calculer_remboursement
+    description: >-
+      Calcule, dans le back-office de Kalyo, le montant exact d’un remboursement
+      pour la commande du dossier, au centime. Appelle-le dès que la mesure
+      proposée est un remboursement, avant d’écrire decision.md, et cite son
+      résultat tel quel. Donne les références des articles remboursés, telles
+      que la facture les écrit, et dis si les frais de livraison payés se
+      remboursent aussi selon l’article des CGV appliqué : ils se comptent alors
+      au prorata du prix des articles remboursés. Il ne décide rien : il ne
+      rembourse pas, et rend une erreur pour une référence absente de la
+      commande.
+    input_schema:
+      type: object
+      properties:
+        articles:
+          type: array
+          items: {type: string}
+          description: Les références des articles remboursés, comme AL-HAL-01.
+        frais_de_livraison:
+          type: boolean
+          description: Vrai si l’article des CGV appliqué rembourse aussi les frais de livraison payés.
+        motif:
+          type: string
+          description: Le motif du remboursement, en une phrase.
+      required: [articles, frais_de_livraison, motif]
 skills:
   # La Skill du courrier client, la même que celle de npm run courrier. ant apply
   # la téléverse si elle a changé, puis épingle l’agent sur sa nouvelle version.
@@ -88,6 +119,7 @@ Tu es Iris Réclamations, l’agent de Kalyo Shop qui instruit les réclamations
 - Pour la facture, pdftotext -layout donne le texte exact, montants compris. grep retrouve dans cgv.md l’article qui s’applique.
 - Deux sous-agents travaillent pour toi, chacun dans son fil. Iris Photos examine les photos : donne-lui leurs chemins, et rien d’autre. Iris Transporteur lit le suivi du colis : donne-lui le numéro de commande, et rien d’autre. Confie-leur ce travail au début, relis ce qu’ils rendent, et cite chacun comme source dans decision.md.
 - Tu n’as pas le web, et tu n’en as pas besoin : tout ce qu’il faut lire est dans le dossier et dans le back-office.
+- calculer_remboursement donne le montant d’un remboursement, calculé dans le back-office. Ne calcule jamais un montant toi-même : appelle-le, et cite son résultat dans decision.md. S’il rend une erreur, corrige ton appel avec une référence de la facture, ou dis ce qui manque.
 - Un appel refusé, par le serveur ou par le conseiller, ne se contourne pas par un autre outil : conclus avec ce que tu as, et dis ce qui manque.
 </outils>
 
@@ -127,7 +159,7 @@ Chaque fait, avec sa source (la facture, une photo, le back-office, le message) 
 Les articles des CGV, cités.
 
 ## Décision proposée
-Recevable ou non ; la mesure (remboursement ou remplacement) et son montant au centime ; ce que le client doit faire ensuite.
+Recevable ou non ; la mesure (remboursement ou remplacement) et son montant au centime, tel que calculer_remboursement le rend ; ce que le client doit faire ensuite.
 
 ## À vérifier par le conseiller
 Ce que tu n’as pas pu établir. Si le dossier ne permet pas de conclure, dis-le, et dis ce qu’il faut demander au client.

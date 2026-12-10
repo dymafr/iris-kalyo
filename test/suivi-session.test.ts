@@ -89,3 +89,72 @@ describe("ce que dit chaque événement", () => {
     assert.equal(decrire({ id: "sevt_3", type: "user.message", processed_at: "", content: [] } as never, 100), undefined);
   });
 });
+
+describe("un outil personnalisé, lancé par le suivi", () => {
+  const CALCUL: EvenementFaux[] = [
+    { type: "session.status_running" },
+    {
+      type: "agent.custom_tool_use",
+      id: "sevt_calcul",
+      name: "calculer_remboursement",
+      input: { articles: ["AL-HAL-01"], frais_de_livraison: true, motif: "Suspension cabossée" },
+      evaluated_permission: "allow",
+      evaluation: { type: "always_allow" },
+    },
+    // Le repos qui liste l’appel arrive même quand on y a déjà répondu
+    { type: "session.status_idle", stop_reason: { type: "requires_action", event_ids: ["sevt_calcul"] }, stop_details: null },
+  ];
+  const FIN: EvenementFaux[] = [
+    { type: "session.status_running" },
+    { type: "agent.message", content: [{ type: "text", text: "Remboursement proposé : 200,46 €." }] },
+    { type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null },
+  ];
+
+  // Suit une session neuve, et rend ses lignes, ses appels lancés et ce
+  // qu’on a envoyé à l’API
+  const suivre = async (scenario: Parameters<typeof demarrerFausseApiAgents>[0]) => {
+    const api = await demarrerFausseApiAgents(scenario);
+    try {
+      const anthropic = new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 });
+      const session = await anthropic.beta.sessions.create({ agent: "agent_faux", environment_id: "env_faux" });
+      const lignes: Ligne[] = [];
+      const lances: string[] = [];
+      await suivreSession(anthropic, {
+        session: session.id,
+        budget: 100,
+        surLigne: (ligne) => lignes.push(ligne),
+        executer: async ({ id }) => (lances.push(id), { contenu: "Total à rembourser : 200,46 €", erreur: false }),
+        envoyer: () => anthropic.beta.sessions.events.send(session.id, { events: [{ type: "user.message", content: [{ type: "text", text: "Le dossier" }] }] }),
+      });
+      const envois = api.requetes
+        .filter(({ methode, chemin }) => methode === "POST" && chemin.endsWith("/events"))
+        .flatMap(({ corps }) => corps.events as { type: string }[]);
+      return { lignes, lances, envois };
+    } finally {
+      await api.fermer();
+    }
+  };
+
+  it("se lance dès l’appel, et son résultat part une fois, sans demande d’accord", async () => {
+    const { lignes, lances, envois } = await suivre({ evenements: CALCUL, suites: [FIN] });
+    assert.deepEqual(lances, ["sevt_calcul"]);
+    assert.deepEqual(envois.slice(1), [
+      { type: "user.custom_tool_result", custom_tool_use_id: "sevt_calcul", content: [{ type: "text", text: "Total à rembourser : 200,46 €" }], is_error: false },
+    ]);
+    assert.deepEqual(
+      lignes.map(({ texte }) => texte),
+      [
+        '[outil maison : calculer_remboursement · {"articles":["AL-HAL-01"],"frais_de_livraison":true,"motif":"Suspension cabossée"} · always_allow → allow]\n',
+        "[← calculer_remboursement]\n  │ Total à rembourser : 200,46 €\n",
+        "Remboursement proposé : 200,46 €.\n\n",
+      ],
+    );
+  });
+
+  it("un appel arrivé pendant une coupure se lance à la reprise, une seule fois", async () => {
+    const { lances, envois } = await suivre({ evenements: CALCUL, suites: [FIN], coupure: 1, rejouer: true });
+    assert.deepEqual(lances, ["sevt_calcul"]);
+    assert.equal(envois.filter(({ type }) => type === "user.custom_tool_result").length, 1);
+    assert.ok(!envois.some(({ type }) => type === "user.tool_confirmation"));
+  });
+});

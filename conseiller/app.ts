@@ -7,6 +7,7 @@ import { trouverCommande } from "../kalyo-shop/base.ts";
 import { BUDGET_DOSSIER, fermerSession, type Identifiants, lireIdentifiants, ouvrirSession, premierEnvoi } from "../src/agent-gere.ts";
 import { objectifDuDossier } from "../src/grille.ts";
 import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "../src/memoire.ts";
+import { executerOutil } from "../src/outils-personnalises.ts";
 import { chargerBoutique } from "../src/prompt.ts";
 import { chargerDossier, type Dossier, listerDossiers } from "../src/reclamations.ts";
 import { COURRIER, DECISION, recupererSorties } from "../src/sorties.ts";
@@ -113,6 +114,8 @@ export async function creerConseiller({
           budget: BUDGET_DOSSIER,
           envoyer,
           reprise: !envoyer,
+          // Les outils personnalisés tournent ici, dans le back-office
+          executer: (appel) => executerOutil(dossier, appel),
           surLigne: (ligne) => {
             suivie.lignes.push(ligne);
             diffuser("ligne", ligne, ligne.id);
