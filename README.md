@@ -126,6 +126,7 @@ git switch chapitre-06
 | C16-L05 | `docker compose up -d` dans `traces/` (Jaeger en local), `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` dans le `.env`, puis `npm run nuit -- lancer` et la trace du service `iris-nuit` sur http://localhost:16686 : le span `nuit.lancer` et, dessous, un span du SDK par requête |
 | C16-L06 | `npm run recapitulatif -- 2026-12-08` (par boutique : les décisions de la nuit à valider, les comptes par motif et par transporteur, l’écart avec la veille, et le texte de Claude vérifié chiffre par chiffre), puis `npm run conseiller` (le bloc « Le récapitulatif du matin » de l’écran Réclamations) et les messages déposés dans `donnees/envois/` |
 | C17-L01 | `IRIS_PSEUDONYMES_SECRET` dans le `.env`, puis `npm run rgpd -- inventaire atelier-lumen essai-rgpd` (tout ce qu’Anthropic et Kalyo gardent du client, et combien de temps), `npm run rgpd -- effacer atelier-lumen essai-rgpd` (à blanc), `npm run rgpd -- effacer atelier-lumen essai-rgpd --confirmer`, puis l’inventaire de nouveau, vide ; `npm run rgpd -- purger` (les sessions archivées depuis plus de 90 jours, à blanc) |
+| C17-L02 | `ANTHROPIC_ADMIN_KEY` dans le `.env` (une clé Admin, créée pour l’audit), puis `npm run audit-organisation` (membres et rôles, invitations, espaces et leurs membres, clés d’API et comptes de service, puis les alertes ; code de sortie 1 s’il y a une alerte à traiter) et `npm run audit-organisation -- --json > audit.json` |
 
 ## Les conversations
 
@@ -1260,3 +1261,25 @@ L’effacement ne touche pas la session d’une nuit, qui instruit les dossiers 
 plusieurs clients (`purger` s’en charge), ni les remboursements, écritures de
 paiement de la boutique, ni les dossiers du jeu d’essai du dépôt
 (`reclamations/`) : l’inventaire les montre, avec la raison.
+
+### L’audit de l’organisation
+
+`npm run audit-organisation` (`src/audit-organisation.ts`,
+`src/organisation.ts`) relit l’organisation Anthropic de Kalyo par l’Admin
+API du SDK (`client.organization`), avec la clé Admin `ANTHROPIC_ADMIN_KEY`,
+que ce seul script lit, dans un client à lui. Il ne fait que des lectures :
+ce qu’il trouve se corrige dans la Console.
+
+Il affiche les membres et leur rôle, les invitations, chaque espace de travail
+et ses membres (l’espace par défaut n’a pas de liste de membres), les clés
+d’API (type : personnelle, compte de service ou clé d’espace, l’ancienne
+forme ; portée, statut, expiration, propriétaire) et les comptes de service
+avec l’expiration de leurs clés. La liste des comptes de service demande un
+jeton OAuth `org:admin`, qu’une clé Admin ne remplace pas : avec une clé
+Admin, l’audit les déduit de leurs clés.
+
+Sont « à traiter » : plus de deux admins, une clé d’espace, une clé sans
+expiration, la clé d’un compte qui n’est plus membre ou d’un compte de service
+archivé ; le code de sortie vaut alors 1. Sont « à surveiller » : une clé qui
+expire dans moins de 14 jours, une invitation en attente ou expirée.
+`--json` donne le même audit en JSON, pour le garder d’un mois sur l’autre.
