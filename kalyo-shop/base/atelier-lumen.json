@@ -593,6 +593,25 @@
           { "le": "2026-12-07T10:42:00+01:00", "lieu": "Angers (49)", "etape": "Colis livré", "statut": "livree" }
         ]
       }
+    },
+    {
+      "numero": "KS-105160",
+      "client": "noemie",
+      "passeeLe": "2026-11-03",
+      "destinataire": "Noémie Lambert, 4 rue de la Charité, 69002 Lyon",
+      "articles": [{ "ref": "AL-OPA-01", "nom": "Suspension Opaline, verre soufflé", "prix": 159, "quantite": 1 }],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 159,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23814475721",
+        "prevueLe": "2026-11-10",
+        "evenements": [
+          { "le": "2026-11-04T14:35:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-11-05T06:20:00+01:00", "lieu": "Saint-Priest (69)", "etape": "Colis en transit sur la plateforme", "statut": "en_transit" },
+          { "le": "2026-11-09T11:18:00+01:00", "lieu": "Lyon (69)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
     }
   ]
 }

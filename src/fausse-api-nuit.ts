@@ -185,9 +185,15 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
       return repondre(execution);
     }
 
-    // Les exécutions, les plus récentes d’abord
+    // Les exécutions, les plus récentes d’abord ; has_error=true garde celles
+    // en échec
     if (methode === "GET" && chemin === "/v1/deployment_runs") {
-      return repondre({ data: executions.filter((execution) => !parametres.deployment_id || execution.deployment_id === parametres.deployment_id), next_page: null });
+      const retenues = executions.filter(
+        (execution) =>
+          (!parametres.deployment_id || execution.deployment_id === parametres.deployment_id) &&
+          (parametres.has_error === undefined || Boolean(execution.error) === (parametres.has_error === "true")),
+      );
+      return repondre({ data: retenues, next_page: null });
     }
     const execution = chemin.match(/^\/v1\/deployment_runs\/([^/]+)$/);
     if (execution) {
@@ -201,8 +207,12 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
     const session = surSession?.[1] ? sessions.get(surSession[1]) : undefined;
     if (surSession && !session) return erreur(404, "not_found_error", `session ${surSession[1]} introuvable`);
     const historique = historiques.get(surSession?.[1] ?? "") ?? [];
-    const auRepos = historique.some(({ type }) => type === "session.status_idle" || type === "session.status_terminated");
-    if (session && !surSession?.[2]) return repondre({ ...session, status: auRepos ? "idle" : session.status });
+    const statut = historique.some(({ type }) => type === "session.status_terminated")
+      ? "terminated"
+      : historique.some(({ type }) => type === "session.status_idle")
+        ? "idle"
+        : session?.status;
+    if (session && !surSession?.[2]) return repondre({ ...session, status: statut });
     if (session && surSession?.[2] === "/events") return repondre({ data: historique, next_page: null });
     if (session && surSession?.[2] === "/threads") return repondre({ data: scenario.fils ?? [], next_page: null });
     if (session && surSession?.[1] && surSession[2] === "/events/stream") {

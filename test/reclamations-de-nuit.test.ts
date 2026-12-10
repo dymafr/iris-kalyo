@@ -7,7 +7,7 @@ import { dossiersDeLaJournee, jourAParis } from "../src/file-de-nuit.ts";
 
 // Les réclamations déposées pour la nuit : chacune a sa commande dans le
 // back-office, et ses dates se tiennent avec les CGV de sa boutique
-const JOURNEES: Record<string, number> = { "2026-12-07": 3, "2026-12-08": 40, "2026-12-09": 3 };
+const JOURNEES: Record<string, number> = { "2026-12-07": 3, "2026-12-08": 40, "2026-12-09": 3, "2026-12-10": 3 };
 const dossiers = Object.keys(JOURNEES).flatMap(dossiersDeLaJournee);
 const commandeDe = (dossier: (typeof dossiers)[number]) => {
   const commande = trouverCommande(dossier.boutique, dossier.client, dossier.commande);

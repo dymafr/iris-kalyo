@@ -319,6 +319,28 @@
           { "le": "2026-12-04T11:30:00+01:00", "lieu": "Tours (37)", "etape": "Colis livré", "statut": "livree" }
         ]
       }
+    },
+    {
+      "numero": "KS-301636",
+      "client": "capucine",
+      "passeeLe": "2026-11-30",
+      "destinataire": "Capucine Leroy, 2 rue des Halles, 56000 Vannes",
+      "articles": [
+        { "ref": "TB-EGB-100B", "nom": "Earl Grey de la Brume, 100 g, boîte métal", "prix": 15.9, "quantite": 1 },
+        { "ref": "TB-OGL-100S", "nom": "Oolong Grand Large, 100 g, sachet kraft", "prix": 18.5, "quantite": 1 },
+        { "ref": "TB-SOB-80S", "nom": "Sous-bois, infusion, 80 g, sachet kraft", "prix": 9.5, "quantite": 1 }
+      ],
+      "livraison": { "mode": "Colissimo, colis suivi", "prix": 5.9 },
+      "total": 49.8,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23814475858",
+        "prevueLe": "2026-12-04",
+        "evenements": [
+          { "le": "2026-11-30T16:10:00+01:00", "lieu": "Brest (29)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-12-03T11:30:00+01:00", "lieu": "Vannes (56)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
     }
   ]
 }

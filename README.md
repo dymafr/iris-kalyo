@@ -122,6 +122,7 @@ git switch chapitre-06
 | C16-L01 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Nuit, son environnement, la file de nuit et le déploiement planifié à 4 h, heure de Paris), `npm run nuit -- deposer 2026-12-07` (les trois réclamations du 7 décembre dans la file), `npm run nuit -- etat` (la planification et les prochaines exécutions), `npm run nuit -- lancer` (une exécution tout de suite, suivie jusqu’au repos), puis `npm run nuit -- decisions 2026-12-07` (une décision par dossier) ; `npm run nuit -- pause` et `npm run nuit -- reprise` |
 | C16-L02 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Instructeur créé sur Claude Haiku 5.5, Iris Nuit épinglée sur lui, workflows allumés), `npm run nuit -- deposer 2026-12-08` (les quarante réclamations du 8 décembre), puis `npm run nuit -- lancer` (un run de workflow : la phase « Instruire », un Iris Instructeur par dossier, puis « Contrôler » ; ses fils, son résultat et le coût par modèle) et `npm run nuit -- decisions 2026-12-08` |
 | C16-L03 | `npm run recepteur` (le récepteur des webhooks, sur http://localhost:3500/webhooks/anthropic), puis, sur la machine du serveur MCP, `docker compose up -d --build` dans `deploiement/` (Caddy passe `/webhooks/*` au récepteur, derrière le filtre des adresses d’Anthropic) ; `npm run nuit -- deposer 2026-12-09` pour l’exécution planifiée de la nuit |
+| C16-L04 | `npm run nuit -- deposer 2026-12-10` (les trois réclamations du 10 décembre), puis, après la nuit, `npm run executions` (chaque exécution du déploiement, sa session relue : état, raison du dernier repos, runs, fils en échec, coût ; puis le taux d’erreur des exécutions et des sessions, et les dossiers non couverts par journée), puis `npm run executions -- --en-echec` (les seules exécutions qui n’ont pas créé de session) |
 
 ## Les conversations
 
@@ -1131,3 +1132,26 @@ service `recepteur`) : Caddy lui passe `/webhooks/*`, derrière le même filtre
 des adresses d’Anthropic. Le `.env` de la machine, jamais commité, lui donne
 une clé d’API dédiée, `ANTHROPIC_WEBHOOK_SIGNING_KEY` et `DEPLOIEMENT_NUIT`,
 l’ID du déploiement de nuit pris dans `claude-lock.json`.
+
+### Exécutions, sessions en échec, taux d’erreur
+
+`npm run executions` (`src/executions.ts`) relit les nuits passées.
+
+- Les exécutions du déploiement (`client.beta.deploymentRuns.list`), les plus
+  récentes d’abord : leur date, leur déclenchement (planifiée ou manuelle), et
+  leur session, ou `error.type` quand la session n’a pas pu être créée.
+- Pour chaque session (`src/suivi-executions.ts`) : son état, la raison de son
+  dernier repos (`end_turn`, `budget_reached`, `retries_exhausted`…), ses runs
+  de workflow et leur résultat, ses fils en échec, son coût.
+- Le bilan : les exécutions en échec sur le total, les sessions en échec sur
+  les sessions qui ne tournent plus, et, par journée déposée, les dossiers
+  sans décision dans la file.
+
+Une session est en échec quand elle est terminée, ou au repos pour une autre
+raison que `end_turn` : arrêtée par son budget, à court de reprises. Une
+session qui tourne encore n’entre pas dans le taux. Un run de workflow peut
+finir `completed` avec des fils qui ont échoué : c’est le dernier repos de
+chaque fil qui le dit, et la liste des dossiers non couverts qui le confirme.
+
+`npm run executions -- --en-echec` ne demande que les exécutions en échec
+(`has_error: true`), avec leur message.

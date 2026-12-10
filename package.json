@@ -57,6 +57,7 @@
     "nuit:appliquer": "ant apply agents environments memory_stores deployments",
     "nuit": "tsx --env-file=.env src/nuit.ts",
     "recepteur": "tsx --env-file=.env conseiller/recepteur.ts",
+    "executions": "tsx --env-file=.env src/executions.ts",
     "instruire": "tsx --env-file=.env src/instruire.ts",
     "conseiller": "tsx --env-file=.env conseiller/serveur.ts",
     "versions": "tsx --env-file=.env src/versions.ts",
