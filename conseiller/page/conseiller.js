@@ -24,6 +24,7 @@ const ICONES = {
 
 const $ = (id) => document.getElementById(id);
 let choisi = null;
+let statutChoisi = null;
 let flux = null;
 
 const statutAffiche = (dossier) => (dossier.valideeLe ? "validee" : dossier.statut);
@@ -42,6 +43,10 @@ async function api(chemin, options) {
 // La liste des dossiers, et leur statut
 async function afficherListe() {
   const dossiers = await api("/api/reclamations");
+  // Le dossier ouvert a changé d’état (sa session vient de s’ouvrir) : on le
+  // réaffiche
+  const ouvert = dossiers.find((dossier) => dossier.id === choisi);
+  if (ouvert && ouvert.statut !== statutChoisi) return ouvrir(choisi);
   $("dossiers").replaceChildren(
     ...dossiers.map((dossier) => {
       const element = document.createElement("li");
@@ -54,7 +59,7 @@ async function afficherListe() {
       ligne1.append(dossier.id, statut);
       const ligne2 = document.createElement("span");
       ligne2.className = "ligne2";
-      ligne2.textContent = `${dossier.nomClient} · ${dossier.boutique}`;
+      ligne2.textContent = `${dossier.nomClient} · ${dossier.boutique}${dossier.origine === "chat" ? " · chat" : ""}`;
       bouton.append(ligne1, ligne2);
       bouton.addEventListener("click", () => ouvrir(dossier.id));
       element.append(bouton);
@@ -74,6 +79,7 @@ async function ouvrir(id) {
   }
   choisi = id;
   const dossier = await api(`/api/reclamations/${id}`);
+  statutChoisi = dossier.statut;
   $("vide").hidden = true;
   $("dossier").hidden = false;
   $("titre").textContent = `Réclamation ${dossier.id}`;
@@ -82,6 +88,7 @@ async function ouvrir(id) {
     ["Boutique", dossier.boutique],
     ["Client", dossier.nomClient],
     ["Commande", dossier.commande],
+    ["Origine", dossier.origine === "chat" ? "Chat du site" : "Espace client"],
     ["Déposée le", new Date(dossier.deposeLe).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })],
   ];
   $("infos").replaceChildren(
@@ -237,3 +244,5 @@ $("valider").addEventListener("click", async () => {
 });
 
 await afficherListe();
+// Une réclamation ouverte par le chat apparaît sans recharger la page
+setInterval(() => void afficherListe(), 5000);

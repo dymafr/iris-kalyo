@@ -4,12 +4,15 @@ import type Anthropic from "@anthropic-ai/sdk";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { trouverCommande } from "../kalyo-shop/base.ts";
+import { AUJOURDHUI } from "../kalyo-shop/dates.ts";
 import { BUDGET_DOSSIER, fermerSession, type Identifiants, lireIdentifiants, ouvrirSession, premierEnvoi } from "../src/agent-gere.ts";
 import { objectifDuDossier } from "../src/grille.ts";
 import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "../src/memoire.ts";
 import { apercuRemboursement, executerOutil, REMBOURSER, refusDOffice } from "../src/outils-personnalises.ts";
-import { chargerBoutique } from "../src/prompt.ts";
-import { chargerDossier, type Dossier, listerDossiers } from "../src/reclamations.ts";
+import { TAILLE_MAX_PIECE, TYPES_PIECES } from "../src/pieces.ts";
+import { LONGUEUR_MAX_MESSAGE } from "../src/plafonds.ts";
+import { chargerBoutique, listerBoutiques } from "../src/prompt.ts";
+import { chargerDossier, type Dossier, enregistrerDossier, listerDossiers } from "../src/reclamations.ts";
 import { ouvrirRemboursements, type Remboursements } from "../src/remboursements.ts";
 import { COURRIER, DECISION, recupererSorties } from "../src/sorties.ts";
 import { type AppelEnAttente, type Ligne, suivreSession } from "../src/suivi-session.ts";
@@ -76,6 +79,43 @@ const parametres = {
 interface Route {
   Params: { id: string };
 }
+// Ce que le chat envoie pour ouvrir une réclamation
+interface DepuisLeChat {
+  boutique: string;
+  client: string;
+  commande: string;
+  message: string;
+  piece?: { nom: string; type: string; donnees: string };
+}
+const schemaDepuisLeChat = {
+  type: "object",
+  properties: {
+    boutique: { type: "string", enum: listerBoutiques() },
+    client: { type: "string", pattern: "^[A-Za-z0-9-]{1,64}$" },
+    commande: { type: "string", pattern: "^KS-[0-9]{6}$" },
+    message: { type: "string", minLength: 1, maxLength: LONGUEUR_MAX_MESSAGE },
+    piece: {
+      type: "object",
+      properties: {
+        nom: { type: "string", minLength: 1, maxLength: 200 },
+        type: { type: "string", enum: TYPES_PIECES },
+        donnees: { type: "string", maxLength: Math.ceil((TAILLE_MAX_PIECE * 4) / 3) },
+      },
+      required: ["nom", "type", "donnees"],
+      additionalProperties: false,
+    },
+  },
+  required: ["boutique", "client", "commande", "message"],
+  additionalProperties: false,
+};
+
+// La date de dépôt d’un dossier venu du chat : le jour du back-office
+// (kalyo-shop/dates.ts), à l’heure de Paris
+function maintenant(): string {
+  const heure = new Date().toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+  return `${AUJOURDHUI}T${heure}:00+01:00`;
+}
+
 interface RouteAppel {
   Params: { id: string; appel: string };
   Body: { accord: boolean };
@@ -108,6 +148,7 @@ export async function creerConseiller({
     return {
       id: dossier.id,
       boutique: chargerBoutique(dossier.boutique).nom,
+      idBoutique: dossier.boutique,
       client: dossier.client,
       // Le nom du client, tel que le back-office l’a sur sa commande
       nomClient: trouverCommande(dossier.boutique, dossier.client, dossier.commande)?.destinataire.split(",")[0] ?? dossier.client,
@@ -115,6 +156,7 @@ export async function creerConseiller({
       deposeLe: dossier.deposeLe,
       message: dossier.message,
       pieces: dossier.pieces.map((piece) => basename(piece)),
+      origine: dossier.origine ?? "espace_client",
       statut: ouverte?.statut ?? "a_instruire",
       session: ouverte?.session ?? null,
       valideeLe: ouverte?.validee_le ?? null,
@@ -213,12 +255,11 @@ export async function creerConseiller({
     return resume(chargerDossier(requete.params.id));
   });
 
-  // Le conseiller ouvre la session du dossier : une session par réclamation
-  app.post<Route>("/api/reclamations/:id/instruire", { schema: { params: parametres } }, async (requete, reponse) => {
-    const { id } = requete.params;
-    if (!listerDossiers().includes(id)) return reponse.code(404).send({ message: "Dossier inconnu" });
+  // Ouvre la session d’un dossier : une session par réclamation. Rend l’ID de
+  // la session, ou rien si le dossier a déjà la sienne
+  async function instruireDossier(id: string): Promise<string | undefined> {
     // La place se réserve avant le premier appel à l’API
-    if (registre.lire(id) || enOuverture.has(id)) return reponse.code(409).send({ message: `${id} a déjà sa session` });
+    if (registre.lire(id) || enOuverture.has(id)) return undefined;
     enOuverture.add(id);
     try {
       const dossier = chargerDossier(id);
@@ -232,10 +273,46 @@ export async function creerConseiller({
       });
       registre.ouvrir({ dossier: id, session: session.id, coffre: coffre ?? null, fichiers });
       suivre(dossier, registre.lire(id) as Ouverte, () => anthropic.beta.sessions.events.send(session.id, premierEnvoi(dossier, objectif)));
-      return reponse.code(201).send({ session: session.id });
+      return session.id;
     } finally {
       enOuverture.delete(id);
     }
+  }
+
+  // Le conseiller ouvre la session du dossier
+  app.post<Route>("/api/reclamations/:id/instruire", { schema: { params: parametres } }, async (requete, reponse) => {
+    const { id } = requete.params;
+    if (!listerDossiers().includes(id)) return reponse.code(404).send({ message: "Dossier inconnu" });
+    const session = await instruireDossier(id);
+    if (!session) return reponse.code(409).send({ message: `${id} a déjà sa session` });
+    return reponse.code(201).send({ session });
+  });
+
+  // Le chat ouvre une réclamation pour un client : le dossier est créé, puis
+  // sa session s’ouvre aussitôt. Une commande qui a déjà sa réclamation, venue
+  // du chat ou de l’espace client, pas encore tranchée, ne s’en voit pas
+  // ouvrir une seconde : le chat rend son numéro. Cette
+  // route ne s’ouvre qu’au serveur du chat : en production, sur le réseau
+  // interne de Kalyo, jamais aux navigateurs
+  app.post<{ Body: DepuisLeChat }>("/api/reclamations", { schema: { body: schemaDepuisLeChat } }, async (requete, reponse) => {
+    const { boutique, client, commande, message, piece } = requete.body;
+    if (!trouverCommande(boutique, client, commande)) return reponse.code(422).send({ message: `Aucune commande ${commande} pour ce client` });
+    const ouverte = listerDossiers()
+      .map((id) => chargerDossier(id))
+      .find((dossier) => dossier.boutique === boutique && dossier.client === client && dossier.commande === commande && !registre.lire(dossier.id)?.validee_le);
+    if (ouverte) return reponse.code(200).send({ id: ouverte.id });
+    // La facture que Kalyo a émise pour la commande rejoint le dossier
+    const facture = join("conversations", "factures", `${commande}.pdf`);
+    const dossier = enregistrerDossier(
+      { boutique, client, commande, deposeLe: maintenant(), message, attendu: "", origine: "chat" },
+      piece ? [{ nom: piece.nom, contenu: Buffer.from(piece.donnees, "base64") }] : [],
+      existsSync(facture) ? [facture] : [],
+    );
+    journal(`${dossier.id} : réclamation ouverte depuis le chat de ${chargerBoutique(boutique).nom}`);
+    // La session s’ouvre en arrière-plan : le chat répond au client sans
+    // attendre le téléversement des pièces
+    instruireDossier(dossier.id).catch((erreur) => journal(`${dossier.id} : session non ouverte, ${erreur instanceof Error ? erreur.message : erreur}`));
+    return reponse.code(201).send({ id: dossier.id });
   });
 
   // L’enquête en direct, en Server-Sent Events. Chaque ligne porte l’id de

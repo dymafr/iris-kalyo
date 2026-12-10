@@ -102,6 +102,8 @@ export function messageDuDossier(dossier: Dossier): BetaManagedAgentsUserMessage
     // Un client qui revient sur la même commande ouvre un nouveau dossier
     ...(dossier.id !== dossier.commande ? [`dossier : ${dossier.id}`] : []),
     `déposé le : ${deposeLe}, heure de Paris`,
+    // Un dossier ouvert par le chat : le message est celui que le client y a écrit
+    ...(dossier.origine === "chat" ? ["origine : le chat de la boutique, qui a ouvert la réclamation"] : []),
     "</dossier>",
   ].join("\n");
   const fichiers = fichiersDuDossier(dossier).map(({ montage }) => `${RACINE_MONTAGE}${montage}`);

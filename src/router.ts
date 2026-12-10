@@ -1,4 +1,5 @@
 import { enregistrerTransmission, lireConversation } from "./conversations.ts";
+import { appelleUneReclamation, ouvrirReclamation } from "./escalade.ts";
 import type { Demande } from "./repondre.ts";
 import { type Tri, trier } from "./tri.ts";
 
@@ -9,7 +10,10 @@ export type Suite =
   // Iris a besoin d’une donnée du back-office : un de ses outils la lui donne
   | { type: "outil"; outil: "suivre_commande" | "verifier_retour"; numeroCommande: string }
   // Un conseiller de la boutique reprend la demande
-  | { type: "conseiller"; motif: string };
+  | { type: "conseiller"; motif: string }
+  // Un produit abîmé : le chat ouvre une réclamation, qu’Iris Réclamations
+  // instruit et qu’un conseiller tranche
+  | { type: "reclamation"; motif: string; dossier: string };
 
 // La décision, écrite en code et non demandée au modèle : chaque règle se lit,
 // se teste, et ne coûte aucun appel à l’API.
@@ -50,25 +54,38 @@ export function decrireSuite(suite: Suite): string {
       return `outil ${suite.outil} (${suite.numeroCommande})`;
     case "conseiller":
       return `conseiller (${suite.motif})`;
+    case "reclamation":
+      return `réclamation ${suite.dossier} (${suite.motif})`;
   }
 }
 
 // Avant de répondre : trier la demande, décider de la suite, et transmettre au
 // conseiller ce qui doit l’être
-export async function comprendre({ boutique, client, question }: Demande) {
+export async function comprendre(demande: Demande) {
+  const { boutique, client, question } = demande;
   // Les derniers messages donnent le contexte d’une relance (« elle arrive quand ? »)
   const contexte = lireConversation(boutique, client).slice(-6);
   const { tri, reponse, duree } = await trier(boutique, question, contexte);
-  const suite = decider(tri);
+  let suite = decider(tri);
 
   // Un conseiller reçoit la demande avec son tri, qui lui sert de résumé. Une
   // demande qui appelle un outil reste à Iris : elle consulte le back-office.
-  if (suite.type === "conseiller") enregistrerTransmission(boutique, client, tri);
+  if (suite.type === "conseiller") {
+    enregistrerTransmission(boutique, client, tri);
+    // Un produit abîmé, avec sa commande : le back-office ouvre la réclamation
+    if (appelleUneReclamation(tri)) {
+      const dossier = await ouvrirReclamation(demande, tri);
+      if (dossier) suite = { type: "reclamation", motif: suite.motif, dossier };
+    }
+  }
   return { tri, suite, reponse, duree };
 }
 
 // Ce qu’Iris doit savoir de la suite pour répondre au client
 export function consigneDeSuite(suite: Suite): string | undefined {
+  if (suite.type === "reclamation") {
+    return `Une réclamation vient d’être ouverte pour ce client, dossier ${suite.dossier} : elle est instruite, puis un conseiller de la boutique la tranche et lui écrit. Dis-le au client avec ce numéro de dossier, sans annoncer de décision ni de délai, et sans lui redemander ce qu’il a déjà donné.`;
+  }
   if (suite.type !== "conseiller") return undefined;
   return "Cette demande vient d’être transmise à un conseiller de la boutique, avec un résumé. Dis-le au client, sans lui redemander ce qu’il a déjà donné.";
 }

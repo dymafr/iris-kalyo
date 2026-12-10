@@ -123,6 +123,29 @@
     }
   }
 
+  // La carte d’une réclamation ouverte par le chat : son numéro et son statut,
+  // relu toutes les 15 secondes tant que la décision n’est pas prise
+  function carteReclamation(id) {
+    const carte = document.createElement("div");
+    carte.className = "iris-reclamation";
+    const titre = document.createElement("strong");
+    titre.textContent = `Réclamation ${id} ouverte`;
+    const statut = document.createElement("span");
+    statut.textContent = "Ouverte, en attente d’instruction";
+    carte.append(titre, statut);
+    const relire = async () => {
+      try {
+        const reponse = await fetch(`${api}/reclamations/${id}`);
+        if (reponse.ok) statut.textContent = (await reponse.json()).statut;
+      } catch {
+        // Le statut se relira au prochain tour
+      }
+      if (!statut.textContent.startsWith("Décision prise")) setTimeout(relire, 15_000);
+    };
+    relire();
+    return carte;
+  }
+
   // Envoie un message et affiche la réponse au fil de l’eau (Server-Sent Events)
   async function envoyer(message, piece) {
     bulleClient(message, piece);
@@ -169,6 +192,8 @@
             note.textContent = "Demande transmise à un conseiller de la boutique";
             liste.insertBefore(note, bulle);
           }
+          // Une réclamation ouverte : sa carte, avec son statut
+          if (evenement === "suite" && donnees.type === "reclamation") liste.insertBefore(carteReclamation(donnees.reclamation), bulle);
           // Un outil d’Iris : une ligne d’attente à son début, cochée à sa fin
           if (evenement === "outil" && donnees.etat === "debut") {
             const ligne = document.createElement("div");

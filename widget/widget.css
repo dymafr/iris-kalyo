@@ -149,6 +149,21 @@
 }
 .iris-transmise::before { content: "✓ "; }
 
+/* Une réclamation ouverte par le chat : son numéro et son statut */
+.iris-reclamation {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-left-width: 4px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  background: var(--fond);
+}
+.iris-reclamation span { opacity: 0.8; }
+
 /* Un outil d’Iris : un point qui clignote pendant l’appel, une coche à la fin */
 .iris-outil {
   align-self: flex-start;

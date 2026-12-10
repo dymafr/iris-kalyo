@@ -10,6 +10,7 @@ import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { decrireAppel } from "./outils-iris.ts";
 import { LONGUEUR_MAX_MESSAGE, limiteurDeMessages } from "./plafonds.ts";
 import { detailDePanne, estPassagere, messageDePanne } from "./pannes.ts";
+import { lireStatut } from "./escalade.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 
 // Le serveur du chat : la page de démonstration d’une boutique avec son widget,
@@ -47,6 +48,26 @@ app.get<Conversation>(
   "/api/boutiques/:boutique/conversations/:client",
   { schema: { params: parametres } },
   async (requete) => lireConversation(requete.params.boutique, requete.params.client),
+);
+
+// Le statut d’une réclamation ouverte par le chat, pour le client qui l’a
+// ouverte : une phrase, rien de l’enquête de l’agent
+app.get<{ Params: Conversation["Params"] & { reclamation: string } }>(
+  "/api/boutiques/:boutique/conversations/:client/reclamations/:reclamation",
+  {
+    schema: {
+      params: {
+        ...parametres,
+        properties: { ...parametres.properties, reclamation: { type: "string", pattern: "^KS-[0-9]{6}(-[0-9]+)?$" } },
+        required: [...parametres.required, "reclamation"],
+      },
+    },
+  },
+  async (requete, reponse) => {
+    const { boutique, client, reclamation } = requete.params;
+    const statut = await lireStatut(boutique, client, reclamation).catch(() => undefined);
+    return statut ?? reponse.code(404).send({ message: "Réclamation introuvable" });
+  },
 );
 
 // Un nouveau message : la réponse part au navigateur en Server-Sent Events
@@ -116,7 +137,8 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
         { boutique, client, tri, piece: piece && { nom: piece.nom, type: piece.type }, dureeTri: Math.round(duree) },
         `Demande triée, suite : ${decrireSuite(suite)}`,
       );
-      envoyer("suite", { type: suite.type });
+      // Une réclamation ouverte : le widget affiche son numéro et son statut
+      envoyer("suite", { type: suite.type, ...(suite.type === "reclamation" && { reclamation: suite.dossier }) });
 
       // Le texte au fil de l’eau, et les sources de chaque passage cité
       const { message, tours, preparation } = await repondreEnDirect(demande, suite, {
