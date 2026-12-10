@@ -25,6 +25,10 @@ export interface ScenarioNuit {
   usage?: Record<string, unknown>;
   // Les fils de la session, rendus par GET /v1/sessions/{id}/threads
   fils?: Record<string, unknown>[];
+  // Des exécutions passées, les plus récentes d’abord, et des sessions déjà
+  // là, avec leur historique
+  executions?: Record<string, unknown>[];
+  sessions?: { session: Record<string, unknown>; evenements: EvenementFaux[] }[];
 }
 
 export const DEPLOIEMENT_FAUX = "depl_faux_nuit";
@@ -33,11 +37,19 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
   const requetes: RequeteAgents[] = [];
   // La file de nuit, par chemin
   const memoires = new Map<string, Record<string, unknown>>();
-  const executions: Record<string, unknown>[] = [];
+  const executions: Record<string, unknown>[] = [...(scenario.executions ?? [])];
   const sessions = new Map<string, Record<string, unknown>>();
   const historiques = new Map<string, Record<string, unknown>[]>();
+  for (const { session, evenements } of scenario.sessions ?? []) {
+    sessions.set(String(session.id), { type: "session", status: "idle", ...session });
+    historiques.set(
+      String(session.id),
+      evenements.map((evenement, rang) => ({ id: `sevt_${String(session.id)}_${rang + 1}`, processed_at: "2026-12-09T03:20:00Z", ...evenement })),
+    );
+  }
   const flux = new Set<ServerResponse>();
   const suites = new Map<string, EvenementFaux[]>();
+  let lancees = 0;
   let numero = 0;
   const maintenant = () => new Date().toISOString();
   const deploiement: Record<string, unknown> = {
@@ -141,7 +153,7 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
     // Une exécution manuelle : la session naît en cours, avec tout ce que la
     // nuit y fera, et la file reçoit ce qu’Iris Nuit y écrit
     if (surDeploiement?.[2] === "run") {
-      const session = `sesn_faux_nuit_${sessions.size + 1}`;
+      const session = `sesn_faux_nuit_${(lancees += 1)}`;
       const execution = {
         type: "deployment_run",
         id: `drun_faux_${executions.length + 1}`,

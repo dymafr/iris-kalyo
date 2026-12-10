@@ -1,7 +1,8 @@
 # Le serveur MCP du back-office, sur une machine à vous : docker compose up -d
 # dans ce dossier, docker compose down pour tout arrêter. Un fichier .env, à
 # côté (jamais commité), donne MCP_KALYO_SHOP_HOTE, MCP_KALYO_SHOP_SECRET et,
-# si besoin, IP_EN_PLUS.
+# si besoin, IP_EN_PLUS ; pour le récepteur des webhooks, ANTHROPIC_API_KEY,
+# ANTHROPIC_WEBHOOK_SIGNING_KEY et DEPLOIEMENT_NUIT.
 name: mcp-kalyo-shop
 services:
   # Le seul service exposé : HTTPS sur le nom public, et le filtre des adresses IP
@@ -41,5 +42,24 @@ services:
     environment:
       KALYO_SHOP_URL: http://0.0.0.0:3100
 
+  # Le récepteur des webhooks d’Anthropic : aucun port publié, Caddy lui passe
+  # /webhooks/*. Une clé d’API à lui, pour cette machine seule : il relit les
+  # exécutions, le déploiement et les sessions de nuit. Les événements déjà
+  # reçus sont gardés dans un volume, d’un redémarrage à l’autre
+  recepteur:
+    build:
+      context: ..
+      dockerfile: deploiement/Dockerfile
+    restart: unless-stopped
+    command: ["./node_modules/.bin/tsx", "conseiller/recepteur.ts"]
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?une clé d’API dédiée à cette machine}
+      ANTHROPIC_WEBHOOK_SIGNING_KEY: ${ANTHROPIC_WEBHOOK_SIGNING_KEY:?le secret du point d’arrivée, créé dans la Console}
+      DEPLOIEMENT_NUIT: ${DEPLOIEMENT_NUIT:?l’ID du déploiement de nuit, dans claude-lock.json}
+      HOTE_RECEPTEUR: 0.0.0.0
+    volumes:
+      - recepteur:/app/donnees
+
 volumes:
   caddy:
+  recepteur:

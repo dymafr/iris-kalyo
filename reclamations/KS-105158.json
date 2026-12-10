@@ -1,0 +1,9 @@
+{
+  "boutique": "atelier-lumen",
+  "client": "ambre",
+  "commande": "KS-105158",
+  "deposeLe": "2026-12-09T08:40:00+01:00",
+  "message": "Bonjour, l’abat-jour de ma lampe Dune, livrée lundi, est cabossé sur le côté. Photo jointe. Je souhaite un remboursement. Ambre Giraud",
+  "pieces": ["conversations/photos/colis-abime.jpg"],
+  "attendu": "Recevable (article 8) : livrée le lundi 7 décembre, signalée le 9 décembre, dans les trois jours ouvrés, avec une photo du produit et de son emballage. Ambre choisit le remboursement : 139,00 €, frais de livraison compris (livraison offerte). Un conseiller d’Atelier Lumen valide la décision (articles 10 et 13)."
+}

@@ -12,6 +12,10 @@ RUN npm ci
 COPY src ./src
 COPY kalyo-shop ./kalyo-shop
 COPY mcp-kalyo-shop ./mcp-kalyo-shop
+# Le récepteur des webhooks
+COPY conseiller ./conseiller
+# Son registre SQLite s’écrit dans donnees/, monté en volume
+RUN mkdir donnees && chown node:node donnees
 
 # Le processus ne tourne pas en root
 USER node

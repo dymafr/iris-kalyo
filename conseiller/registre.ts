@@ -34,6 +34,11 @@ export function ouvrirRegistre(chemin = "donnees/iris.sqlite") {
       ouverte_le TEXT NOT NULL DEFAULT (datetime('now')),
       validee_le TEXT
     );
+    CREATE TABLE IF NOT EXISTS webhooks (
+      evenement TEXT PRIMARY KEY,
+      type TEXT NOT NULL,
+      recu_le TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
   const lire = (ligne: Record<string, unknown> | undefined): Ouverte | undefined =>
     ligne ? ({ ...ligne, fichiers: JSON.parse(String(ligne.fichiers)) } as Ouverte) : undefined;
@@ -47,6 +52,10 @@ export function ouvrirRegistre(chemin = "donnees/iris.sqlite") {
         .run(dossier, session, coffre, JSON.stringify(fichiers)),
     changerStatut: (dossier: string, statut: Statut) => void base.prepare("UPDATE reclamations SET statut = ? WHERE dossier = ?").run(statut, dossier),
     valider: (dossier: string) => void base.prepare("UPDATE reclamations SET validee_le = datetime('now') WHERE dossier = ?").run(dossier),
+    // Un événement de webhook reçu : vrai la première fois, faux pour une
+    // nouvelle livraison du même événement (même event.id)
+    noterWebhook: (evenement: string, type: string) =>
+      base.prepare("INSERT OR IGNORE INTO webhooks (evenement, type) VALUES (?, ?)").run(evenement, type).changes === 1,
   };
 }
 

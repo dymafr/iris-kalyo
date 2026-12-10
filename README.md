@@ -121,6 +121,7 @@ git switch chapitre-06
 | C15-L04 | `npm run kalyo-shop`, `npm run conseiller` et `npm run serveur`, chacun dans son terminal, puis, dans le widget d’Atelier Lumen avec `localStorage.setItem("iris-client-atelier-lumen", "jules")` : « La lampe reçue hier sent le brûlé dès que je l’allume, et l’interrupteur devient brûlant. Commande KS-105012. » (le chat ouvre la réclamation KS-105012 dans `donnees/reclamations/`, Iris donne son numéro et la carte du widget affiche son statut ; dans le back-office, la réclamation venue du chat et son enquête en direct) |
 | C16-L01 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Nuit, son environnement, la file de nuit et le déploiement planifié à 4 h, heure de Paris), `npm run nuit -- deposer 2026-12-07` (les trois réclamations du 7 décembre dans la file), `npm run nuit -- etat` (la planification et les prochaines exécutions), `npm run nuit -- lancer` (une exécution tout de suite, suivie jusqu’au repos), puis `npm run nuit -- decisions 2026-12-07` (une décision par dossier) ; `npm run nuit -- pause` et `npm run nuit -- reprise` |
 | C16-L02 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Instructeur créé sur Claude Haiku 5.5, Iris Nuit épinglée sur lui, workflows allumés), `npm run nuit -- deposer 2026-12-08` (les quarante réclamations du 8 décembre), puis `npm run nuit -- lancer` (un run de workflow : la phase « Instruire », un Iris Instructeur par dossier, puis « Contrôler » ; ses fils, son résultat et le coût par modèle) et `npm run nuit -- decisions 2026-12-08` |
+| C16-L03 | `npm run recepteur` (le récepteur des webhooks, sur http://localhost:3500/webhooks/anthropic), puis, sur la machine du serveur MCP, `docker compose up -d --build` dans `deploiement/` (Caddy passe `/webhooks/*` au récepteur, derrière le filtre des adresses d’Anthropic) ; `npm run nuit -- deposer 2026-12-09` pour l’exécution planifiée de la nuit |
 
 ## Les conversations
 
@@ -1088,3 +1089,45 @@ ses fils créés et finis, son résultat, puis le coût des jetons par modèle :
 chaque fil a son usage (`client.beta.sessions.threads.list`), recalculé au prix
 public par `src/cout.ts`, parce que le coût que l’API donne à un fil est
 arrondi au cent.
+
+### Les webhooks : savoir sans regarder
+
+L’exécution de 4 h tourne sans personne. Plutôt que d’interroger l’API, on
+laisse Anthropic prévenir : un point d’arrivée (endpoint) créé dans la Console,
+page Webhooks des réglages (`platform.claude.com/settings/webhooks`), pour un
+espace de travail, avec son URL publique
+(`https://<MCP_KALYO_SHOP_HOTE>/webhooks/anthropic`) et les types
+d’événements à recevoir. La Console montre une seule fois son secret de
+signature (`whsec_…`), qui va dans `ANTHROPIC_WEBHOOK_SIGNING_KEY`.
+
+`conseiller/webhooks.ts` est la route `POST /webhooks/anthropic`, un plugin
+Fastify qui lit le corps brut : la signature se calcule sur les octets reçus.
+
+- `client.beta.webhooks.unwrap(corps, { headers })` vérifie la signature
+  (en-têtes `webhook-id`, `webhook-timestamp`, `webhook-signature`) et refuse
+  une charge de plus de 5 minutes : réponse 400.
+- Un événement déjà reçu (même `event.id`, gardé dans le registre SQLite) est
+  accepté et ignoré : l’API peut livrer deux fois le même.
+- La réponse 200 part tout de suite, le traitement suit. Jamais de
+  redirection : une réponse 3xx désactive le point d’arrivée.
+- L’événement ne porte que le type et l’ID de l’objet : le récepteur relit
+  l’objet (`src/webhooks.ts`), qui dit où on en est quel que soit l’ordre
+  d’arrivée.
+
+| Événement | Ce que fait le récepteur |
+| --- | --- |
+| `deployment_run.succeeded` | relit l’exécution, note sa session |
+| `deployment_run.failed` | relit l’exécution, alerte avec `error.type` |
+| `deployment.paused` | relit le déploiement, alerte avec la raison de la pause |
+| `session.status_idled` | relit la session ; si son `deployment_id` est celui de la nuit, relit ses événements : repos `end_turn` sans run ouvert, la nuit est terminée |
+| les autres | acceptés, ignorés |
+
+Les événements `deployment_run.*` ne partent que pour les exécutions
+planifiées : `npm run nuit -- lancer` n’en envoie pas.
+
+`conseiller/recepteur.ts` sert la route seule (`npm run recepteur`). En
+production, il tourne à côté du serveur MCP (`deploiement/compose.yaml`,
+service `recepteur`) : Caddy lui passe `/webhooks/*`, derrière le même filtre
+des adresses d’Anthropic. Le `.env` de la machine, jamais commité, lui donne
+une clé d’API dédiée, `ANTHROPIC_WEBHOOK_SIGNING_KEY` et `DEPLOIEMENT_NUIT`,
+l’ID du déploiement de nuit pris dans `claude-lock.json`.
