@@ -123,6 +123,7 @@ git switch chapitre-06
 | C16-L02 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Instructeur créé sur Claude Haiku 5.5, Iris Nuit épinglée sur lui, workflows allumés), `npm run nuit -- deposer 2026-12-08` (les quarante réclamations du 8 décembre), puis `npm run nuit -- lancer` (un run de workflow : la phase « Instruire », un Iris Instructeur par dossier, puis « Contrôler » ; ses fils, son résultat et le coût par modèle) et `npm run nuit -- decisions 2026-12-08` |
 | C16-L03 | `npm run recepteur` (le récepteur des webhooks, sur http://localhost:3500/webhooks/anthropic), puis, sur la machine du serveur MCP, `docker compose up -d --build` dans `deploiement/` (Caddy passe `/webhooks/*` au récepteur, derrière le filtre des adresses d’Anthropic) ; `npm run nuit -- deposer 2026-12-09` pour l’exécution planifiée de la nuit |
 | C16-L04 | `npm run nuit -- deposer 2026-12-10` (les trois réclamations du 10 décembre), puis, après la nuit, `npm run executions` (chaque exécution du déploiement, sa session relue : état, raison du dernier repos, runs, fils en échec, coût ; puis le taux d’erreur des exécutions et des sessions, et les dossiers non couverts par journée), puis `npm run executions -- --en-echec` (les seules exécutions qui n’ont pas créé de session) |
+| C16-L05 | `docker compose up -d` dans `traces/` (Jaeger en local), `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` dans le `.env`, puis `npm run nuit -- lancer` et la trace du service `iris-nuit` sur http://localhost:16686 : le span `nuit.lancer` et, dessous, un span du SDK par requête |
 
 ## Les conversations
 
@@ -1155,3 +1156,33 @@ chaque fil qui le dit, et la liste des dossiers non couverts qui le confirme.
 
 `npm run executions -- --en-echec` ne demande que les exécutions en échec
 (`has_error: true`), avec leur message.
+
+### Des traces OpenTelemetry
+
+Le SDK d’Anthropic émet un span par requête (`anthropic.deployments.run`,
+`anthropic.sessions.events.stream`…) dans le fournisseur de traceurs que
+l’application enregistre. `src/traces.ts` l’enregistre :
+`demarrerTraces(service)` exporte en OTLP/HTTP vers
+`OTEL_EXPORTER_OTLP_ENDPOINT`, et ne fait rien sans cette variable.
+
+- Un gestionnaire de contexte range les spans du SDK sous le span actif ;
+  `dansUnSpan(nom, attributs, travail)` ouvre le nôtre autour d’un travail.
+  `npm run nuit -- lancer` se trace sous `nuit.lancer`, avec le déploiement,
+  l’exécution et la session en attributs (`kalyo.*`).
+- Les appels sur la session portent son ID comme ID de conversation
+  (`openTelemetry: { conversationId }` dans les options de la requête, écrit
+  dans `gen_ai.conversation.id`).
+- Le SDK envoie aussi le contexte de la trace à l’API (en-tête `traceparent`).
+- Contenu par défaut : métadonnées seulement. Ni prompt ni réponse ne quitte
+  le poste.
+- À la fin de la commande, `arreter()` envoie les derniers spans.
+
+Les paquets sont ceux de la ligne 3 d’OpenTelemetry pour JavaScript :
+`@opentelemetry/sdk-trace` (qui remplace `@opentelemetry/sdk-trace-node`,
+déprécié), `@opentelemetry/context-async-hooks`, `@opentelemetry/core` (les
+propagateurs), `@opentelemetry/resources`, `@opentelemetry/exporter-trace-otlp-http`
+et `@opentelemetry/api`.
+
+`traces/compose.yaml` lance Jaeger (`jaegertracing/jaeger:2.23.0`) sur ce
+poste : l’interface sur http://localhost:16686, l’arrivée OTLP/HTTP sur le
+port 4318. Les traces restent en mémoire : `docker compose down` les efface.

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { lienConsole, resumerUsage } from "./agent-gere.ts";
 import { coutParModele, decrireDeploiement, decrireExecution, lancerNuit } from "./deploiement.ts";
 import { deposerJournee, dossiersDeLaJournee, lireDecisions, lireIdentifiantsNuit } from "./file-de-nuit.ts";
+import { demarrerTraces } from "./traces.ts";
 
 // Le traitement de nuit, depuis le terminal. Les ID du store et du
 // déploiement viennent de claude-lock.json (npm run nuit:appliquer) :
@@ -10,7 +11,10 @@ import { deposerJournee, dossiersDeLaJournee, lireDecisions, lireIdentifiantsNui
 //   npm run nuit -- lancer                une exécution tout de suite, suivie
 //   npm run nuit -- pause | reprise       suspendre la planification, la rétablir
 //   npm run nuit -- decisions 2026-12-07  les décisions de la nuit
+// Avec OTEL_EXPORTER_OTLP_ENDPOINT, chaque commande se trace (src/traces.ts)
 const [commande = "etat", argument] = process.argv.slice(2);
+// Avant le client : ses requêtes se tracent dès la première
+const traces = demarrerTraces("iris-nuit");
 const anthropic = new Anthropic();
 const { file, deploiement } = lireIdentifiantsNuit();
 
@@ -87,3 +91,4 @@ switch (commande) {
   default:
     throw new Error(`Commande inconnue : ${commande}. Commandes : deposer, etat, lancer, pause, reprise, decisions`);
 }
+await traces.arreter();

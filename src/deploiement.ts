@@ -4,6 +4,7 @@ import type { BetaManagedAgentsDeployment } from "@anthropic-ai/sdk/resources/be
 import type { BetaManagedAgentsSessionThread } from "@anthropic-ai/sdk/resources/beta/sessions/threads/threads";
 import { calculerCout } from "./cout.ts";
 import { type Ligne, dollars, suivreSession } from "./suivi-session.ts";
+import { dansUnSpan } from "./traces.ts";
 
 // Le déploiement de nuit (deployments/nuit.md) : son état, ses exécutions, et
 // une exécution lancée à la main, suivie jusqu’au repos de sa session
@@ -68,15 +69,22 @@ export function coutParModele(fils: BetaManagedAgentsSessionThread[]) {
 
 // Lance une exécution hors planning, puis suit sa session : elle tourne déjà
 // quand deployments.run rend la main, le suivi commence donc par son
-// historique (reprise)
-export async function lancerNuit(client: Anthropic, deploiement: string, surLigne: (ligne: Ligne) => void = () => {}) {
-  const execution = await client.beta.deployments.run(deploiement);
-  if (!execution.session_id) throw new Error(`L’exécution ${execution.id} n’a pas créé de session : ${execution.error?.type ?? "raison inconnue"}`);
-  const { budget } = await client.beta.deployments.retrieve(deploiement);
-  const plafond = budget ? Number(budget.max_list_cost.amount) : 0;
-  const fin = await suivreSession(client, { session: execution.session_id, budget: plafond, reprise: true, surLigne });
-  const session = await client.beta.sessions.retrieve(execution.session_id);
-  const fils: BetaManagedAgentsSessionThread[] = [];
-  for await (const fil of client.beta.sessions.threads.list(execution.session_id)) fils.push(fil);
-  return { execution, session, fils, ...fin };
+// historique (reprise). Tout se trace sous un span nuit.lancer, et les appels
+// sur la session portent son ID comme ID de conversation
+export function lancerNuit(client: Anthropic, deploiement: string, surLigne: (ligne: Ligne) => void = () => {}) {
+  return dansUnSpan("nuit.lancer", { "kalyo.deploiement": deploiement }, async (span) => {
+    const execution = await client.beta.deployments.run(deploiement);
+    span.setAttribute("kalyo.execution", execution.id);
+    if (!execution.session_id) throw new Error(`L’exécution ${execution.id} n’a pas créé de session : ${execution.error?.type ?? "raison inconnue"}`);
+    const id = execution.session_id;
+    span.setAttribute("kalyo.session", id);
+    const conversation = { openTelemetry: { conversationId: id } };
+    const { budget } = await client.beta.deployments.retrieve(deploiement);
+    const plafond = budget ? Number(budget.max_list_cost.amount) : 0;
+    const fin = await suivreSession(client, { session: id, budget: plafond, reprise: true, surLigne, conversation: id });
+    const session = await client.beta.sessions.retrieve(id, {}, conversation);
+    const fils: BetaManagedAgentsSessionThread[] = [];
+    for await (const fil of client.beta.sessions.threads.list(id, {}, conversation)) fils.push(fil);
+    return { execution, session, fils, ...fin };
+  });
 }

@@ -200,6 +200,9 @@ export interface OptionsSuivi {
   // Dit combien d’événements l’historique a rendus à chaque reprise
   surReprise?: (relus: number) => void;
   signal?: AbortSignal;
+  // L’ID qui relie les spans du SDK de ce suivi dans les traces
+  // (gen_ai.conversation.id) : en général, celui de la session
+  conversation?: string;
 }
 
 // Un run de workflow lancé par l’agent : son nom, ses phases, les fils qu’il a
@@ -261,7 +264,12 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
     envoyer,
     surReprise = () => {},
     signal,
+    conversation,
   } = options;
+  // L’ID de conversation des traces, dans les options de chaque requête ; le
+  // flux et l’historique prennent aussi le signal d’arrêt
+  const requete = conversation ? { openTelemetry: { conversationId: conversation } } : {};
+  const lecture = { ...requete, signal };
   const vus = new Set<string>(); // les événements déjà lus
   const lignes = new Set<string>(); // les lignes déjà écrites
   const enAttente = new Map<string, AppelEnAttente>(); // les appels qui demandent un accord
@@ -340,9 +348,13 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
     let resultat: Resultat;
     try {
       resultat = await executer(appel);
-      await client.beta.sessions.events.send(session, {
-        events: [{ type: "user.custom_tool_result", custom_tool_use_id: id, content: [{ type: "text", text: resultat.contenu }], is_error: resultat.erreur }],
-      });
+      await client.beta.sessions.events.send(
+        session,
+        {
+          events: [{ type: "user.custom_tool_result", custom_tool_use_id: id, content: [{ type: "text", text: resultat.contenu }], is_error: resultat.erreur }],
+        },
+        requete,
+      );
     } catch (erreur) {
       // Pas envoyé : l’appel se relancera à la reprise. Un outil qui a déjà
       // agi doit donc rendre le même résultat pour le même appel
@@ -384,7 +396,7 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
             : { type: "user.tool_confirmation", tool_use_id: id, result: "deny", deny_message: reponse },
         );
       }
-      if (reponses.length) await client.beta.sessions.events.send(session, { events: reponses });
+      if (reponses.length) await client.beta.sessions.events.send(session, { events: reponses }, requete);
       for (const { tool_use_id: id } of reponses) repondus.add(id);
       // Un outil personnalisé accordé tourne maintenant : la confirmation est
       // partie, son résultat suit
@@ -399,7 +411,7 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
         ecrire({ id: `budget:${etat.plafond}`, genre: "budget", texte: `[budget atteint : ${dollars(etat.depense)} sur ${dollars(etat.plafond)}, la session reste au repos]\n` });
         return "plafond";
       }
-      await client.beta.sessions.update(session, { budget: budgetEnCents(nouveau) });
+      await client.beta.sessions.update(session, { budget: budgetEnCents(nouveau) }, requete);
       ecrire({ id: `budget:${nouveau}`, genre: "budget", texte: `[budget relevé à ${dollars(nouveau)}]\n` });
       etat.plafond = nouveau;
       return undefined;
@@ -408,7 +420,7 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
     // à l’instruction : on attend tant que la session dit le correcteur au
     // travail
     if (objectif && !evaluations.some(({ resultat }) => evaluationFinale(resultat))) {
-      const { outcome_evaluations: enCours } = await client.beta.sessions.retrieve(session);
+      const { outcome_evaluations: enCours } = await client.beta.sessions.retrieve(session, {}, requete);
       if (enCours.some(({ result }) => ["pending", "running", "evaluating"].includes(result))) return undefined;
     }
     // Un run de workflow encore ouvert travaille sans l’agent : son repos
@@ -425,14 +437,14 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
     try {
       // Le flux s’ouvre d’abord : il garde tout ce qui arrive pendant qu’on
       // relit l’historique
-      const flux = await client.beta.sessions.events.stream(session, {}, { signal });
+      const flux = await client.beta.sessions.events.stream(session, {}, lecture);
       try {
         if (reprendre) {
           // L’historique : tout ce qui s’est passé pendant la coupure. On le
           // lit sans agir, puis on reprend là où la session en est
           let dernier: BetaManagedAgentsSessionEvent | undefined;
           let relus = 0;
-          for await (const evenement of client.beta.sessions.events.list(session, {}, { signal })) {
+          for await (const evenement of client.beta.sessions.events.list(session, {}, lecture)) {
             relus += 1;
             if (evenement.type.startsWith("session.status_")) dernier = evenement;
             if (!vus.has(evenement.id)) noter(evenement);

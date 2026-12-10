@@ -1,0 +1,12 @@
+# Jaeger, en local, pour lire les traces d’Iris : docker compose up -d dans ce
+# dossier, puis http://localhost:16686. Les spans arrivent en OTLP/HTTP sur le
+# port 4318 : OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 dans le .env.
+# Les traces restent en mémoire : docker compose down les efface.
+name: traces-iris
+services:
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      # Sur ce poste seulement : l’interface, puis l’arrivée OTLP/HTTP
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4318:4318"
