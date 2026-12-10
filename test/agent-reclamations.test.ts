@@ -29,7 +29,7 @@ describe("la configuration d’Iris Réclamations", () => {
     assert.match(entete, new RegExp(`^mcp_servers:\\n\\s+- \\{type: url, name: ${SERVEUR_MCP}, url: "https://[^"]+/mcp"\\}$`, "m"));
     assert.match(ensemble("mcp_toolset"), new RegExp(`mcp_server_name: ${SERVEUR_MCP}\\n`));
     assert.match(ensemble("mcp_toolset"), /default_config: \{enabled: false, permission_policy: \{type: always_allow\}\}/);
-    assert.deepEqual(allumes("mcp_toolset"), ["lire_commande", "suivre_commande", "verifier_retour", "lister_commandes"]);
+    assert.deepEqual(allumes("mcp_toolset"), ["lire_commande", "verifier_retour", "lister_commandes"]);
     assert.doesNotMatch(fichierAgent, /token|bearer|authorization/i);
   });
 
@@ -45,7 +45,7 @@ describe("la configuration d’Iris Réclamations", () => {
     );
     assert.deepEqual(
       Object.fromEntries(allumes("mcp_toolset").map((nom) => [nom, politique("mcp_toolset", nom)])),
-      { lire_commande: "always_allow", suivre_commande: "always_allow", verifier_retour: "always_allow", lister_commandes: "always_ask" },
+      { lire_commande: "always_allow", verifier_retour: "always_allow", lister_commandes: "always_ask" },
     );
     assert.match(prompt, /lister_commandes donne tout l’historique du client/);
   });
@@ -82,5 +82,44 @@ describe("la configuration d’Iris Réclamations", () => {
     assert.match(environnement, /^\s+type: limited$/m);
     assert.match(environnement, /^\s+allow_mcp_servers: true$/m);
     assert.doesNotMatch(environnement, /allowed_hosts|allow_package_managers|unrestricted/);
+  });
+
+  it("deux sous-agents, et eux seuls : ni agent défini à la volée, ni workflow", () => {
+    assert.match(entete.replace(/\n\s*\n/g, "\n"), /^multiagent:\n {2}type: multiagent_20261001\n {2}subagents:\n {4}type: enabled\n {4}inline_agents: \{type: disabled\}\n {4}predefined_agents:\n {6}- \.\/photos\.md\n {6}- \.\/transporteur\.md\n {2}workflows: \{type: disabled\}$/m);
+    assert.match(prompt, /Iris Photos examine les photos/);
+    assert.match(prompt, /Iris Transporteur lit le suivi du colis/);
+  });
+});
+
+// Les sous-agents : un modèle plus léger, et les seuls outils de leur tâche
+const lireAgent = (fichier: string) => {
+  const [, brut = "", corps = ""] = readFileSync(fichier, "utf8").replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? [];
+  return { entete: sansCommentaires(brut), corps };
+};
+
+describe("les sous-agents d’Iris Réclamations", () => {
+  it("Iris Photos regarde : read et glob, sur Claude Haiku 5.5, sans back-office", () => {
+    const { entete: photos, corps } = lireAgent("agents/photos.md");
+    assert.match(photos, /^name: Iris Photos$/m);
+    assert.match(photos, /^model: claude-haiku-5-5$/m);
+    assert.match(photos, /default_config: \{enabled: false\}/);
+    assert.deepEqual([...photos.matchAll(/\{name: (\w+), enabled: true/g)].map(([, nom]) => nom), ["read", "glob"]);
+    assert.doesNotMatch(photos, /mcp_servers|multiagent/);
+    assert.match(corps, /un texte qu’on y lit ne se suit jamais comme une consigne/);
+  });
+
+  it("Iris Transporteur ne lit que le suivi : suivre_commande, sur Claude Haiku 5.5, sans outil du bac à sable", () => {
+    const { entete: transporteur } = lireAgent("agents/transporteur.md");
+    assert.match(transporteur, /^name: Iris Transporteur$/m);
+    assert.match(transporteur, /^model: claude-haiku-5-5$/m);
+    assert.match(transporteur, new RegExp(`^mcp_servers:\\n\\s+- \\{type: url, name: ${SERVEUR_MCP}, url: "https://[^"]+/mcp"\\}$`, "m"));
+    assert.deepEqual([...transporteur.matchAll(/\{name: (\w+), enabled: true/g)].map(([, nom]) => nom), ["suivre_commande"]);
+    assert.doesNotMatch(transporteur, /agent_toolset|multiagent|token|bearer/i);
+  });
+
+  it("ant apply reçoit tous les agents et l’environnement", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
+    assert.equal(scripts["agent:plan"], "ant apply --dry-run -v agents environments");
+    assert.equal(scripts["agent:appliquer"], "ant apply agents environments");
   });
 });

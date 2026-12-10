@@ -113,6 +113,7 @@ git switch chapitre-06
 | C13-L04 | `npm run instruire -- KS-301536` et `npm run instruire -- KS-203344` (trois boutiques, trois formats : chaque courrier relu contre les mentions obligatoires de sa boutique) |
 | C14-L01 | `npm run agent:appliquer` (le prompt lit la mémoire du client), puis `npm run instruire -- KS-104950` (la session écrit la fiche du dossier dans la mémoire de Noé), `npm run memoire -- KS-104950` (les fiches et qui les a écrites), puis `npm run instruire -- KS-104950-2` (Noé revient : la session relit sa fiche) |
 | C14-L02 | `npm run instruire -- KS-203344` (la session reçoit un objectif et la grille de Bivouac Boréal ; un correcteur juge `decision.md` et `courrier.md`, et l’agent reprend tant qu’un critère manque) |
+| C14-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (Iris Photos et Iris Transporteur créés sur Claude Haiku 5.5, Iris Réclamations épinglée sur eux), puis `npm run instruire -- KS-301536` (les photos et le suivi confiés aux sous-agents) |
 
 ## Les conversations
 
@@ -933,4 +934,32 @@ résultat (`satisfied`, `needs_revision`, `max_iterations_reached`, `failed`
 si la grille ne s’applique pas aux sorties) et l’explication du correcteur.
 `npm test` vérifie que chaque grille ne cite que des articles qui existent
 dans les CGV de sa boutique.
+
+### Deux sous-agents sur un modèle plus léger
+
+Décrire une photo ou recopier le suivi d’un colis ne demande pas le modèle qui
+instruit. Iris Réclamations confie ces deux tâches à des sous-agents, chacun
+dans son propre fil (session thread), avec son propre contexte, sur Claude
+Haiku 5.5 :
+
+- `agents/photos.md`, Iris Photos : `read` et `glob`, rien d’autre ; il décrit
+  le produit, le dommage et l’emballage sur chaque photo ;
+- `agents/transporteur.md`, Iris Transporteur : le serveur MCP du back-office,
+  avec le seul outil `suivre_commande`.
+
+Le bloc `multiagent` de `agents/iris-reclamations.md` les liste par leur
+chemin (`predefined_agents`) ; `ant apply` crée les deux agents, puis épingle
+Iris Réclamations sur leur version. Les agents définis à la volée
+(`inline_agents`) et les workflows sont éteints : l’agent ne délègue qu’à ces
+deux-là. Le suivi du colis passe tout entier au transporteur : Iris
+Réclamations n’a plus `suivre_commande`. Les sous-agents partagent le bac à
+sable, les fichiers montés et le coffre de la session : le jeton du client
+sert aussi au transporteur.
+
+`npm run agent:plan` et `npm run agent:appliquer` passent désormais tout le
+dossier `agents/` et l’environnement. `npm run instruire` affiche les
+sous-agents de l’agent et leur modèle, puis, dans le flux, chaque tâche
+confiée (`agent.thread_message_sent`) et le début de chaque rapport
+(`agent.thread_message_received`) : le flux principal ne montre pas les appels
+d’outils des sous-agents, seulement ce qu’ils échangent avec l’agent.
 

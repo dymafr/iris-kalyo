@@ -133,6 +133,25 @@ export function resumerPermission({ evaluated_permission: issue, evaluation }: B
   return `${evaluation?.type ?? "aucune politique"} → ${issue}${raison}`;
 }
 
+// Le début d’un message entre l’agent et un sous-agent, sur une ligne
+function extrait(contenu: { type: string; text?: string }[], longueur = 140): string {
+  const texte = contenu.map((bloc) => (bloc.type === "text" ? bloc.text : "")).join(" ").replace(/\s+/g, " ").trim();
+  return texte.length > longueur ? `${texte.slice(0, longueur - 1)}…` : texte;
+}
+
+// Les sous-agents d’un agent (multiagent.subagents.predefined_agents), lus
+// chacun sur la version épinglée : « Iris Photos, version 1, claude-haiku-5-5 »
+export async function sousAgents(client: Anthropic, agent: BetaManagedAgentsAgent): Promise<string[]> {
+  const multiagent = agent.multiagent;
+  if (multiagent?.type !== "multiagent_20261001" || multiagent.subagents.type !== "enabled") return [];
+  const lus = [];
+  for (const { id, version } of multiagent.subagents.predefined_agents) {
+    const sousAgent = await client.beta.agents.retrieve(id, { version });
+    lus.push(`${sousAgent.name}, version ${sousAgent.version}, ${sousAgent.model.id}`);
+  }
+  return lus;
+}
+
 // Un appel qui attend l’accord du conseiller
 export interface AppelEnAttente {
   id: string;
@@ -272,6 +291,9 @@ export async function instruire(
     // Les Skills de l’agent, épinglées sur leur version : la session n’en
     // voit d’abord que le nom et la description
     if (agent.skills?.length) afficher(`Skills : ${agent.skills.map(({ skill_id, version }) => `${skill_id} (version ${version})`).join(", ")}\n`);
+    // Les sous-agents que l’agent peut appeler, chacun sur la version que
+    // l’agent a épinglée, avec son modèle
+    for (const sousAgent of await sousAgents(client, agent)) afficher(`Sous-agent : ${sousAgent}\n`);
     afficher(`${lienConsole(session.id)}\n\n`);
 
     // Le flux s’ouvre avant l’envoi : il ne livre que ce qui arrive après
@@ -296,6 +318,12 @@ export async function instruire(
         const nom = evenement.type === "agent.mcp_tool_use" ? `${evenement.name} (${evenement.mcp_server_name})` : evenement.name;
         afficher(`${resumerAppel(nom, evenement.input, resumerPermission(evenement))}\n`);
         if (evenement.evaluated_permission === "ask") enAttente.set(evenement.id, { id: evenement.id, nom, entree: evenement.input });
+      } else if (evenement.type === "agent.thread_message_sent") {
+        // Le flux principal ne montre des sous-agents que leurs échanges avec
+        // l’agent : la tâche confiée, puis le rapport rendu
+        afficher(`[→ ${evenement.to_agent_name ?? "sous-agent"} : ${extrait(evenement.content)}]\n`);
+      } else if (evenement.type === "agent.thread_message_received") {
+        afficher(`[← ${evenement.from_agent_name ?? "sous-agent"} : ${extrait(evenement.content)}]\n`);
       } else if (evenement.type === "span.outcome_evaluation_start") {
         afficher(`[correcteur : évaluation ${evenement.iteration + 1}, contre la grille]\n`);
       } else if (evenement.type === "span.outcome_evaluation_end") {
