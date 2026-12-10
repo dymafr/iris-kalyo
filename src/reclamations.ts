@@ -5,6 +5,9 @@ import { join } from "node:path";
 // depuis son espace client : la boutique et le client viennent de son compte ;
 // le message et les pièces jointes, de ce qu’il a écrit et envoyé
 export interface Dossier {
+  // Le nom du fichier du dossier : la commande, suivie d’un numéro quand le
+  // client revient sur la même commande (KS-104950-2)
+  id: string;
   boutique: string;
   client: string;
   commande: string;
@@ -17,7 +20,8 @@ export interface Dossier {
   attendu: string;
 }
 
-// Un fichier par dossier, nommé d’après la commande : reclamations/KS-104950.json
+// Un fichier par dossier, nommé d’après la commande : reclamations/KS-104950.json,
+// puis reclamations/KS-104950-2.json si le client revient sur la même commande
 const DOSSIERS = "reclamations";
 
 export function listerDossiers(): string[] {
@@ -27,9 +31,10 @@ export function listerDossiers(): string[] {
     .sort();
 }
 
-export function chargerDossier(commande: string): Dossier {
-  if (!listerDossiers().includes(commande)) {
-    throw new Error(`Aucun dossier pour ${commande} : ${listerDossiers().join(", ")}`);
+export function chargerDossier(id: string): Dossier {
+  if (!listerDossiers().includes(id)) {
+    throw new Error(`Aucun dossier ${id} : ${listerDossiers().join(", ")}`);
   }
-  return JSON.parse(readFileSync(join(DOSSIERS, `${commande}.json`), "utf8")) as Dossier;
+  const lu = JSON.parse(readFileSync(join(DOSSIERS, `${id}.json`), "utf8")) as Omit<Dossier, "id">;
+  return { id, ...lu };
 }

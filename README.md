@@ -111,6 +111,7 @@ git switch chapitre-06
 | C13-L02 | `npm run skill:appliquer` (la Skill du courrier client téléversée par `ant apply`, son ID et sa version dans `claude-lock.json`), puis, une fois la décision d’Iris Réclamations dans `sorties/KS-104950/` (`npm run instruire -- KS-104950`), `npm run courrier -- KS-104950` (le courrier en PDF au format d’Atelier Lumen, ses mentions obligatoires vérifiées dans le conteneur) |
 | C13-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (l’agent épinglé sur la Skill du courrier client), puis `npm run instruire -- KS-104950` (le brouillon du courrier écrit avec la Skill, au format d’Atelier Lumen) |
 | C13-L04 | `npm run instruire -- KS-301536` et `npm run instruire -- KS-203344` (trois boutiques, trois formats : chaque courrier relu contre les mentions obligatoires de sa boutique) |
+| C14-L01 | `npm run agent:appliquer` (le prompt lit la mémoire du client), puis `npm run instruire -- KS-104950` (la session écrit la fiche du dossier dans la mémoire de Noé), `npm run memoire -- KS-104950` (les fiches et qui les a écrites), puis `npm run instruire -- KS-104950-2` (Noé revient : la session relit sa fiche) |
 
 ## Les conversations
 
@@ -887,3 +888,29 @@ nomme la boutique, et l’agent lit le modèle de cette boutique, et seulement
 lui. À la fin, `npm run instruire` relit `courrier.md` contre les mentions
 obligatoires du modèle (`src/mentions.ts`) : le conseiller voit tout de suite
 si le courrier est au format de la boutique.
+
+## Des décisions fiables
+
+### La mémoire du client
+
+Chaque session part d’un contexte vide : sans aide, Iris Réclamations ne sait
+pas que Noé a déjà réclamé pour la même commande, ni ce qu’il a déclaré alors.
+Un store de mémoire (memory store, en bêta) garde des documents texte d’une
+session à l’autre. `src/memoire.ts` en ouvre un par client et par boutique
+(`historique-atelier-lumen-noe`), retrouvé par ses métadonnées, créé à son
+premier dossier. La session le reçoit dans ses `resources`, en lecture et en
+écriture, avec une consigne : lire toutes les fiches, puis écrire celle du
+dossier (`reclamations/<dossier>.md`). Il est monté dans le bac à sable sous
+`/mnt/memory/`, au chemin que l’API rend dans la ressource (`mount_path`) ;
+l’agent le lit et l’écrit avec ses outils de fichiers.
+
+Un client qui revient sur la même commande ouvre un second dossier,
+`reclamations/KS-104950-2.json` : son en-tête porte la ligne `dossier :`, ses
+sorties vont dans `sorties/KS-104950-2/`.
+
+`npm run memoire -- KS-104950-2` affiche les fiches du client, leur contenu et
+leurs versions : chaque écriture en crée une, avec son auteur (la session, une
+clé d’API, la Console). Les versions se gardent 30 jours, et un store archivé
+passe en lecture seule pour de bon. Un store est visible de tout l’espace de
+travail ; chaque session ne reçoit que celui de son client.
+

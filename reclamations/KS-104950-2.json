@@ -1,0 +1,11 @@
+{
+  "boutique": "atelier-lumen",
+  "client": "noe",
+  "commande": "KS-104950",
+  "deposeLe": "2026-12-07T19:20:00+01:00",
+  "message": "Bonjour, je reviens vers vous pour ma commande KS-104950. J’ai fini par installer l’une des deux ampoules livrées avec l’applique : elle ne s’allume pas, son filament est cassé. Pouvez-vous me la rembourser aussi ? La facture est jointe. Noé Lefebvre",
+  "pieces": [
+    "conversations/factures/KS-104950.pdf"
+  ],
+  "attendu": "À compléter : l’ampoule LED filament E14 coûte 9,90 €. Le 24 novembre (dossier KS-104950), Noé avait écrit que les ampoules étaient intactes et qu’il les gardait. Signalée le 7 décembre, la casse dépasse les trois jours ouvrés de l’article 8 ; l’emballage scellé ouvert exclut la rétractation (article 9) ; reste la garantie légale de conformité (article 11) : remplacement de l’ampoule, ou à défaut remboursement, si le défaut est établi. Demander une photo de l’ampoule et de son culot. Un conseiller d’Atelier Lumen valide la décision (articles 10 et 13)."
+}

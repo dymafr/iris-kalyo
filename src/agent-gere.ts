@@ -11,6 +11,7 @@ import type {
 import type { BetaManagedAgentsBudgetLimit, BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { z } from "zod";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
+import { ressourceMemoire } from "./memoire.ts";
 import { chargerBoutique } from "./prompt.ts";
 import type { Dossier } from "./reclamations.ts";
 import { recupererSorties, type Sortie } from "./sorties.ts";
@@ -83,6 +84,8 @@ export function messageDuDossier(dossier: Dossier): BetaManagedAgentsUserMessage
     `boutique : ${boutique.nom} (${dossier.boutique})`,
     `client : ${dossier.client}`,
     `commande : ${dossier.commande}`,
+    // Un client qui revient sur la même commande ouvre un nouveau dossier
+    ...(dossier.id !== dossier.commande ? [`dossier : ${dossier.id}`] : []),
     `déposé le : ${deposeLe}, heure de Paris`,
     "</dossier>",
   ].join("\n");
@@ -157,8 +160,11 @@ export interface OptionsInstruction {
   version?: number;
   // Le secret qui signe le jeton du serveur MCP (MCP_KALYO_SHOP_SECRET)
   secret?: string;
-  // Où ranger les sorties de l’agent : sorties/<commande>/ par défaut
+  // Où ranger les sorties de l’agent : sorties/<dossier>/ par défaut
   rangerDans?: string;
+  // Le store de la mémoire du client (src/memoire.ts), monté dans le bac à
+  // sable de la session ; sans lui, la session part sans mémoire
+  memoire?: { id: string };
   // La réponse du conseiller à un appel qui attend son accord ; sans
   // conseiller pour répondre, l’appel est refusé
   accorder?: (appel: AppelEnAttente) => Promise<boolean>;
@@ -204,10 +210,11 @@ export async function instruire(
   {
     version,
     secret,
-    rangerDans = join("sorties", dossier.commande),
+    rangerDans = join("sorties", dossier.id),
     accorder = async () => false,
     budget = BUDGET_DOSSIER,
     relever = async () => undefined,
+    memoire,
     afficher = (texte: string) => void process.stdout.write(texte),
   }: OptionsInstruction = {},
 ): Promise<Instruction> {
@@ -228,14 +235,24 @@ export async function instruire(
     const session = await client.beta.sessions.create({
       agent: version ? { type: "agent", id: ids.agent, version } : ids.agent,
       environment_id: ids.environnement,
-      title: `Réclamation ${dossier.commande}`,
+      title: `Réclamation ${dossier.id}`,
       metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
-      resources: fichiers.map(({ id, montage }) => ({ type: "file", file_id: id, mount_path: montage })),
+      // Les fichiers du dossier, puis la mémoire du client : un store ne
+      // s’attache qu’à la création de la session
+      resources: [
+        ...fichiers.map(({ id, montage }) => ({ type: "file" as const, file_id: id, mount_path: montage })),
+        ...(memoire ? [ressourceMemoire(memoire, dossier)] : []),
+      ],
       ...(coffre && { vault_ids: [coffre] }),
       // Le plafond ne se pose qu’à la création ; il se relève ensuite
       budget: budgetEnCents(budget),
     });
     afficher(`Session ${session.id} · ${session.agent.name}, version ${session.agent.version} · budget ${dollars(budget)}\n`);
+    // Où la session a monté la mémoire : l’API donne le chemin, on ne le
+    // reconstruit pas
+    for (const ressource of session.resources) {
+      if (ressource.type === "memory_store") afficher(`Mémoire montée sous ${ressource.mount_path} (${ressource.access === "read_only" ? "lecture seule" : "lecture et écriture"})\n`);
+    }
     // Les Skills de l’agent, épinglées sur leur version : la session n’en
     // voit d’abord que le nom et la description
     if (agent.skills?.length) afficher(`Skills : ${agent.skills.map(({ skill_id, version }) => `${skill_id} (version ${version})`).join(", ")}\n`);

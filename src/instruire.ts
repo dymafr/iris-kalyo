@@ -14,6 +14,7 @@ import {
   resumerAppel,
   resumerUsage,
 } from "./agent-gere.ts";
+import { memoireDuClient } from "./memoire.ts";
 import { mentionsManquantes, mentionsObligatoires } from "./mentions.ts";
 import { chargerDossier } from "./reclamations.ts";
 import { COURRIER } from "./sorties.ts";
@@ -21,6 +22,8 @@ import { COURRIER } from "./sorties.ts";
 // Instruit un dossier de réclamation avec Iris Réclamations, l’agent géré créé
 // par ant apply (ses ID sont dans claude-lock.json) :
 //   npm run instruire -- KS-104950
+// La session reçoit la mémoire du client (src/memoire.ts), créée à son
+// premier dossier : les fiches des dossiers déjà instruits.
 // --version épingle la session sur une version de l’agent :
 //   npm run instruire -- KS-104950 --version 1
 // --budget fixe le plafond de la session en dollars (1.00 par défaut) :
@@ -69,7 +72,9 @@ async function relever(etat: EtatBudget): Promise<number | undefined> {
 const version = values.version ? Number(values.version) : undefined;
 const secret = process.env.MCP_KALYO_SHOP_SECRET;
 try {
-  const { usage, sorties } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder, budget, relever });
+  const { store, cree } = await memoireDuClient(anthropic, dossier);
+  console.log(`Mémoire ${store.id} : ${store.name}${cree ? ", créée pour ce premier dossier" : ""}`);
+  const { usage, sorties } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder, budget, relever, memoire: store });
   // Le courrier est-il au format de la boutique du dossier ? Ses mentions
   // obligatoires, relues dans le modèle de la Skill
   const courrier = sorties.find((sortie) => sortie.nom === COURRIER);

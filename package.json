@@ -60,6 +60,7 @@
     "avoir": "tsx --env-file=.env src/generer-avoir.ts",
     "skill:appliquer": "ant apply skills/courrier-client",
     "courrier": "tsx --env-file=.env src/rediger-courrier.ts",
+    "memoire": "tsx --env-file=.env src/montrer-memoire.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

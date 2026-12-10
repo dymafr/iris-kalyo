@@ -146,7 +146,9 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
     // La liste d’une session porte aussi la copie de chaque pièce montée, qui ne
     // se télécharge pas
     if (methode === "GET" && chemin === "/v1/files" && parametres.scope_id) {
-      const montees = ((sessions.get(parametres.scope_id)?.resources ?? []) as { mount_path: string }[]).map(({ mount_path }, rang) => ({
+      const montees = ((sessions.get(parametres.scope_id)?.resources ?? []) as { type: string; mount_path: string }[])
+        .filter(({ type }) => type === "file")
+        .map(({ mount_path }, rang) => ({
         id: `file_copie_${rang + 1}`,
         type: "file",
         filename: mount_path.split("/").at(-1),
@@ -217,7 +219,11 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
         environment_id: corps.environment_id,
         title: corps.title ?? null,
         metadata: corps.metadata ?? {},
-        resources: corps.resources ?? [],
+        // Un store de mémoire est monté sous /mnt/memory/, à un chemin que
+        // l’API rend dans la ressource
+        resources: ((corps.resources ?? []) as Record<string, unknown>[]).map((ressource) =>
+          ressource.type === "memory_store" ? { access: "read_write", ...ressource, mount_path: `/mnt/memory/${ressource.memory_store_id}` } : ressource,
+        ),
         budget: corps.budget ?? null,
         usage: {},
         stats: {},

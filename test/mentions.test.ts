@@ -21,9 +21,9 @@ describe("les mentions obligatoires du courrier", () => {
     assert.deepEqual(mentionsManquantes("atelier-lumen", coupe), []);
   });
 
-  it("un dossier par boutique de démonstration", () => {
+  it("au moins un dossier par boutique de démonstration", () => {
     assert.deepEqual(
-      listerDossiers().map((commande) => chargerDossier(commande).boutique).sort(),
+      [...new Set(listerDossiers().map((id) => chargerDossier(id).boutique))].sort(),
       ["atelier-lumen", "bivouac-boreal", "thes-de-la-brume"],
     );
   });
