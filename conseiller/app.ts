@@ -7,16 +7,18 @@ import { trouverCommande } from "../kalyo-shop/base.ts";
 import { BUDGET_DOSSIER, fermerSession, type Identifiants, lireIdentifiants, ouvrirSession, premierEnvoi } from "../src/agent-gere.ts";
 import { objectifDuDossier } from "../src/grille.ts";
 import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "../src/memoire.ts";
-import { executerOutil } from "../src/outils-personnalises.ts";
+import { apercuRemboursement, executerOutil, REMBOURSER, refusDOffice } from "../src/outils-personnalises.ts";
 import { chargerBoutique } from "../src/prompt.ts";
 import { chargerDossier, type Dossier, listerDossiers } from "../src/reclamations.ts";
+import { ouvrirRemboursements, type Remboursements } from "../src/remboursements.ts";
 import { COURRIER, DECISION, recupererSorties } from "../src/sorties.ts";
-import { type Ligne, suivreSession } from "../src/suivi-session.ts";
+import { type AppelEnAttente, type Ligne, suivreSession } from "../src/suivi-session.ts";
 import type { Ouverte, Registre } from "./registre.ts";
 
 // L’écran Réclamations du back-office de Kalyo Shop : le conseiller y ouvre
 // la session d’Iris Réclamations pour un dossier, suit l’enquête en direct,
-// puis lit et valide la décision. Le serveur suit chaque session ouverte
+// valide ou refuse ce que l’agent lui soumet, puis lit et valide la
+// décision. Le serveur suit chaque session ouverte
 // (src/suivi-session.ts) et relaie ses lignes aux pages ouvertes, en
 // Server-Sent Events.
 
@@ -29,16 +31,36 @@ export interface OptionsConseiller {
   identifiants?: () => Identifiants;
   // Où ranger les sorties de chaque dossier : sorties/<dossier>/
   sorties?: string;
+  // Les remboursements enregistrés par l’outil rembourser
+  remboursements?: Remboursements;
   journal?: (ligne: string) => void;
 }
 
 // Un événement envoyé à une page : son nom, ses données, et l’id d’une ligne
 type Envoi = (evenement: string, donnees: object, id?: string) => void;
 
-// Une réclamation suivie : ses lignes depuis le début, et les pages qui la
-// regardent
+// Un appel qui attend la réponse du conseiller : ce que la page affiche, et
+// de quoi rendre sa réponse à la session
+interface Attente {
+  carte: Carte;
+  repondre: (accord: boolean) => void;
+}
+
+// La carte d’un appel à accorder. Pour un remboursement : le calcul du
+// back-office et la décision déjà écrite par l’agent
+interface Carte {
+  id: string;
+  nom: string;
+  entree: Record<string, unknown>;
+  remboursement?: string;
+  decision?: string | null;
+}
+
+// Une réclamation suivie : ses lignes depuis le début, les appels qui
+// attendent le conseiller, et les pages qui la regardent
 interface Suivie {
   lignes: Ligne[];
+  attentes: Map<string, Attente>;
   pages: Set<Envoi>;
   fin: Promise<void>;
   // Résolue quand l’historique est relu (après un redémarrage du serveur) :
@@ -54,6 +76,10 @@ const parametres = {
 interface Route {
   Params: { id: string };
 }
+interface RouteAppel {
+  Params: { id: string; appel: string };
+  Body: { accord: boolean };
+}
 
 export async function creerConseiller({
   anthropic,
@@ -61,6 +87,7 @@ export async function creerConseiller({
   secret,
   identifiants = () => lireIdentifiants(),
   sorties = "sorties",
+  remboursements = ouvrirRemboursements(),
   journal = (ligne: string) => console.log(ligne),
 }: OptionsConseiller) {
   const app = Fastify();
@@ -91,6 +118,7 @@ export async function creerConseiller({
       statut: ouverte?.statut ?? "a_instruire",
       session: ouverte?.session ?? null,
       valideeLe: ouverte?.validee_le ?? null,
+      remboursement: remboursements.lire(dossier.id) ?? null,
       decision: lire(DECISION),
       courrier: lire(COURRIER),
     };
@@ -101,10 +129,31 @@ export async function creerConseiller({
   function suivre(dossier: Dossier, ouverte: Ouverte, envoyer?: () => Promise<unknown>) {
     let relire = () => {};
     const relue = envoyer ? Promise.resolve() : new Promise<void>((fait) => (relire = fait));
-    const suivie: Suivie = { lignes: [], pages: new Set(), fin: Promise.resolve(), relue };
+    const suivie: Suivie = { lignes: [], attentes: new Map(), pages: new Set(), fin: Promise.resolve(), relue };
     suivies.set(dossier.id, suivie);
     const diffuser: Envoi = (evenement, donnees, id) => {
       for (const page of suivie.pages) page(evenement, donnees, id);
+    };
+    // Pose un appel au conseiller : sa carte s’affiche dans chaque page, et la
+    // session attend, au repos, que le conseiller réponde
+    const accorder = async (appel: AppelEnAttente) => {
+      const carte: Carte = { ...appel };
+      if (appel.nom === REMBOURSER) {
+        // Le montant du back-office, et la décision que l’agent a déjà écrite
+        carte.remboursement = apercuRemboursement(dossier, appel.entree);
+        try {
+          const lues = await recupererSorties(anthropic, ouverte.session, join(sorties, dossier.id), { essais: 1 });
+          const decision = lues.find(({ nom }) => nom === DECISION);
+          carte.decision = decision ? readFileSync(decision.chemin, "utf8") : null;
+        } catch {
+          // La carte se pose quand même : le conseiller lit la décision à la fin
+          carte.decision = null;
+        }
+      }
+      return new Promise<boolean>((repondre) => {
+        suivie.attentes.set(appel.id, { carte, repondre });
+        diffuser("accord", carte);
+      });
     };
     suivie.fin = (async () => {
       try {
@@ -115,7 +164,11 @@ export async function creerConseiller({
           envoyer,
           reprise: !envoyer,
           // Les outils personnalisés tournent ici, dans le back-office
-          executer: (appel) => executerOutil(dossier, appel),
+          executer: (appel) => executerOutil(dossier, appel, { remboursements }),
+          // Le conseiller répond depuis la page ; un second remboursement se
+          // refuse sans lui
+          accorder,
+          refuser: (appel) => refusDOffice(dossier, appel, { remboursements }),
           surLigne: (ligne) => {
             suivie.lignes.push(ligne);
             diffuser("ligne", ligne, ligne.id);
@@ -205,9 +258,34 @@ export async function creerConseiller({
     // Une ligne que le serveur ne connaît pas : la page repart du début
     if (derniere && rang === -1) envoyer("reprise", {});
     for (const ligne of suivie.lignes.slice(rang + 1)) envoyer("ligne", ligne, ligne.id);
+    // Les appels qui attendent encore le conseiller : toute la liste, qui
+    // remplace celle de la page (un appel tranché pendant la coupure disparaît)
+    envoyer("accords", { cartes: [...suivie.attentes.values()].map(({ carte }) => carte) });
     suivie.pages.add(envoyer);
     reponse.raw.on("close", () => suivie.pages.delete(envoyer));
   });
+
+  // Le conseiller répond à un appel : valider ou refuser un remboursement,
+  // accorder ou refuser un outil. La réponse part à la session, qui reprend
+  app.post<RouteAppel>(
+    "/api/reclamations/:id/appels/:appel",
+    {
+      schema: {
+        params: { ...parametres, properties: { ...parametres.properties, appel: { type: "string", pattern: "^sevt_[A-Za-z0-9_]+$" } }, required: ["id", "appel"] },
+        body: { type: "object", properties: { accord: { type: "boolean" } }, required: ["accord"] },
+      },
+    },
+    async (requete, reponse) => {
+      const suivie = suivies.get(requete.params.id);
+      const attente = suivie?.attentes.get(requete.params.appel);
+      if (!suivie || !attente) return reponse.code(409).send({ message: "Aucun appel en attente sous cet identifiant" });
+      suivie.attentes.delete(requete.params.appel);
+      for (const page of suivie.pages) page("tranche", { id: requete.params.appel, accord: requete.body.accord });
+      attente.repondre(requete.body.accord);
+      journal(`${requete.params.id} : ${attente.carte.nom} ${requete.body.accord ? "accordé" : "refusé"} par le conseiller`);
+      return reponse.code(202).send({ accord: requete.body.accord });
+    },
+  );
 
   // Le conseiller valide la décision : la fiche rédigée par l’agent entre dans
   // la mémoire du client (comme au terminal, depuis npm run instruire)

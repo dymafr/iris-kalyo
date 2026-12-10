@@ -52,13 +52,20 @@ describe("la configuration d’Iris Réclamations", () => {
 
   it("calculer_remboursement : un outil personnalisé, lancé chez Kalyo sans accord, seule source d’un montant", () => {
     const outils = entete.split(/\n {2}- type: custom\n/).slice(1);
-    assert.equal(outils.length, 1);
+    assert.equal(outils.length, 2);
     const [calcul = ""] = outils;
     assert.match(calcul, /^ {4}name: calculer_remboursement\n/);
     assert.match(calcul, /required: \[articles, frais_de_livraison, motif\]/);
     // Aucune politique écrite : always_allow, la politique par défaut
     assert.doesNotMatch(calcul.split(/\n\S/)[0] ?? "", /permission_policy/);
     assert.match(prompt, /Ne calcule jamais un montant toi-même : appelle-le/);
+  });
+
+  it("rembourser : un outil personnalisé qui attend l’accord du conseiller, une fois les sorties écrites", () => {
+    const [, rembourser = ""] = entete.split(/\n {2}- type: custom\n/).slice(1);
+    assert.match(rembourser, /^ {4}name: rembourser\n/);
+    assert.match(rembourser, /\n {4}permission_policy: \{type: always_ask\}/);
+    assert.match(prompt, /soumets-le ensuite au conseiller par rembourser, une seule fois/);
   });
 
   it("le prompt système garde les règles du dossier", () => {

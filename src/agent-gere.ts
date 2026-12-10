@@ -11,7 +11,7 @@ import { z } from "zod";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
 import { resultatEnFrancais } from "./grille.ts";
 import { ressourceMemoire } from "./memoire.ts";
-import { executerOutil } from "./outils-personnalises.ts";
+import { executerOutil, refusDOffice } from "./outils-personnalises.ts";
 import { chargerBoutique } from "./prompt.ts";
 import type { Dossier } from "./reclamations.ts";
 import { recupererSorties, type Sortie } from "./sorties.ts";
@@ -283,6 +283,8 @@ export async function instruire(client: Anthropic, ids: Identifiants, dossier: D
       relever,
       // Les outils personnalisés tournent ici, sur le dossier de la session
       executer: (appel) => executerOutil(dossier, appel),
+      // Un second remboursement se refuse sans poser la question
+      refuser: (appel) => refusDOffice(dossier, appel),
       surLigne: ({ texte }) => afficher(texte),
       envoyer: () => client.beta.sessions.events.send(session.id, premierEnvoi(dossier, objectif)),
     });

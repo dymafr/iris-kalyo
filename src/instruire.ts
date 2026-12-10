@@ -15,6 +15,7 @@ import {
   resumerUsage,
 } from "./agent-gere.ts";
 import { objectifDuDossier } from "./grille.ts";
+import { apercuRemboursement, REMBOURSER } from "./outils-personnalises.ts";
 import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "./memoire.ts";
 import { mentionsManquantes, mentionsObligatoires } from "./mentions.ts";
 import { chargerDossier } from "./reclamations.ts";
@@ -65,7 +66,13 @@ async function demander(question: string): Promise<boolean> {
   return /^o(ui)?$/i.test(reponse);
 }
 
-const accorder = ({ nom, entree: argument }: AppelEnAttente) => demander(`Accorder ${resumerAppel(nom, argument)} ?`);
+// Un remboursement se valide sur le montant que calcule le back-office ; les
+// autres appels, sur leur résumé
+function accorder({ nom, entree: argument }: AppelEnAttente): Promise<boolean> {
+  const apercu = nom === REMBOURSER ? apercuRemboursement(dossier, argument) : undefined;
+  if (apercu) return demander(`${apercu}\nValider ce remboursement ?`);
+  return demander(`Accorder ${resumerAppel(nom, argument)} ?`);
+}
 
 async function relever(etat: EtatBudget): Promise<number | undefined> {
   const propose = plafondSuivant(etat);

@@ -99,7 +99,12 @@ const nomDeLOutil = (evenement: BetaManagedAgentsAgentToolUseEvent | BetaManaged
 
 // La réponse du conseiller à un appel : la même ligne qu’on l’écrive en
 // répondant ou qu’on la relise dans l’historique (même id)
-const ligneConseiller = (appel: string, accorde: boolean): Ligne => ({ id: `${appel}:conseiller`, genre: "conseiller", texte: `[conseiller : ${accorde ? "accordé" : "refusé"}]\n` });
+// Un refus sans le conseiller (un second remboursement) dit sa raison
+const ligneConseiller = (appel: string, accorde: boolean, message?: string | null): Ligne => ({
+  id: `${appel}:conseiller`,
+  genre: "conseiller",
+  texte: accorde || !message || message === REFUS_CONSEILLER ? `[conseiller : ${accorde ? "accordé" : "refusé"}]\n` : `[refusé sans le conseiller : ${message}]\n`,
+});
 
 // Un appel d’outil personnalisé : ses arguments en JSON, coupés à 100 signes
 export function resumerAppelMaison(evenement: BetaManagedAgentsAgentCustomToolUseEvent): string {
@@ -159,7 +164,7 @@ export function decrire(evenement: BetaManagedAgentsSessionEvent, plafond: numbe
       return ligneResultat(evenement.custom_tool_use_id, nomDe(evenement.custom_tool_use_id), { contenu, erreur: Boolean(evenement.is_error) });
     }
     case "user.tool_confirmation":
-      return ligneConseiller(evenement.tool_use_id, evenement.result === "allow");
+      return ligneConseiller(evenement.tool_use_id, evenement.result === "allow", evenement.deny_message);
     default:
       return undefined;
   }
@@ -179,6 +184,9 @@ export interface OptionsSuivi {
   // Le nouveau plafond quand la session atteint le sien, en cents ; rien pour
   // la laisser au repos
   relever?: (etat: EtatBudget) => Promise<number | undefined>;
+  // Un appel qui attend un accord, mais qu’on refuse sans poser la question :
+  // rend la raison que l’agent lira (src/outils-personnalises.ts, refusDOffice)
+  refuser?: (appel: AppelEnAttente) => string | undefined;
   // Lance un outil personnalisé (src/outils-personnalises.ts) et rend son
   // résultat ; sans lui, l’appel reçoit une erreur
   executer?: (appel: AppelPersonnalise) => Promise<Resultat>;
@@ -231,6 +239,7 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
     accorder = async () => false,
     relever = async () => undefined,
     executer = async ({ nom }: AppelPersonnalise) => ({ contenu: `Aucun outil ${nom} de ce côté`, erreur: true }),
+    refuser = () => undefined,
     envoyer,
     surReprise = () => {},
     signal,
@@ -239,7 +248,8 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
   const lignes = new Set<string>(); // les lignes déjà écrites
   const enAttente = new Map<string, AppelEnAttente>(); // les appels qui demandent un accord
   const repondus = new Set<string>(); // ceux dont la réponse est partie
-  const decisions = new Map<string, boolean>(); // les réponses du conseiller, données une fois
+  // Les réponses aux appels, données une fois : vrai, ou le message du refus
+  const decisions = new Map<string, true | string>();
   // Les appels d’outils personnalisés, et ceux qui ont leur résultat
   const appelsMaison = new Map<string, AppelPersonnalise & { permission?: string }>();
   const resultats = new Set<string>();
@@ -262,10 +272,14 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
       enAttente.set(evenement.id, { id: evenement.id, nom: nomDeLOutil(evenement), entree: evenement.input });
     } else if (evenement.type === "agent.custom_tool_use") {
       appelsMaison.set(evenement.id, { id: evenement.id, nom: evenement.name, entree: evenement.input, permission: evenement.evaluated_permission });
+      // Un outil personnalisé en always_ask : la confirmation d’abord, puis
+      // le résultat
+      if (evenement.evaluated_permission === "ask") enAttente.set(evenement.id, { id: evenement.id, nom: evenement.name, entree: evenement.input });
     } else if (evenement.type === "user.custom_tool_result") {
       resultats.add(evenement.custom_tool_use_id);
     } else if (evenement.type === "user.tool_confirmation") {
       repondus.add(evenement.tool_use_id);
+      decisions.set(evenement.tool_use_id, evenement.result === "allow" || (evenement.deny_message ?? REFUS_CONSEILLER));
     } else if (evenement.type === "session.usage" && evenement.usage.list_cost) {
       etat.depense = Number(evenement.usage.list_cost.amount);
     } else if (evenement.type === "span.outcome_evaluation_end") {
@@ -279,14 +293,18 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
   const lancer = async (id: string) => {
     const appel = appelsMaison.get(id);
     if (!appel || resultats.has(id) || appel.permission === "deny") return;
+    // Un appel en always_ask ne tourne qu’accordé, et après sa confirmation
+    if (appel.permission === "ask" && !(decisions.get(id) === true && repondus.has(id))) return;
     resultats.add(id);
-    const resultat = await executer(appel);
+    let resultat: Resultat;
     try {
+      resultat = await executer(appel);
       await client.beta.sessions.events.send(session, {
         events: [{ type: "user.custom_tool_result", custom_tool_use_id: id, content: [{ type: "text", text: resultat.contenu }], is_error: resultat.erreur }],
       });
     } catch (erreur) {
-      // Pas envoyé : l’appel se relancera à la reprise
+      // Pas envoyé : l’appel se relancera à la reprise. Un outil qui a déjà
+      // agi doit donc rendre le même résultat pour le même appel
       resultats.delete(id);
       throw erreur;
     }
@@ -294,37 +312,42 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
   };
 
   // Les appels qu’on peut lancer sans attendre : ceux que la politique a
-  // permis (allow), et qui n’ont pas encore de résultat
+  // permis (allow) ou que le conseiller a accordés, et qui n’ont pas encore de
+  // résultat
   const lancerPermis = async () => {
-    for (const [id, appel] of appelsMaison) if (appel.permission === "allow") await lancer(id);
+    for (const [id, appel] of appelsMaison) if (appel.permission !== undefined) await lancer(id);
   };
 
   // Ce qu’on fait d’un repos : répondre aux appels en attente, relever le
   // budget, ou constater la fin. Rend la fin du suivi, s’il est fini
   const auRepos = async ({ stop_reason: arret }: BetaManagedAgentsSessionStatusIdleEvent): Promise<"fini" | "plafond" | undefined> => {
     if (arret.type === "requires_action") {
-      // Le conseiller répond à chaque appel qui attend encore. Un ID inconnu
-      // ou déjà répondu ne se confirme pas (l’API rendrait une 400) : la
-      // session repasse parfois au repos sur des appels déjà tranchés
       // Un outil personnalisé dont l’appel n’a pas de permission évaluée ne
       // se lance qu’une fois listé par ce repos
       for (const id of arret.event_ids) if (appelsMaison.get(id)?.permission === undefined) await lancer(id);
+      // Le conseiller répond à chaque appel qui attend encore son accord. Un
+      // ID inconnu ou déjà répondu ne se confirme pas (l’API rendrait une
+      // 400) : la session repasse parfois au repos sur des appels déjà tranchés
       const reponses: BetaManagedAgentsUserToolConfirmationEventParams[] = [];
       for (const id of arret.event_ids) {
         const appel = enAttente.get(id);
         if (!appel || repondus.has(id)) continue;
-        // Une réponse donnée dont l’envoi a échoué repart sans reposer la question
-        const accorde = decisions.get(id) ?? (await accorder(appel));
-        decisions.set(id, accorde);
-        ecrire(ligneConseiller(id, accorde));
+        // Une réponse donnée dont l’envoi a échoué repart sans reposer la
+        // question ; un refus d’office ne la pose pas
+        const reponse = decisions.get(id) ?? refuser(appel) ?? ((await accorder(appel)) || REFUS_CONSEILLER);
+        decisions.set(id, reponse);
+        ecrire(ligneConseiller(id, reponse === true, reponse === true ? undefined : reponse));
         reponses.push(
-          accorde
+          reponse === true
             ? { type: "user.tool_confirmation", tool_use_id: id, result: "allow" }
-            : { type: "user.tool_confirmation", tool_use_id: id, result: "deny", deny_message: REFUS_CONSEILLER },
+            : { type: "user.tool_confirmation", tool_use_id: id, result: "deny", deny_message: reponse },
         );
       }
       if (reponses.length) await client.beta.sessions.events.send(session, { events: reponses });
       for (const { tool_use_id: id } of reponses) repondus.add(id);
+      // Un outil personnalisé accordé tourne maintenant : la confirmation est
+      // partie, son résultat suit
+      for (const { tool_use_id: id } of reponses) await lancer(id);
       return undefined;
     }
     if (arret.type === "budget_reached") {

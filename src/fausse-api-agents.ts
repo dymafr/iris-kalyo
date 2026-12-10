@@ -308,7 +308,23 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       for (const evenement of (corps.events ?? []) as EvenementFaux[]) garder(envoi[1], evenement);
       const types = ((corps.events ?? []) as EvenementFaux[]).map((evenement) => evenement.type);
       if (types.includes("user.message")) derouler(envoi[1], scenario.evenements);
-      else if (types.includes("user.tool_confirmation") || types.includes("user.custom_tool_result")) derouler(envoi[1], suivante(envoi[1]));
+      else if (types.includes("user.tool_confirmation")) {
+        // Un outil personnalisé : accordé, il attend son résultat ; refusé, le
+        // serveur lui répond lui-même, en erreur
+        const maison = new Map(
+          (historiques.get(envoi[1]) ?? []).filter(({ type }) => type === "agent.custom_tool_use").map((appel) => [appel.id, appel.name]),
+        );
+        const confirmations = ((corps.events ?? []) as EvenementFaux[]).filter(({ type }) => type === "user.tool_confirmation");
+        const refusees = confirmations.filter(({ tool_use_id: id, result }) => maison.has(id) && result === "deny");
+        const resultatsDuServeur = refusees.map(({ tool_use_id: id, deny_message: message }) => ({
+          type: "user.custom_tool_result",
+          custom_tool_use_id: id,
+          content: [{ type: "text", text: `Permission to use ${maison.get(id)} has been rejected. Rejection message: ${message}` }],
+          is_error: true,
+        }));
+        const attendResultat = confirmations.some(({ tool_use_id: id, result }) => maison.has(id) && result === "allow");
+        if (!attendResultat) derouler(envoi[1], [...resultatsDuServeur, ...suivante(envoi[1])]);
+      } else if (types.includes("user.custom_tool_result")) derouler(envoi[1], suivante(envoi[1]));
       return;
     }
 

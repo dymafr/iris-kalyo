@@ -158,3 +158,96 @@ describe("un outil personnalisé, lancé par le suivi", () => {
     assert.ok(!envois.some(({ type }) => type === "user.tool_confirmation"));
   });
 });
+
+describe("un outil personnalisé qui attend l’accord du conseiller", () => {
+  const ENTREE = { articles: ["AL-HAL-01"], frais_de_livraison: true, motif: "Suspension cabossée" };
+  const DEMANDE: EvenementFaux[] = [
+    { type: "session.status_running" },
+    { type: "agent.custom_tool_use", id: "sevt_remb", name: "rembourser", input: ENTREE, evaluated_permission: "ask", evaluation: { type: "always_ask" } },
+    { type: "session.status_idle", stop_reason: { type: "requires_action", event_ids: ["sevt_remb"] }, stop_details: null },
+  ];
+  const FIN: EvenementFaux[] = [
+    { type: "session.status_running" },
+    { type: "agent.message", content: [{ type: "text", text: "Fin." }] },
+    { type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null },
+  ];
+
+  const suivre = async (
+    reponses: { accorder?: () => Promise<boolean>; refuser?: () => string | undefined; executer?: () => Promise<{ contenu: string; erreur: boolean }> },
+    scenario: Partial<Parameters<typeof demarrerFausseApiAgents>[0]> = {},
+  ) => {
+    const api = await demarrerFausseApiAgents({ evenements: DEMANDE, suites: [FIN], ...scenario });
+    try {
+      const anthropic = new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 });
+      const session = await anthropic.beta.sessions.create({ agent: "agent_faux", environment_id: "env_faux" });
+      const lignes: string[] = [];
+      const posees: string[] = [];
+      const lances: string[] = [];
+      await suivreSession(anthropic, {
+        session: session.id,
+        budget: 100,
+        surLigne: ({ texte }) => lignes.push(texte),
+        accorder: async ({ id }) => (posees.push(id), (await reponses.accorder?.()) ?? false),
+        refuser: () => reponses.refuser?.(),
+        executer: async ({ id }) => (lances.push(id), (await reponses.executer?.()) ?? { contenu: "Remboursement de 200,46 € enregistré.", erreur: false }),
+        envoyer: () => anthropic.beta.sessions.events.send(session.id, { events: [{ type: "user.message", content: [{ type: "text", text: "Le dossier" }] }] }),
+      });
+      const envois = api.requetes
+        .filter(({ methode, chemin }) => methode === "POST" && chemin.endsWith("/events"))
+        .flatMap(({ corps }) => corps.events as { type: string }[])
+        .slice(1);
+      return { lignes, posees, lances, envois };
+    } finally {
+      await api.fermer();
+    }
+  };
+
+  it("accordé : la confirmation part d’abord, puis le résultat de l’outil, une fois", async () => {
+    const { lignes, posees, lances, envois } = await suivre({ accorder: async () => true });
+    assert.deepEqual(posees, ["sevt_remb"]);
+    assert.deepEqual(lances, ["sevt_remb"]);
+    assert.deepEqual(envois, [
+      { type: "user.tool_confirmation", tool_use_id: "sevt_remb", result: "allow" },
+      { type: "user.custom_tool_result", custom_tool_use_id: "sevt_remb", content: [{ type: "text", text: "Remboursement de 200,46 € enregistré." }], is_error: false },
+    ]);
+    assert.deepEqual(lignes.slice(0, 3), [
+      '[outil maison : rembourser · {"articles":["AL-HAL-01"],"frais_de_livraison":true,"motif":"Suspension cabossée"} · always_ask → ask]\n',
+      "[conseiller : accordé]\n",
+      "[← rembourser]\n  │ Remboursement de 200,46 € enregistré.\n",
+    ]);
+  });
+
+  it("refusé : rien ne s’exécute, et le serveur rend lui-même l’erreur à l’agent", async () => {
+    const { lignes, lances, envois } = await suivre({ accorder: async () => false });
+    assert.deepEqual(lances, []);
+    assert.deepEqual(envois, [{ type: "user.tool_confirmation", tool_use_id: "sevt_remb", result: "deny", deny_message: REFUS_CONSEILLER }]);
+    assert.ok(lignes.includes("[conseiller : refusé]\n"));
+    assert.ok(lignes.includes(`[← rembourser : erreur]\n  │ Permission to use rembourser has been rejected. Rejection message: ${REFUS_CONSEILLER}\n`));
+  });
+
+  it("refusé d’office : la question n’est pas posée, et l’agent lit la raison", async () => {
+    const raison = "Le remboursement de ce dossier est déjà enregistré : il ne se demande qu’une fois.";
+    const { lignes, posees, lances, envois } = await suivre({ refuser: () => raison });
+    assert.deepEqual([posees, lances], [[], []]);
+    assert.deepEqual(envois, [{ type: "user.tool_confirmation", tool_use_id: "sevt_remb", result: "deny", deny_message: raison }]);
+    assert.ok(lignes.includes(`[refusé sans le conseiller : ${raison}]\n`));
+  });
+
+  it("le résultat qui n’est pas parti se rend à la reprise, sans reposer la question", async () => {
+    let essais = 0;
+    const { posees, lances, envois } = await suivre({
+      accorder: async () => true,
+      executer: async () => {
+        essais += 1;
+        if (essais === 1) throw new Anthropic.APIConnectionError({ message: "Connexion perdue" });
+        return { contenu: "Remboursement de 200,46 € enregistré.", erreur: false };
+      },
+    });
+    assert.deepEqual(posees, ["sevt_remb"]);
+    assert.deepEqual(lances, ["sevt_remb", "sevt_remb"]);
+    assert.deepEqual(
+      envois.map(({ type }) => type),
+      ["user.tool_confirmation", "user.custom_tool_result"],
+    );
+  });
+});

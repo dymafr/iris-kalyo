@@ -8,6 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { creerConseiller } from "../conseiller/app.ts";
 import { ouvrirRegistre } from "../conseiller/registre.ts";
 import { demarrerFausseApiAgents } from "../src/fausse-api-agents.ts";
+import { ouvrirRemboursements } from "../src/remboursements.ts";
 
 // L’écran Réclamations du back-office contre une fausse API des agents
 // gérés : la base et les sorties dans un dossier temporaire
@@ -55,6 +56,7 @@ describe("le back-office du conseiller", () => {
     const conseiller = await creerConseiller({
       anthropic,
       registre: ouvrirRegistre(BASE),
+      remboursements: ouvrirRemboursements(BASE),
       identifiants: () => ({ agent: "agent_faux", environnement: "env_faux" }),
       sorties: SORTIES,
       journal: (ligne) => journal.push(ligne),
@@ -177,5 +179,95 @@ describe("le back-office du conseiller", () => {
     } finally {
       await second.app.close();
     }
+  });
+});
+
+describe("le conseiller valide un remboursement depuis la page", () => {
+  const dossierTemporaire = mkdtempSync(join(tmpdir(), "iris-conseiller-remboursement-"));
+  const base = join(dossierTemporaire, "iris.sqlite");
+  const remboursements = ouvrirRemboursements(base);
+  let api: Awaited<ReturnType<typeof demarrerFausseApiAgents>>;
+  let conseiller: Awaited<ReturnType<typeof creerConseiller>>;
+  let url: string;
+
+  before(async () => {
+    api = await demarrerFausseApiAgents({
+      sorties: [
+        { nom: "decision.md", contenu: "Verdict : recevable\n\nRemboursement proposé : 200,46 €." },
+        { nom: "courrier.md", contenu: "Bonjour Élise,\n\nnous vous proposons le remboursement." },
+        { nom: "fiche.md", contenu: "# KS-105006" },
+      ],
+      evenements: [
+        { type: "session.status_running" },
+        {
+          type: "agent.custom_tool_use",
+          id: "sevt_remb",
+          name: "rembourser",
+          input: { articles: ["AL-HAL-01"], frais_de_livraison: true, motif: "Suspension arrivée cabossée" },
+          evaluated_permission: "ask",
+          evaluation: { type: "always_ask" },
+        },
+        { type: "session.status_idle", stop_reason: { type: "requires_action", event_ids: ["sevt_remb"] }, stop_details: null },
+      ],
+      suites: [
+        [
+          { type: "session.status_running" },
+          { type: "agent.message", content: [{ type: "text", text: "Remboursement soumis et validé." }] },
+          { type: "session.status_idle", stop_reason: { type: "end_turn" }, stop_details: null },
+        ],
+      ],
+    });
+    conseiller = await creerConseiller({
+      anthropic: new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 }),
+      registre: ouvrirRegistre(base),
+      remboursements,
+      identifiants: () => ({ agent: "agent_faux", environnement: "env_faux" }),
+      sorties: join(dossierTemporaire, "sorties"),
+      journal: () => {},
+    });
+    await conseiller.app.listen({ port: 0, host: "127.0.0.1" });
+    url = `http://127.0.0.1:${(conseiller.app.server.address() as AddressInfo).port}`;
+  });
+  after(async () => {
+    await conseiller.app.close();
+    await api.fermer();
+  });
+
+  it("la carte montre le montant du back-office et la décision ; validé, le remboursement est enregistré une fois", async () => {
+    assert.equal((await fetch(`${url}/api/reclamations/KS-105006/instruire`, { method: "POST" })).status, 201);
+    const cartes = (recus: EvenementSse[]) =>
+      recus.flatMap(({ event, data }) => (event === "accord" ? [data] : event === "accords" ? (data as { cartes: unknown[] }).cartes : [])) as {
+        id: string;
+        remboursement: string;
+        decision: string;
+      }[];
+    const recus = await lireSse(`${url}/api/reclamations/KS-105006/flux`, (lus) => cartes(lus).length > 0);
+    const [carte] = cartes(recus);
+    assert.equal(carte?.id, "sevt_remb");
+    assert.match(carte?.remboursement ?? "", /^Total à rembourser : 200,46 €$/m);
+    assert.match(carte?.decision ?? "", /^Verdict : recevable/);
+
+    const reponse = await fetch(`${url}/api/reclamations/KS-105006/appels/sevt_remb`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accord: true }),
+    });
+    assert.equal(reponse.status, 202);
+    const encore = await fetch(`${url}/api/reclamations/KS-105006/appels/sevt_remb`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accord: true }),
+    });
+    assert.equal(encore.status, 409);
+    await conseiller.fin("KS-105006");
+
+    assert.equal(remboursements.lire("KS-105006")?.montant, 20046);
+    const envois = api.requetes
+      .filter(({ methode, chemin }) => methode === "POST" && chemin.endsWith("/events"))
+      .flatMap(({ corps }) => corps.events as { type: string }[])
+      .map(({ type }) => type);
+    assert.deepEqual(envois, ["user.message", "user.define_outcome", "user.tool_confirmation", "user.custom_tool_result"]);
+    const dossier = (await (await fetch(`${url}/api/reclamations/KS-105006`)).json()) as { remboursement: { montant: number } | null };
+    assert.equal(dossier.remboursement?.montant, 20046);
   });
 });

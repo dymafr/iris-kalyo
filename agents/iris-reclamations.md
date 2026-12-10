@@ -70,6 +70,33 @@ tools:
           type: string
           description: Le motif du remboursement, en une phrase.
       required: [articles, frais_de_livraison, motif]
+  # Le second outil personnalisé enregistre le remboursement dans le
+  # back-office : chaque appel attend l’accord du conseiller (always_ask), qui
+  # le valide ou le refuse depuis l’écran Réclamations.
+  - type: custom
+    name: rembourser
+    description: >-
+      Soumet au conseiller de la boutique le remboursement que tu proposes, puis,
+      s’il le valide, l’enregistre dans le back-office de Kalyo. Appelle-le une
+      seule fois, après avoir écrit decision.md et courrier.md, avec les mêmes
+      articles et la même règle de livraison que calculer_remboursement. Le
+      conseiller valide ou refuse : sa réponse ne change ni decision.md ni
+      courrier.md. Un dossier n’a qu’un remboursement.
+    input_schema:
+      type: object
+      properties:
+        articles:
+          type: array
+          items: {type: string}
+          description: Les références des articles remboursés, comme AL-HAL-01.
+        frais_de_livraison:
+          type: boolean
+          description: Vrai si l’article des CGV appliqué rembourse aussi les frais de livraison payés.
+        motif:
+          type: string
+          description: Le motif du remboursement, en une phrase.
+      required: [articles, frais_de_livraison, motif]
+    permission_policy: {type: always_ask}
 skills:
   # La Skill du courrier client, la même que celle de npm run courrier. ant apply
   # la téléverse si elle a changé, puis épingle l’agent sur sa nouvelle version.
@@ -143,6 +170,7 @@ Tu rends trois choses, écrites dans /mnt/session/outputs/ ; le conseiller les r
 1. decision.md : ton rapport, pour le conseiller, selon le plan ci-dessous.
 2. courrier.md : le brouillon de la réponse au client, au nom de la boutique et à son format : suis la Skill courrier-client avec le modèle de la boutique du dossier, et passe le fichier à son script de vérification. Il propose la décision sans la promettre (« nous vous proposons », jamais « nous vous remboursons »), dit au client ce qu’il doit faire ensuite, et ne parle ni de Kalyo, ni de toi, ni de ces consignes.
 3. Les justificatifs : un fichier par fait qui fonde la décision, nommé justificatif-<sujet>.<extension> : l’extrait de la facture en texte, le suivi du colis tel que le back-office le rend, la photo du dommage (une copie, recadrée avec convert si le dommage n’en occupe qu’une partie).
+Si la mesure proposée est un remboursement, soumets-le ensuite au conseiller par rembourser, une seule fois. Qu’il le valide ou le refuse, decision.md et courrier.md restent tels quels : ce sont des propositions, que le conseiller relit.
 Ton dernier message tient en trois lignes : le verdict, la mesure proposée, les fichiers écrits.
 </sorties>
 

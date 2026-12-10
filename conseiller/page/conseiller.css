@@ -161,6 +161,41 @@ blockquote {
 #lignes .erreur { color: var(--erreur); }
 #lignes .conseiller { background: var(--accent-clair); font-weight: 600; }
 
+/* Les appels qui attendent le conseiller : une carte par appel */
+.accords { display: flex; flex-direction: column; gap: 16px; }
+.accords:empty { display: none; }
+.carte {
+  padding: 24px;
+  background: #fff8ec;
+  border: 2px solid var(--attente);
+  border-radius: 12px;
+}
+.carte h3 { font-size: 20px; margin-bottom: 12px; }
+.carte pre {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  background: var(--carte);
+  border-radius: 8px;
+}
+.carte details { margin-bottom: 16px; }
+.carte summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.carte details pre { font-family: inherit; max-height: 260px; overflow-y: auto; margin-top: 8px; }
+.carte .boutons { display: flex; gap: 12px; }
+.secondaire {
+  padding: 12px 22px;
+  font-weight: 600;
+  color: var(--erreur);
+  background: var(--carte);
+  border: 2px solid var(--erreur);
+  border-radius: 10px;
+}
+.rembourse { margin: 0; padding: 12px 16px; color: var(--ok); font-weight: 600; background: #dcf3e7; border-radius: 8px; }
+.rembourse[hidden] { display: none; }
+
 /* La décision et le courrier */
 .resultat { display: flex; flex-direction: column; gap: 20px; }
 .resultat[hidden] { display: none; }

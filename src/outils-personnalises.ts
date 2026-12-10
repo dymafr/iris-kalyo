@@ -2,6 +2,7 @@ import { z } from "zod";
 import { trouverCommande } from "../kalyo-shop/base.ts";
 import { euros, preparerAvoir } from "./avoir.ts";
 import type { Dossier } from "./reclamations.ts";
+import { ouvrirRemboursements, type Remboursements } from "./remboursements.ts";
 
 // Les outils personnalisés d’Iris Réclamations : déclarés sur l’agent
 // (agents/iris-reclamations.md), ils ne tournent pas chez Anthropic mais ici,
@@ -73,22 +74,93 @@ function texteRemboursement(calcul: ReturnType<typeof calculerRemboursement>): s
   ].join("\n");
 }
 
+// rembourser : enregistre dans le back-office le remboursement que l’agent
+// propose. Sa politique (always_ask) le fait attendre l’accord du conseiller :
+// il ne tourne qu’une fois accordé. Le montant se recalcule ici, avec les
+// mêmes règles que calculer_remboursement : rien ne vient de l’agent
+export const REMBOURSER = "rembourser";
+
+// Ce qui reste nécessaire à un outil : la base des remboursements
+export interface Contexte {
+  remboursements: Remboursements;
+}
+let parDefaut: Contexte | undefined;
+const contexteParDefaut = () => (parDefaut ??= { remboursements: ouvrirRemboursements() });
+
+function rembourser(dossier: Dossier, entree: unknown, appel: string, contexte: () => Contexte): string {
+  const { remboursements } = contexte();
+  const calcul = calculerRemboursement(dossier, entree);
+  // Un dossier n’a qu’un remboursement : la base refuse le second
+  const enregistre = remboursements.enregistrer({
+    dossier: dossier.id,
+    commande: calcul.commande,
+    montant: calcul.total,
+    articles: calcul.lignes.map(({ ref }) => ref),
+    frais_de_livraison: calcul.livraison > 0,
+    motif: calcul.motif,
+    appel,
+  });
+  // Le même appel relancé (son résultat n’était pas parti) rend le même
+  // résultat ; un second appel est refusé
+  const existant = remboursements.lire(dossier.id);
+  if (!enregistre && existant?.appel !== appel) throw new ErreurOutil(dejaRembourse(dossier, remboursements));
+  const montant = existant?.montant ?? calcul.total;
+  return `Remboursement de ${euros(montant / 100)} accordé par le conseiller et enregistré dans le back-office, commande ${calcul.commande}. La boutique l’exécute par le moyen de paiement de la commande.`;
+}
+
+const dejaRembourse = (dossier: Dossier, remboursements: Remboursements) => {
+  const deja = remboursements.lire(dossier.id);
+  return `Le remboursement de ce dossier est déjà enregistré${deja ? ` (${euros(deja.montant / 100)}, le ${deja.enregistre_le})` : ""} : il ne se demande qu’une fois.`;
+};
+
 // Les outils personnalisés, par nom : chacun rend son texte ou lève une
 // ErreurOutil
-const OUTILS: Record<string, (dossier: Dossier, entree: unknown) => string> = {
+const OUTILS: Record<string, (dossier: Dossier, entree: unknown, appel: string, contexte: () => Contexte) => string> = {
   [CALCULER_REMBOURSEMENT]: (dossier, entree) => texteRemboursement(calculerRemboursement(dossier, entree)),
+  [REMBOURSER]: rembourser,
 };
 
 // Lance l’outil d’un appel. Une erreur part en résultat is_error : l’agent la
 // lit, et corrige son appel ou conclut sans
-export async function executerOutil(dossier: Dossier, { nom, entree }: Pick<AppelPersonnalise, "nom" | "entree">): Promise<Resultat> {
+// La base des remboursements ne s’ouvre que si l’outil en a besoin
+export async function executerOutil(
+  dossier: Dossier,
+  { id = "", nom, entree }: Pick<AppelPersonnalise, "nom" | "entree"> & { id?: string },
+  contexte?: Contexte,
+): Promise<Resultat> {
   const outil = OUTILS[nom];
   if (!outil) return { contenu: `Outil inconnu : ${nom}`, erreur: true };
   try {
-    return { contenu: outil(dossier, entree), erreur: false };
+    return { contenu: outil(dossier, entree, id, () => contexte ?? contexteParDefaut()), erreur: false };
   } catch (erreur) {
     if (erreur instanceof ErreurOutil) return { contenu: erreur.message, erreur: true };
     // Une panne de notre côté : l’agent ne peut rien y corriger
-    return { contenu: "Le back-office n’a pas pu calculer ce remboursement : signale-le au conseiller.", erreur: true };
+    return { contenu: `Le back-office n’a pas pu exécuter ${nom} : signale-le au conseiller.`, erreur: true };
+  }
+}
+
+// Un appel qui attend l’accord du conseiller, mais qu’on refuse sans le lui
+// poser : un second remboursement, ou une entrée que l’outil ne pourrait pas
+// exécuter. Rend la raison, que l’agent lira
+export function refusDOffice(dossier: Dossier, { nom, entree }: Pick<AppelPersonnalise, "nom" | "entree">, contexte?: Contexte): string | undefined {
+  if (nom !== REMBOURSER) return undefined;
+  const { remboursements } = contexte ?? contexteParDefaut();
+  if (remboursements.lire(dossier.id)) return dejaRembourse(dossier, remboursements);
+  try {
+    calculerRemboursement(dossier, entree);
+  } catch (erreur) {
+    if (erreur instanceof ErreurOutil) return erreur.message;
+    throw erreur;
+  }
+  return undefined;
+}
+
+// Ce que le conseiller voit d’un remboursement à valider : le calcul du
+// back-office, pas les chiffres de l’agent
+export function apercuRemboursement(dossier: Dossier, entree: unknown): string | undefined {
+  try {
+    return texteRemboursement(calculerRemboursement(dossier, entree));
+  } catch {
+    return undefined;
   }
 }
