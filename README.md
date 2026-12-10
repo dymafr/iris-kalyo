@@ -128,6 +128,7 @@ git switch chapitre-06
 | C17-L01 | `IRIS_PSEUDONYMES_SECRET` dans le `.env`, puis `npm run rgpd -- inventaire atelier-lumen essai-rgpd` (tout ce qu’Anthropic et Kalyo gardent du client, et combien de temps), `npm run rgpd -- effacer atelier-lumen essai-rgpd` (à blanc), `npm run rgpd -- effacer atelier-lumen essai-rgpd --confirmer`, puis l’inventaire de nouveau, vide ; `npm run rgpd -- purger` (les sessions archivées depuis plus de 90 jours, à blanc) |
 | C17-L02 | `ANTHROPIC_ADMIN_KEY` dans le `.env` (une clé Admin, créée pour l’audit), puis `npm run audit-organisation` (membres et rôles, invitations, espaces et leurs membres, clés d’API et comptes de service, puis les alertes ; code de sortie 1 s’il y a une alerte à traiter) et `npm run audit-organisation -- --json > audit.json` |
 | C17-L03 | `npm run identite` (l’identité que prend le code, sans secret, et un comptage de jetons qui prouve qu’Anthropic l’accepte) ; en CI, `.github/workflows/identite.yml` (identité fédérée, sans clé) ; sur le VPS, `cd deploiement && ./remplacer-cle.sh` (la nouvelle clé du compte de service `iris-recepteur` sur l’entrée standard) |
+| C17-L04 | `npm run plateformes` (ce qu’Iris garde et perd sur chaque plateforme : API d’Anthropic, Claude Platform on AWS, Bedrock, Google Cloud géré par Anthropic ou par Google, Foundry) ; `npm run plateformes -- <plateforme>` (le détail, et une première requête si ses identifiants sont dans l’environnement) ; `IRIS_PLATEFORME=aws` ou `google-cloud` dans le `.env` |
 
 ## Les conversations
 
@@ -1315,3 +1316,30 @@ argument) ; le script la met dans `.env` (gardé en 600), relance le seul
 service `recepteur`, vérifie par `npm run identite` dans son conteneur, et
 remet l’ancienne si elle est refusée. Désactiver ensuite l’ancienne clé, puis
 la supprimer. `npm run audit-organisation` dit quand ses clés expirent.
+
+### Iris chez le cloud d’un client
+
+`npm run plateformes` (`src/plateformes.ts`, `src/afficher-plateformes.ts`)
+met en tableau ce qu’Iris utilise (API Messages, sorties structurées, outils,
+cache, Files, connecteur MCP, Skills, agents gérés et leurs stores de mémoire,
+coffres, déploiements, webhooks, runs de workflow, traces) et ce que chaque
+plateforme en offre, d’après la documentation : l’API d’Anthropic, Claude
+Platform on AWS, Amazon Bedrock (`bedrock-mantle` et `bedrock-runtime`),
+Google Cloud géré par Anthropic, Google Cloud géré par Google (l’ancien Vertex
+AI) et Microsoft Foundry. Pour chacune : qui l’exploite, qui la facture, qui
+traite les données, le client du SDK et l’ID des modèles d’Iris
+(`modeleSur`).
+
+`npm run plateformes -- <plateforme>` donne le détail, puis fait une première
+requête (un comptage de jetons, ou une réponse d’un jeton sur
+`bedrock-runtime`) par le client du paquet de la plateforme, seulement si ses
+identifiants sont dans l’environnement ; sinon il dit ce qui manque.
+
+`IRIS_PLATEFORME` choisit la plateforme de `creerClient` : `anthropic` par
+défaut, `aws` (`AnthropicAws`) ou `google-cloud` (`AnthropicGoogleCloud`), les
+deux clients qui ont toute la surface du client d’Anthropic. Les clients de
+Bedrock, de Google géré par Google et de Foundry sont réduits (messages
+seulement, ou sans lots) : `creerClient` les refuse plutôt que de faire croire
+que le code d’Iris y tourne tel quel. Le connecteur MCP d’Iris envoie
+l’en-tête `mcp-client-2026-09-15`, que Claude Platform on AWS et Foundry ne
+listent pas encore (seulement `mcp-client-2025-11-20`).

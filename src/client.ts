@@ -1,6 +1,7 @@
 import Anthropic, { type ClientOptions } from "@anthropic-ai/sdk";
 import { oidcFederationProvider } from "@anthropic-ai/sdk/lib/credentials/oidc-federation";
 import type { IdentityTokenProvider } from "@anthropic-ai/sdk/lib/credentials/types";
+import { clientComplet, PLATEFORMES, plateformeDemandee } from "./plateformes.ts";
 
 // Le client d’Iris, pour tout le code (les tests gardent leurs clients
 // factices). Il choisit l’identité selon l’endroit où le code tourne :
@@ -13,6 +14,12 @@ import type { IdentityTokenProvider } from "@anthropic-ai/sdk/lib/credentials/ty
 //     (ANTHROPIC_API_KEY sur un poste ou sur le VPS, les variables de
 //     fédération si un autre hôte les fournit avec un fichier de jeton, sinon
 //     le profil de ant auth login).
+//
+// IRIS_PLATEFORME choisit le cloud qui sert Iris (anthropic par défaut ; voir
+// src/plateformes.ts). Seuls les clients qui ont toute la surface du client
+// d’Anthropic sont acceptés : Claude Platform on AWS (aws) et Google Cloud géré
+// par Anthropic (google-cloud). Les autres n’ont pas les fichiers, les agents
+// gérés ou les lots qu’attend le code d’Iris.
 //
 // Une clé et la fédération ensemble : refusé. Le SDK prendrait la clé sans
 // rien dire (« Credential precedence » : ANTHROPIC_API_KEY passe avant la
@@ -51,6 +58,12 @@ export function jetonGitHub(env: Env = process.env, requete: typeof fetch = fetc
 
 export function creerClient(options: ClientOptions = {}, env: Env = process.env): Anthropic {
   if (identifiantDonne(options)) return new Anthropic(options);
+  const plateforme = plateformeDemandee(env);
+  if (plateforme === "aws" || plateforme === "google-cloud") return clientComplet(plateforme, options, env);
+  if (plateforme !== "anthropic") {
+    const { nom, classe } = PLATEFORMES[plateforme];
+    throw new Error(`IRIS_PLATEFORME=${plateforme} : ${classe}, le client pour ${nom}, n’a pas toute la surface qu’attend le code d’Iris. npm run plateformes -- ${plateforme} dit ce qui y manque.`);
+  }
   if (federationDemandee(env)) {
     const cle = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].find((nom) => lire(env, nom));
     if (cle) {
