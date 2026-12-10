@@ -4,8 +4,9 @@ import { parseArgs } from "node:util";
 //   npm run banc -- jeu                la composition du jeu d’essai, sans appel à l’API
 //   npm run banc -- conversations      le tri et la suite des conversations, notés
 //       [--jeu travail|cache|tout] [--modele-tri <id>] [--prompt-tri <fichier>]
-//       [--reponses] [--juge <id>] [--paralleles 4] [--etiquette <nom>]
+//       [--reponses] [--juge <id>] [--paralleles 4] [--etiquette <nom>] [--repetitions <n>]
 //   npm run banc -- calibrer [--juge <id>]   le juge contre les étiquettes posées à la main
+//   npm run banc -- comparer <a> <b>   deux résultats côte à côte (chemins ou étiquettes)
 //
 // Le banc ne touche à rien de ce que servent les vrais clients. Ces variables
 // se posent avant tout import du code d’Iris, qui les lit au chargement de
@@ -31,14 +32,17 @@ const { positionals, values } = parseArgs({
     juge: { type: "string" },
     paralleles: { type: "string", default: "4" },
     etiquette: { type: "string" },
+    repetitions: { type: "string", default: "1" },
   },
 });
-const [commande = "aide"] = positionals;
+const [commande = "aide", ...fichiers] = positionals;
 
 const jeu = values.jeu;
 if (jeu !== "travail" && jeu !== "cache" && jeu !== "tout") throw new Error(`--jeu : travail, cache ou tout, pas « ${jeu} »`);
 const paralleles = Number(values.paralleles);
 if (!Number.isInteger(paralleles) || paralleles < 1) throw new Error(`--paralleles : un entier positif, pas « ${values.paralleles} »`);
+const repetitions = Number(values.repetitions);
+if (!Number.isInteger(repetitions) || repetitions < 1) throw new Error(`--repetitions : un entier positif, pas « ${values.repetitions} »`);
 
 // L’avancement, sur la sortie d’erreur d’un terminal seulement : il ne
 // pollue ni un fichier ni les journaux de la CI
@@ -57,29 +61,43 @@ switch (commande) {
     const { creerBackOffice } = await import("../kalyo-shop/app.ts");
     const { blocDeLaReponse, evaluerConversations, ligneDuCas, resumeDesConversations } = await import("./banc/conversations.ts");
     const { ecrireResultat } = await import("./banc/resultats.ts");
+    const { casInstables } = await import("./banc/comparer.ts");
     // Les réponses d’Iris consultent le back-office avec ses outils
     const backOffice = values.reponses ? creerBackOffice({ journal: () => {} }) : undefined;
     await backOffice?.listen({ host: "127.0.0.1", port: PORT_BACK_OFFICE });
     try {
-      const resultat = await evaluerConversations({
-        jeu,
-        modeleTri: values["modele-tri"],
-        promptTri: values["prompt-tri"],
-        reponses: values.reponses,
-        juge: values.juge,
-        paralleles,
-        etiquette: values.etiquette,
-        surAvancement: avancement,
-      });
-      const { configuration } = resultat;
-      console.log(
-        `Jeu : ${configuration.jeu} · tri : ${configuration.modeleTri}, ${configuration.promptTri} (${configuration.empreintePromptTri})${configuration.reponses ? ` · réponses : ${configuration.modeleReponse}, juge : ${configuration.juge}` : ""}\n`,
-      );
-      for (const cas of resultat.cas) console.log(ligneDuCas(cas));
-      const echantillon = resultat.cas.filter(({ reponse }) => reponse);
-      if (echantillon.length) console.log(`\nL’échantillon des réponses\n\n${echantillon.map(blocDeLaReponse).join("\n\n")}`);
-      console.log(`\n${resumeDesConversations(resultat)}`);
-      console.log(`\nRésultat : ${ecrireResultat(resultat)}`);
+      // Plusieurs passages avec les mêmes réglages : un résultat chacun,
+      // étiqueté -1, -2…, puis les cas qui changent de l’un à l’autre
+      const passages = [];
+      for (let rang = 1; rang <= repetitions; rang++) {
+        const etiquette = values.etiquette ?? `conversations-${jeu}`;
+        const resultat = await evaluerConversations({
+          jeu,
+          modeleTri: values["modele-tri"],
+          promptTri: values["prompt-tri"],
+          reponses: values.reponses,
+          juge: values.juge,
+          paralleles,
+          etiquette: repetitions > 1 ? `${etiquette}-${rang}` : etiquette,
+          surAvancement: avancement,
+        });
+        passages.push(resultat);
+        const { configuration } = resultat;
+        if (repetitions > 1) console.log(`${rang > 1 ? "\n" : ""}Passage ${rang} sur ${repetitions}`);
+        console.log(
+          `Jeu : ${configuration.jeu} · tri : ${configuration.modeleTri}, ${configuration.promptTri} (${configuration.empreintePromptTri})${configuration.reponses ? ` · réponses : ${configuration.modeleReponse}, juge : ${configuration.juge}` : ""}\n`,
+        );
+        for (const cas of resultat.cas) console.log(ligneDuCas(cas));
+        const echantillon = resultat.cas.filter(({ reponse }) => reponse);
+        if (echantillon.length) console.log(`\nL’échantillon des réponses\n\n${echantillon.map(blocDeLaReponse).join("\n\n")}`);
+        console.log(`\n${resumeDesConversations(resultat)}`);
+        console.log(`\nRésultat : ${ecrireResultat(resultat)}`);
+      }
+      if (repetitions > 1) {
+        const instables = casInstables(passages);
+        console.log(`\nLe bruit : ${instables.length} cas sur ${passages[0]?.cas.length ?? 0} changent d’un passage à l’autre, sans changement de réglage`);
+        for (const { id, conformes, passages: nombre } of instables) console.log(`  ${id} : conforme ${conformes} fois sur ${nombre}`);
+      }
     } finally {
       await backOffice?.close();
     }
@@ -97,6 +115,19 @@ switch (commande) {
     break;
   }
 
+  case "comparer": {
+    const [a, b] = fichiers;
+    if (!a || !b) {
+      console.error("npm run banc -- comparer <a> <b> : deux résultats, par leur chemin ou leur étiquette");
+      process.exitCode = 1;
+      break;
+    }
+    const { comparer, resumeDeLaComparaison } = await import("./banc/comparer.ts");
+    const { lireResultat } = await import("./banc/resultats.ts");
+    console.log(resumeDeLaComparaison(comparer(lireResultat(a), lireResultat(b)), { a, b }));
+    break;
+  }
+
   default:
     console.log(
       [
@@ -104,6 +135,7 @@ switch (commande) {
         "  jeu             la composition du jeu d’essai, sans appel à l’API",
         "  conversations   le tri et la suite de chaque conversation, notés (--reponses : l’échantillon des réponses aussi)",
         "  calibrer        le juge contre les étiquettes de banc/etiquettes.json",
+        "  comparer <a> <b>   deux résultats côte à côte, par leur chemin ou leur étiquette",
       ].join("\n"),
     );
     if (commande !== "aide") process.exitCode = 1;

@@ -132,6 +132,7 @@ git switch chapitre-06
 | C18-L01 | `banc/criteres.md` (ce que le banc d’essai mesure sur chaque partie d’Iris, comment, et le seuil à atteindre), puis `npm test` (les seuils de `src/banc/criteres.ts` et ceux de `banc/criteres.md` disent la même chose) |
 | C18-L02 | `npm run banc -- jeu` (la composition du jeu d’essai, sans appel à l’API : cent conversations et quarante réclamations, par jeu, par boutique, par intention, par origine ; les cas ambigus, les relances, les urgences hautes et l’échantillon des réponses), puis `npm test` (chaque attendu relu contre le code et les données du projet) |
 | C18-L03 | `npm run banc -- conversations` (le tri et la suite de chaque conversation du jeu de travail, notés par le code, puis les indicateurs contre les seuils ; `--reponses` rédige aussi l’échantillon des réponses, vérifié par le code et jugé par `banc/grille-reponses.md`), `npm run banc -- calibrer` (le juge contre les étiquettes de `banc/etiquettes.json`), puis `npm test` |
+| C18-L04 | `npm run banc -- conversations --repetitions 2` (le même passage deux fois : le bruit), `npm run banc -- conversations --prompt-tri <fichier> --etiquette <nom>` puis `npm run banc -- comparer <a> <b>` (deux passages côte à côte : ce qui change, les indicateurs, les cas gagnés et perdus), puis `npm test` |
 
 ## Les conversations
 
@@ -1467,3 +1468,42 @@ est le moins cher dont l’accord est total ou presque : sur les douze
 étiquettes, Claude Sonnet 5.5 s’accorde 12 fois et Claude Haiku 5.5 4 fois ;
 `JUGE` reste Sonnet. Sans étiquette, la
 commande dit quoi faire et sort en erreur.
+
+### Comparer deux passages
+
+```bash
+npm run banc -- conversations --etiquette tri                 # au commit de C18-L03, avant le changement
+npm run banc -- conversations --etiquette clarification       # après
+npm run banc -- comparer tri clarification
+npm run banc -- conversations --repetitions 2 --etiquette bruit
+npm run banc -- comparer bruit-1 bruit-2
+npm run banc -- conversations --modele-tri claude-sonnet-5-5 --etiquette sonnet
+npm run banc -- comparer clarification sonnet
+npm run banc -- conversations --jeu cache --etiquette cache
+```
+
+Le changement de cette leçon tient en une phrase de `prompts/tri.md`, dans la
+définition de `clarification` : « Un numéro absent ne rend pas la demande
+ambiguë : le service client retrouve lui-même les commandes du client. » Au
+passage de référence, la plupart des tris faux demandaient une clarification à
+un client qui n’avait pas donné de numéro, alors qu’Iris retrouve ses
+commandes avec `lister_commandes`.
+
+`comparer` (`src/banc/comparer.ts`) lit deux résultats, par leur chemin ou par
+leur étiquette (le plus récent de `banc/resultats/` qui la porte). Il dit ce qui
+change dans la configuration (le prompt du tri se reconnaît à son empreinte, pas
+à son chemin), et avertit si plus d’un réglage change à la fois ou si les jeux
+diffèrent : un changement à la fois, sur le même jeu, sinon on ne sait pas ce
+qui a produit l’écart. Puis les indicateurs côte à côte avec leur écart, le
+coût et le temps, les cas gagnés (✗ → ✓) et perdus (✓ → ✗) avec leurs écarts, et
+une conclusion factuelle.
+
+`--repetitions <n>` refait le même passage n fois (étiquettes `-1`, `-2`…) et
+liste les cas qui changent d’un passage à l’autre sans changement de réglage :
+le bruit du modèle, à connaître avant de croire un écart.
+
+Le commit d’un passage est gardé dans son résultat, mais ne compte pas comme un
+réglage : un prompt changé dans un nouveau commit reste un seul changement.
+
+On règle sur le jeu de travail ; un changement retenu se confirme une seule
+fois sur le jeu caché (`--jeu cache`).
