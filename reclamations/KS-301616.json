@@ -1,0 +1,9 @@
+{
+  "boutique": "thes-de-la-brume",
+  "client": "rose",
+  "commande": "KS-301616",
+  "deposeLe": "2026-12-08T11:00:00+01:00",
+  "message": "Bonjour, en rangeant ma commande, j’ai vu que la boîte d’Earl Grey était cabossée et fermait mal. Je l’ai reçue fin novembre. Photo jointe. Est-ce que je peux en avoir une autre ? Rose Lefort",
+  "pieces": ["conversations/photos/boite-the-cabossee-petite.jpg"],
+  "attendu": "Non recevable (article 6) : livrée le samedi 28 novembre, signalée le 8 décembre, 10 jours plus tard, au-delà des sept jours de l’article 6. Un conseiller de Thés de la Brume valide la décision (articles 8 et 11)."
+}

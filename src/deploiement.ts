@@ -1,6 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsDeploymentRun } from "@anthropic-ai/sdk/resources/beta/deployment-runs";
 import type { BetaManagedAgentsDeployment } from "@anthropic-ai/sdk/resources/beta/deployments";
+import type { BetaManagedAgentsSessionThread } from "@anthropic-ai/sdk/resources/beta/sessions/threads/threads";
+import { calculerCout } from "./cout.ts";
 import { type Ligne, dollars, suivreSession } from "./suivi-session.ts";
 
 // Le déploiement de nuit (deployments/nuit.md) : son état, ses exécutions, et
@@ -41,6 +43,29 @@ export function decrireExecution(execution: BetaManagedAgentsDeploymentRun): str
   return `${dateAParis(execution.created_at)} · ${declenchement} · ${issue}`;
 }
 
+// Le coût d’une session par modèle, fil par fil, au prix public. Le coût que
+// l’API donne à chaque fil est arrondi au cent : on le recalcule depuis ses
+// jetons. Un fil compte ses écritures en cache par durée de vie, sans total
+export function coutParModele(fils: BetaManagedAgentsSessionThread[]) {
+  const parModele = new Map<string, { fils: number; dollars: number }>();
+  for (const { agent, usage } of fils) {
+    if (!usage) continue;
+    const modele = typeof agent.model === "string" ? agent.model : agent.model.id;
+    const ecriture5m = usage.cache_creation?.ephemeral_5m_input_tokens ?? 0;
+    const ecriture1h = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+    const cout = calculerCout(modele, {
+      input_tokens: usage.input_tokens ?? 0,
+      output_tokens: usage.output_tokens ?? 0,
+      cache_read_input_tokens: usage.cache_read_input_tokens ?? 0,
+      cache_creation_input_tokens: ecriture5m + ecriture1h,
+      cache_creation: { ephemeral_5m_input_tokens: ecriture5m, ephemeral_1h_input_tokens: ecriture1h },
+    });
+    const total = parModele.get(modele) ?? { fils: 0, dollars: 0 };
+    parModele.set(modele, { fils: total.fils + 1, dollars: total.dollars + cout });
+  }
+  return parModele;
+}
+
 // Lance une exécution hors planning, puis suit sa session : elle tourne déjà
 // quand deployments.run rend la main, le suivi commence donc par son
 // historique (reprise)
@@ -51,5 +76,7 @@ export async function lancerNuit(client: Anthropic, deploiement: string, surLign
   const plafond = budget ? Number(budget.max_list_cost.amount) : 0;
   const fin = await suivreSession(client, { session: execution.session_id, budget: plafond, reprise: true, surLigne });
   const session = await client.beta.sessions.retrieve(execution.session_id);
-  return { execution, session, ...fin };
+  const fils: BetaManagedAgentsSessionThread[] = [];
+  for await (const fil of client.beta.sessions.threads.list(execution.session_id)) fils.push(fil);
+  return { execution, session, fils, ...fin };
 }

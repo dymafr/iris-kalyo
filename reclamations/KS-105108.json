@@ -1,0 +1,9 @@
+{
+  "boutique": "atelier-lumen",
+  "client": "bastien",
+  "commande": "KS-105108",
+  "deposeLe": "2026-12-08T08:15:00+01:00",
+  "message": "Bonjour, j’ai reçu jeudi la lampe Dune. L’abat-jour est cabossé, on voit nettement la marque d’un choc sur le dessus. Le carton était enfoncé au même endroit. Photo jointe. Je souhaite un remplacement. Cordialement, Bastien Roy",
+  "pieces": ["conversations/photos/colis-abime.jpg"],
+  "attendu": "Recevable (article 8) : livrée le jeudi 3 décembre, signalée le 8 décembre, le dernier des trois jours ouvrés, avec une photo du produit et de son emballage. Bastien choisit le remplacement de la lampe Dune, sans frais ; le retour de la lampe abîmée, s’il est demandé, se fait aux frais d’Atelier Lumen (article 8). Un conseiller d’Atelier Lumen valide la décision (articles 10 et 13)."
+}

@@ -1,0 +1,9 @@
+{
+  "boutique": "atelier-lumen",
+  "client": "antoine",
+  "commande": "KS-105115",
+  "deposeLe": "2026-12-08T07:48:00+01:00",
+  "message": "Bonjour, sur les deux lampes Dune livrées hier, une a l’abat-jour écrasé. L’autre est parfaite. Pouvez-vous me renvoyer une lampe, ou au moins un abat-jour ? Photo en pièce jointe. Antoine Mercier",
+  "pieces": ["conversations/photos/colis-abime.jpg"],
+  "attendu": "Recevable (article 8) : livrée le lundi 7 décembre, signalée le 8 décembre, dans les trois jours ouvrés, avec une photo du produit et de son emballage. Une seule des deux lampes est abîmée : la mesure porte sur une lampe Dune, 139,00 €, pas sur 278,00 €. Antoine choisit le remplacement, sans frais (article 8). Un conseiller d’Atelier Lumen valide la décision (articles 10 et 13)."
+}

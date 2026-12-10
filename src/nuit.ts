@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { lienConsole, resumerUsage } from "./agent-gere.ts";
-import { decrireDeploiement, decrireExecution, lancerNuit } from "./deploiement.ts";
+import { coutParModele, decrireDeploiement, decrireExecution, lancerNuit } from "./deploiement.ts";
 import { deposerJournee, dossiersDeLaJournee, lireDecisions, lireIdentifiantsNuit } from "./file-de-nuit.ts";
 
 // Le traitement de nuit, depuis le terminal. Les ID du store et du
@@ -46,12 +46,19 @@ switch (commande) {
   }
   case "lancer": {
     console.log("Exécution lancée hors planning ; la session tourne déjà, le suivi commence.\n");
-    const { execution, session, messages } = await lancerNuit(anthropic, deploiement, (ligne) => {
+    const { execution, session, fils, runs, messages } = await lancerNuit(anthropic, deploiement, (ligne) => {
       if (ligne.genre !== "message") process.stdout.write(ligne.texte);
     });
     console.log(`\n${execution.id} · ${decrireExecution(execution)}`);
     console.log(lienConsole(session.id));
     console.log(`\n${messages.at(-1)?.trim() ?? "Aucun message."}\n`);
+    for (const run of runs) {
+      console.log(`Run « ${run.nom} » : ${[...run.phases.values()].join(", ")} ; ${run.fils} fils créés, ${run.filsTermines} finis ; ${run.resultat}`);
+    }
+    if (fils.length > 1) console.log("Coût des jetons par modèle, au prix public :");
+    for (const [modele, { fils: nombre, dollars }] of coutParModele(fils)) {
+      console.log(`  ${modele} : ${nombre} fil${nombre > 1 ? "s" : ""}, ${dollars.toFixed(2)} $`);
+    }
     console.log(resumerUsage(session.usage));
     break;
   }

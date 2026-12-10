@@ -7,7 +7,7 @@ import { dossiersDeLaJournee, jourAParis } from "../src/file-de-nuit.ts";
 
 // Les réclamations déposées pour la nuit : chacune a sa commande dans le
 // back-office, et ses dates se tiennent avec les CGV de sa boutique
-const JOURNEES: Record<string, number> = { "2026-12-07": 3 };
+const JOURNEES: Record<string, number> = { "2026-12-07": 3, "2026-12-08": 40 };
 const dossiers = Object.keys(JOURNEES).flatMap(dossiersDeLaJournee);
 const commandeDe = (dossier: (typeof dossiers)[number]) => {
   const commande = trouverCommande(dossier.boutique, dossier.client, dossier.commande);
@@ -31,6 +31,14 @@ describe("les réclamations de la file de nuit", () => {
     for (const [journee, nombre] of Object.entries(JOURNEES)) assert.equal(dossiersDeLaJournee(journee).length, nombre, journee);
     // KS-104950-2, déposé le 7 décembre, revient sur la commande de Noé
     assert.ok(!dossiersDeLaJournee("2026-12-07").some(({ id }) => id === "KS-104950-2"));
+  });
+
+  it("le 8 décembre, une nuit chargée : 17 dossiers chez Atelier Lumen, 13 chez Bivouac Boréal, 10 chez Thés de la Brume", () => {
+    const parBoutique = Object.groupBy(dossiersDeLaJournee("2026-12-08"), ({ boutique }) => boutique);
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(parBoutique).map(([boutique, liste]) => [boutique, liste?.length])),
+      { "atelier-lumen": 17, "bivouac-boreal": 13, "thes-de-la-brume": 10 },
+    );
   });
 
   it("chaque dossier a sa commande, au bon total, et ses pièces existent", () => {

@@ -9,6 +9,7 @@ import type {
   BetaManagedAgentsSessionStatusIdleEvent,
   BetaManagedAgentsStreamSessionEvents,
   BetaManagedAgentsUserToolConfirmationEventParams,
+  BetaManagedAgentsWorkflowRunResult,
 } from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import { evaluationFinale, resultatEnFrancais } from "./grille.ts";
 import type { AppelPersonnalise, Resultat } from "./outils-personnalises.ts";
@@ -24,7 +25,7 @@ import type { AppelPersonnalise, Resultat } from "./outils-personnalises.ts";
 // l’historique. Son texte est celui que le terminal imprime.
 export interface Ligne {
   id: string;
-  genre: "message" | "outil" | "sous-agent" | "correcteur" | "erreur" | "depense" | "conseiller" | "budget";
+  genre: "message" | "outil" | "sous-agent" | "correcteur" | "erreur" | "depense" | "conseiller" | "budget" | "run";
   texte: string;
 }
 
@@ -201,9 +202,26 @@ export interface OptionsSuivi {
   signal?: AbortSignal;
 }
 
+// Un run de workflow lancé par l’agent : son nom, ses phases, les fils qu’il a
+// créés et ceux qui ont fini, puis son issue
+export interface RunDeWorkflow {
+  id: string;
+  nom: string;
+  phases: Map<string, string>;
+  fils: number;
+  filsTermines: number;
+  resultat?: string;
+}
+
+const RESULTATS_DU_RUN: Record<string, string> = { completed: "terminé", stopped: "arrêté" };
+export const resultatDuRun = (resultat: BetaManagedAgentsWorkflowRunResult) =>
+  resultat.type === "error" ? `en erreur (${resultat.error.type})` : (RESULTATS_DU_RUN[resultat.type] ?? resultat.type);
+
 export interface FinDuSuivi {
   // Les messages de l’agent, dans l’ordre
   messages: string[];
+  // Les runs de workflow de la session
+  runs: RunDeWorkflow[];
   evaluations: Evaluation[];
   // La session s’est arrêtée à son plafond, sans relève
   auPlafond: boolean;
@@ -256,6 +274,9 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
   const etat: EtatBudget = { depense: 0, plafond: options.budget };
   const messages: string[] = [];
   const evaluations: Evaluation[] = [];
+  // Les runs de workflow, et le run de chaque fil qu’ils créent
+  const runs = new Map<string, RunDeWorkflow>();
+  const runDuFil = new Map<string, string>();
 
   const ecrire = (ligne: Ligne | undefined) => {
     if (!ligne || lignes.has(ligne.id)) return;
@@ -284,6 +305,26 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
       etat.depense = Number(evenement.usage.list_cost.amount);
     } else if (evenement.type === "span.outcome_evaluation_end") {
       evaluations.push({ numero: evenement.iteration + 1, resultat: evenement.result, explication: evenement.explanation });
+    } else if (evenement.type === "workflow_run.created") {
+      const phases = new Map(evenement.phases.map(({ id, name }) => [id, name]));
+      runs.set(evenement.workflow_run_id, { id: evenement.workflow_run_id, nom: evenement.name, phases, fils: 0, filsTermines: 0 });
+      ecrire({ id: evenement.id, genre: "run", texte: `[run « ${evenement.name} » : ${[...phases.values()].join(", ")}]\n` });
+    } else if (evenement.type === "workflow_run.phase_started" || evenement.type === "workflow_run.phase_ended") {
+      const phase = runs.get(evenement.workflow_run_id)?.phases.get(evenement.workflow_run_phase_id) ?? evenement.workflow_run_phase_id;
+      ecrire({ id: evenement.id, genre: "run", texte: `[phase « ${phase} » ${evenement.type.endsWith("started") ? "commencée" : "finie"}]\n` });
+    } else if (evenement.type === "session.thread_created" && evenement.workflow_run_id) {
+      const run = runs.get(evenement.workflow_run_id);
+      if (run) run.fils += 1;
+      runDuFil.set(evenement.session_thread_id, evenement.workflow_run_id);
+    } else if (evenement.type === "session.thread_status_terminated") {
+      const run = runs.get(runDuFil.get(evenement.session_thread_id) ?? "");
+      if (run) run.filsTermines += 1;
+    } else if (evenement.type === "workflow_run.status_ended") {
+      const run = runs.get(evenement.workflow_run_id);
+      const resultat = resultatDuRun(evenement.result);
+      if (run) run.resultat = resultat;
+      const fils = run ? `, ${run.filsTermines} fils finis sur ${run.fils}` : "";
+      ecrire({ id: evenement.id, genre: "run", texte: `[run « ${run?.nom ?? evenement.workflow_run_id} » ${resultat}${fils}]\n` });
     }
     ecrire(decrire(evenement, etat.plafond, (appel) => appelsMaison.get(appel)?.nom));
   };
@@ -370,6 +411,9 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
       const { outcome_evaluations: enCours } = await client.beta.sessions.retrieve(session);
       if (enCours.some(({ result }) => ["pending", "running", "evaluating"].includes(result))) return undefined;
     }
+    // Un run de workflow encore ouvert travaille sans l’agent : son repos
+    // n’est pas la fin, qui attend la fin du run, puis le repos qui la suit
+    if (arret.type === "end_turn" && [...runs.values()].some(({ resultat }) => !resultat)) return undefined;
     // Le travail est fini (end_turn), refusé ou à court de reprises
     return "fini";
   };
@@ -423,7 +467,7 @@ export async function suivreSession(client: Anthropic, options: OptionsSuivi): P
       // l’historique : c’est une coupure de plus
       if (!estUneCoupure(erreur)) throw erreur;
     }
-    if (fin) return { messages, evaluations, auPlafond: fin === "plafond" };
+    if (fin) return { messages, runs: [...runs.values()], evaluations, auPlafond: fin === "plafond" };
     // Le flux s’est fermé avant la fin : on se reconnecte, et on relit
     // l’historique pour ne rien manquer
     coupures += 1;

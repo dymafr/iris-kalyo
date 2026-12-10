@@ -14,12 +14,17 @@ export interface ScenarioNuit {
   // Le déploiement tel que GET /v1/deployments/{id} le rend, par-dessus un
   // déploiement actif, planifié à 4 h
   deploiement?: Record<string, unknown>;
-  // Ce que fait la session d’une exécution manuelle, jusqu’au repos
+  // Ce que fait la session d’une exécution manuelle : ce que l’historique en
+  // montre quand deployments.run rend la main, puis ce qui arrive ensuite,
+  // dans le premier flux ouvert (un run encore ouvert, sa fin, le repos)
   evenements?: EvenementFaux[];
+  suite?: EvenementFaux[];
   // Ce qu’Iris Nuit écrit dans la file pendant la nuit : chemin et contenu
   ecritures?: Record<string, string>;
   // L’usage de la session, rendu par GET /v1/sessions/{id}
   usage?: Record<string, unknown>;
+  // Les fils de la session, rendus par GET /v1/sessions/{id}/threads
+  fils?: Record<string, unknown>[];
 }
 
 export const DEPLOIEMENT_FAUX = "depl_faux_nuit";
@@ -32,6 +37,7 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
   const sessions = new Map<string, Record<string, unknown>>();
   const historiques = new Map<string, Record<string, unknown>[]>();
   const flux = new Set<ServerResponse>();
+  const suites = new Map<string, EvenementFaux[]>();
   let numero = 0;
   const maintenant = () => new Date().toISOString();
   const deploiement: Record<string, unknown> = {
@@ -161,6 +167,7 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
         session,
         (scenario.evenements ?? []).map((evenement) => ({ id: `sevt_faux_${(numero += 1)}`, processed_at: maintenant(), ...evenement })),
       );
+      suites.set(session, scenario.suite ?? []);
       const store = (deploiement.resources as { memory_store_id: string }[])[0]?.memory_store_id ?? "memstore_faux_nuit";
       for (const [path, content] of Object.entries(scenario.ecritures ?? {})) ecrire(store, path, content);
       return repondre(execution);
@@ -178,19 +185,31 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
 
     // Une session : la lire, lire son historique, ouvrir son flux. Le flux
     // rend l’historique, puis se ferme
-    const surSession = chemin.match(/^\/v1\/sessions\/([^/]+)(\/events(?:\/stream)?)?$/);
+    const surSession = chemin.match(/^\/v1\/sessions\/([^/]+)(\/events(?:\/stream)?|\/threads)?$/);
     const session = surSession?.[1] ? sessions.get(surSession[1]) : undefined;
     if (surSession && !session) return erreur(404, "not_found_error", `session ${surSession[1]} introuvable`);
     const historique = historiques.get(surSession?.[1] ?? "") ?? [];
     const auRepos = historique.some(({ type }) => type === "session.status_idle" || type === "session.status_terminated");
     if (session && !surSession?.[2]) return repondre({ ...session, status: auRepos ? "idle" : session.status });
     if (session && surSession?.[2] === "/events") return repondre({ data: historique, next_page: null });
-    if (session && surSession?.[2] === "/events/stream") {
+    if (session && surSession?.[2] === "/threads") return repondre({ data: scenario.fils ?? [], next_page: null });
+    if (session && surSession?.[1] && surSession[2] === "/events/stream") {
       res.writeHead(200, { "content-type": "text/event-stream" });
+      res.flushHeaders();
       flux.add(res);
-      for (const evenement of historique) res.write(`event: ${evenement.type}\ndata: ${JSON.stringify(evenement)}\n\n`);
-      res.end();
-      flux.delete(res);
+      // La suite arrive un peu après l’ouverture du flux : le suivi a déjà
+      // relu l’historique
+      const suite = suites.get(surSession[1]) ?? [];
+      suites.set(surSession[1], []);
+      setTimeout(() => {
+        for (const evenement of suite) {
+          const complet = { id: `sevt_faux_${(numero += 1)}`, processed_at: maintenant(), ...evenement };
+          historique.push(complet);
+          res.write(`event: ${complet.type}\ndata: ${JSON.stringify(complet)}\n\n`);
+        }
+        res.end();
+        flux.delete(res);
+      }, 50);
       return;
     }
 

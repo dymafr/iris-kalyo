@@ -120,6 +120,7 @@ git switch chapitre-06
 | C15-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (l’outil `rembourser`, en `always_ask`), puis `npm run conseiller` et « Instruire avec Iris Réclamations » sur KS-105006 : la carte « Remboursement proposé » (le montant du back-office et la décision déjà écrite), Valider ou Refuser ; validé, le remboursement est enregistré dans `donnees/`, une seule fois. Au terminal, `npm run instruire -- KS-105006` pose la même question (`o` ou `n`) |
 | C15-L04 | `npm run kalyo-shop`, `npm run conseiller` et `npm run serveur`, chacun dans son terminal, puis, dans le widget d’Atelier Lumen avec `localStorage.setItem("iris-client-atelier-lumen", "jules")` : « La lampe reçue hier sent le brûlé dès que je l’allume, et l’interrupteur devient brûlant. Commande KS-105012. » (le chat ouvre la réclamation KS-105012 dans `donnees/reclamations/`, Iris donne son numéro et la carte du widget affiche son statut ; dans le back-office, la réclamation venue du chat et son enquête en direct) |
 | C16-L01 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Nuit, son environnement, la file de nuit et le déploiement planifié à 4 h, heure de Paris), `npm run nuit -- deposer 2026-12-07` (les trois réclamations du 7 décembre dans la file), `npm run nuit -- etat` (la planification et les prochaines exécutions), `npm run nuit -- lancer` (une exécution tout de suite, suivie jusqu’au repos), puis `npm run nuit -- decisions 2026-12-07` (une décision par dossier) ; `npm run nuit -- pause` et `npm run nuit -- reprise` |
+| C16-L02 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Instructeur créé sur Claude Haiku 5.5, Iris Nuit épinglée sur lui, workflows allumés), `npm run nuit -- deposer 2026-12-08` (les quarante réclamations du 8 décembre), puis `npm run nuit -- lancer` (un run de workflow : la phase « Instruire », un Iris Instructeur par dossier, puis « Contrôler » ; ses fils, son résultat et le coût par modèle) et `npm run nuit -- decisions 2026-12-08` |
 
 ## Les conversations
 
@@ -1061,3 +1062,29 @@ tourne déjà quand l’API rend la main, le suivi commence donc par son
 historique, puis montre chaque lecture et chaque écriture dans la file.
 `npm run nuit -- pause` suspend la planification, `npm run nuit -- reprise` la
 rétablit.
+
+### Un run de workflow pour les nuits chargées
+
+Au-delà de trois dossiers, Iris Nuit n’instruit plus elle-même : elle écrit un
+run de workflow, que le serveur déroule. `agents/iris-nuit.md` allume les
+workflows (`multiagent.workflows`) avec un seul agent possible,
+`agents/instructeur.md` : Iris Instructeur, sur Claude Haiku 5.5, qui instruit
+un dossier et un seul. Ni agent défini à la volée, ni sous-agent.
+
+- Phase « Instruire » : un Iris Instructeur par dossier, en parallèle, chacun
+  dans son fil. Les fils partagent la file de nuit : chacun écrit sa décision
+  au chemin qu’on lui donne.
+- Phase « Contrôler » : chaque décision relue contre le format, refaite une
+  fois si elle manque ou si ses trois premières lignes sont fausses.
+- Un dossier qui échoue ne fait pas échouer le run : il reste sans décision, et
+  le bilan le liste comme non couvert.
+- Le run vit au plus 2 heures, une durée fixée par le prompt.
+
+Pendant le run, la session peut passer au repos : l’agent attend ses fils. Le
+suivi (`src/suivi-session.ts`) garde donc chaque run ouvert jusqu’à son
+`workflow_run.status_ended`, et le travail n’est fini qu’au repos `end_turn`
+qui suit, sans run ouvert. `npm run nuit -- lancer` montre le run, ses phases,
+ses fils créés et finis, son résultat, puis le coût des jetons par modèle :
+chaque fil a son usage (`client.beta.sessions.threads.list`), recalculé au prix
+public par `src/cout.ts`, parce que le coût que l’API donne à un fil est
+arrondi au cent.
