@@ -41,6 +41,9 @@ services:
     command: ["./node_modules/.bin/tsx", "kalyo-shop/serveur.ts"]
     environment:
       KALYO_SHOP_URL: http://0.0.0.0:3100
+      # La date du jour du back-office : le 4 décembre 2026, sauf pour le banc
+      # d’essai des réclamations, daté du 8 (KALYO_SHOP_AUJOURDHUI dans .env)
+      KALYO_SHOP_AUJOURDHUI: ${KALYO_SHOP_AUJOURDHUI:-2026-12-04}
 
   # Le récepteur des webhooks d’Anthropic : aucun port publié, Caddy lui passe
   # /webhooks/*. Une clé d’API à lui, pour cette machine seule : celle du

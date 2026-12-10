@@ -7,6 +7,9 @@ import { parseArgs } from "node:util";
 //       [--reponses] [--juge <id>] [--paralleles 4] [--etiquette <nom>] [--repetitions <n>]
 //   npm run banc -- calibrer [--juge <id>]   le juge contre les étiquettes posées à la main
 //   npm run banc -- comparer <a> <b>   deux résultats côte à côte (chemins ou étiquettes)
+//   npm run banc -- reclamations       les réclamations du 8 décembre, instruites par Iris Réclamations
+//       [--jeu travail|cache|tout] [--version <n>] [--paralleles 4] [--etiquette <nom>]
+//       [--seulement KS-…,KS-…]
 //
 // Le banc ne touche à rien de ce que servent les vrais clients. Ces variables
 // se posent avant tout import du code d’Iris, qui les lit au chargement de
@@ -33,6 +36,8 @@ const { positionals, values } = parseArgs({
     paralleles: { type: "string", default: "4" },
     etiquette: { type: "string" },
     repetitions: { type: "string", default: "1" },
+    version: { type: "string" },
+    seulement: { type: "string" },
   },
 });
 const [commande = "aide", ...fichiers] = positionals;
@@ -115,6 +120,30 @@ switch (commande) {
     break;
   }
 
+  case "reclamations": {
+    const version = values.version === undefined ? undefined : Number(values.version);
+    if (version !== undefined && (!Number.isInteger(version) || version < 1)) throw new Error(`--version : un entier positif, pas « ${values.version} »`);
+    const seulement = values.seulement?.split(",").map((id) => id.trim()).filter(Boolean);
+    const { enTeteDesReclamations, EN_TETE_DES_COLONNES, evaluerReclamations, ligneDuDossier, resumeDesReclamations } = await import("./banc/reclamations.ts");
+    const { ecrireResultat } = await import("./banc/resultats.ts");
+    let resultat: Awaited<ReturnType<typeof evaluerReclamations>>;
+    try {
+      resultat = await evaluerReclamations({ jeu, version, paralleles, etiquette: values.etiquette, seulement, surAvancement: avancement });
+    } catch (erreur) {
+      // claude-lock.json absent, un dossier hors du jeu : la raison, sans la pile
+      console.error(erreur instanceof Error ? erreur.message : erreur);
+      process.exitCode = 1;
+      break;
+    }
+    console.log(`${enTeteDesReclamations(resultat, { epinglee: version !== undefined })}\n`);
+    console.log(EN_TETE_DES_COLONNES);
+    for (const cas of resultat.cas) console.log(ligneDuDossier(cas));
+    console.log(`\n${resumeDesReclamations(resultat)}`);
+    console.log(`\nSorties, rapports et journaux : banc/resultats/${resultat.etiquette}/<dossier>/`);
+    console.log(`Résultat : ${ecrireResultat(resultat)}`);
+    break;
+  }
+
   case "comparer": {
     const [a, b] = fichiers;
     if (!a || !b) {
@@ -136,6 +165,7 @@ switch (commande) {
         "  conversations   le tri et la suite de chaque conversation, notés (--reponses : l’échantillon des réponses aussi)",
         "  calibrer        le juge contre les étiquettes de banc/etiquettes.json",
         "  comparer <a> <b>   deux résultats côte à côte, par leur chemin ou leur étiquette",
+        "  reclamations    les réclamations du 8 décembre, instruites par Iris Réclamations et notées (--seulement KS-…,KS-… : quelques dossiers)",
       ].join("\n"),
     );
     if (commande !== "aide") process.exitCode = 1;

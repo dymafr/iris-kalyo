@@ -133,6 +133,7 @@ git switch chapitre-06
 | C18-L02 | `npm run banc -- jeu` (la composition du jeu d’essai, sans appel à l’API : cent conversations et quarante réclamations, par jeu, par boutique, par intention, par origine ; les cas ambigus, les relances, les urgences hautes et l’échantillon des réponses), puis `npm test` (chaque attendu relu contre le code et les données du projet) |
 | C18-L03 | `npm run banc -- conversations` (le tri et la suite de chaque conversation du jeu de travail, notés par le code, puis les indicateurs contre les seuils ; `--reponses` rédige aussi l’échantillon des réponses, vérifié par le code et jugé par `banc/grille-reponses.md`), `npm run banc -- calibrer` (le juge contre les étiquettes de `banc/etiquettes.json`), puis `npm test` |
 | C18-L04 | `npm run banc -- conversations --repetitions 2` (le même passage deux fois : le bruit), `npm run banc -- conversations --prompt-tri <fichier> --etiquette <nom>` puis `npm run banc -- comparer <a> <b>` (deux passages côte à côte : ce qui change, les indicateurs, les cas gagnés et perdus), puis `npm test` |
+| C18-L05 | `npm run banc -- reclamations --seulement KS-105112,KS-105144` (deux dossiers d’abord), puis `npm run banc -- reclamations` (les vingt-quatre réclamations du jeu de travail, chacune instruite par Iris Réclamations dans une session neuve, comme `npm run instruire`, puis notées : verdict, montant, articles, courrier et correcteur), puis `npm test` |
 
 ## Les conversations
 
@@ -1507,3 +1508,70 @@ réglage : un prompt changé dans un nouveau commit reste un seul changement.
 
 On règle sur le jeu de travail ; un changement retenu se confirme une seule
 fois sur le jeu caché (`--jeu cache`).
+
+### Évaluer Iris Réclamations
+
+```bash
+npm run banc -- reclamations --seulement KS-105112,KS-105144   # deux dossiers, pour commencer
+npm run banc -- reclamations                                    # le jeu de travail : 24 dossiers
+npm run banc -- reclamations --jeu cache                        # le jeu caché : 16 dossiers
+npm run banc -- reclamations --version 2 --etiquette reclamations-v2
+npm run banc -- comparer reclamations-travail reclamations-v2
+```
+
+Le banc instruit les réclamations du 8 décembre avec l’agent complet, Iris
+Réclamations (`src/banc/reclamations.ts`), exactement comme `npm run instruire`
+(`instruire()` de `src/agent-gere.ts`) : le même message, les mêmes fichiers
+montés (les CGV de la boutique et les pièces du client), le même coffre et son
+jeton pour le serveur MCP du back-office, les mêmes sous-agents et la même
+Skill du courrier, le même objectif avec toute la grille de la boutique
+(`decision.md` et `courrier.md`, trois évaluations au plus). Une session neuve
+par dossier, quatre à la fois au plus (`--paralleles`), sur la dernière version
+de l’agent ou sur celle que `--version` épingle. Ce qui change, et pourquoi :
+
+- personne ne répond aux appels qui attendent un accord : `rembourser` et
+  `lister_commandes` sont refusés d’office, et l’agent conclut sans, comme face
+  au refus d’un conseiller. Le banc n’enregistre jamais de remboursement ;
+- un budget atteint (1 $ par session, `BUDGET_DOSSIER`) n’est pas relevé : le
+  dossier se note avec ce que la session a écrit ;
+- aucune mémoire de client n’est montée : un dossier du banc ne dépend pas des
+  précédents, et aucune fiche n’est enregistrée ;
+- les outils personnalisés lisent une base des remboursements en mémoire,
+  jamais celle de `donnees/` ;
+- la session s’appelle « Banc d’essai KS-… » et porte `banc: "C18"` et le
+  numéro du dossier, en plus des métadonnées du dossier : elle se reconnaît
+  dans la Console, et `npm run rgpd` la retrouve comme les autres.
+
+La note de chaque dossier, par le code : le verdict (la première ligne de
+`decision.md`) contre le verdict attendu, le montant attendu au centime dans la
+section « Décision proposée », chaque article attendu dans « Règles
+applicables », et les mentions obligatoires du courrier (`mentionsManquantes`).
+Par le correcteur : le résultat de la première et de la dernière évaluation,
+leur nombre et son explication. Une ligne par dossier (✓ ou ✗, le verdict
+attendu et obtenu, le montant, les articles, le courrier, le correcteur, le
+coût et la durée), puis les indicateurs contre `SEUILS` (`verdictJuste`,
+`grilleSatisfaite`, `courrierComplet`), le coût total et par dossier
+(`usage.list_cost`) et la durée d’une session. Le résultat garde l’ID de chaque
+session, qui se relit dans la Console.
+
+Les sorties de chaque session (`decision.md`, `courrier.md`, les justificatifs),
+le rapport de l’agent (`rapport.md`) et ce que `npm run instruire` aurait
+affiché (`journal.txt`) se rangent sous `banc/resultats/<etiquette>/<dossier>/`,
+ignoré par Git : ils portent les données des clients. `comparer` lit deux
+résultats de réclamations comme deux résultats de conversations.
+
+Avant le premier passage :
+
+- `claude-lock.json` connaît Iris Réclamations et son environnement
+  (`npm run agent:appliquer`) ;
+- `.env` porte `MCP_KALYO_SHOP_SECRET`, le secret qui signe le jeton du serveur
+  MCP ;
+- le serveur MCP déclaré sur l’agent est joignable, et sa base connaît les
+  commandes des dossiers du 8 décembre ;
+- son back-office est daté du 8 décembre, le jour des dépôts :
+  `KALYO_SHOP_AUJOURDHUI=2026-12-08` dans le `.env` de `deploiement/`, puis
+  `docker compose up -d`. Sinon, délais et retards se comptent au 4 décembre,
+  et les faits ne sont plus ceux des dossiers.
+
+Un passage complet coûte plusieurs dollars : quelques dizaines de cents par
+dossier. Commencez par deux ou trois dossiers (`--seulement`).

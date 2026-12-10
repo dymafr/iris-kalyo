@@ -11,11 +11,11 @@ import { z } from "zod";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
 import { resultatEnFrancais } from "./grille.ts";
 import { ressourceMemoire } from "./memoire.ts";
-import { executerOutil, refusDOffice } from "./outils-personnalises.ts";
+import { type Contexte, executerOutil, refusDOffice } from "./outils-personnalises.ts";
 import { chargerBoutique } from "./prompt.ts";
 import type { Dossier } from "./reclamations.ts";
 import { recupererSorties, type Sortie } from "./sorties.ts";
-import { type AppelEnAttente, budgetEnCents, dollars, type EtatBudget, type Evaluation, suivreSession } from "./suivi-session.ts";
+import { type AppelEnAttente, budgetEnCents, dollars, type EtatBudget, type Evaluation, type Ligne, suivreSession } from "./suivi-session.ts";
 
 // Le suivi d’une session (src/suivi-session.ts) : ce qui s’y trouve servait
 // déjà npm run instruire, et sert aussi le back-office
@@ -168,6 +168,12 @@ export interface OptionsOuverture {
   // Le plafond de la session, en cents, au prix public : BUDGET_DOSSIER par
   // défaut
   budget?: number;
+  // Le titre de la session dans la Console : « Réclamation <dossier> » par défaut
+  titre?: string;
+  // Des métadonnées de plus, ajoutées à celles du dossier (boutique, client,
+  // commande), qui restent : npm run rgpd retrouve par elles les sessions d’un
+  // client
+  metadata?: Record<string, string>;
   afficher?: (texte: string) => void;
 }
 
@@ -183,6 +189,12 @@ export interface OptionsInstruction extends OptionsOuverture {
   // Le nouveau plafond quand la session atteint le sien, en cents ; rien pour
   // la laisser au repos
   relever?: (etat: EtatBudget) => Promise<number | undefined>;
+  // La base des remboursements des outils personnalisés : celle de donnees/
+  // par défaut
+  contexte?: Contexte;
+  // Chaque ligne du suivi, avec son genre (message, outil, correcteur,
+  // erreur…), en plus du texte affiché
+  surLigne?: (ligne: Ligne) => void;
 }
 
 // Le plafond d’une instruction : 1 $ au prix public, jetons et exécution
@@ -206,7 +218,7 @@ export async function ouvrirSession(
   client: Anthropic,
   ids: Identifiants,
   dossier: Dossier,
-  { version, secret, memoire, budget = BUDGET_DOSSIER, afficher = (texte: string) => void process.stdout.write(texte) }: OptionsOuverture = {},
+  { version, secret, memoire, budget = BUDGET_DOSSIER, titre, metadata, afficher = (texte: string) => void process.stdout.write(texte) }: OptionsOuverture = {},
 ): Promise<SessionOuverte> {
   // L’adresse du serveur MCP, lue sur l’agent : le coffre ne donne le jeton
   // qu’au serveur dont l’adresse correspond
@@ -225,8 +237,8 @@ export async function ouvrirSession(
     const session = await client.beta.sessions.create({
       agent: version ? { type: "agent", id: ids.agent, version } : ids.agent,
       environment_id: ids.environnement,
-      title: `Réclamation ${dossier.id}`,
-      metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande },
+      title: titre ?? `Réclamation ${dossier.id}`,
+      metadata: { boutique: dossier.boutique, client: dossier.client, commande: dossier.commande, ...metadata },
       // Les fichiers du dossier, puis la mémoire du client : un store ne
       // s’attache qu’à la création de la session
       resources: [
@@ -273,7 +285,16 @@ export async function fermerSession(client: Anthropic, { coffre, fichiers }: { c
 // Instruit un dossier dans une nouvelle session, et suit son travail dans le
 // terminal jusqu’à la décision
 export async function instruire(client: Anthropic, ids: Identifiants, dossier: Dossier, options: OptionsInstruction = {}): Promise<Instruction> {
-  const { rangerDans = join("sorties", dossier.id), budget = BUDGET_DOSSIER, objectif, accorder, relever, afficher = (texte: string) => void process.stdout.write(texte) } = options;
+  const {
+    rangerDans = join("sorties", dossier.id),
+    budget = BUDGET_DOSSIER,
+    objectif,
+    accorder,
+    relever,
+    contexte,
+    surLigne,
+    afficher = (texte: string) => void process.stdout.write(texte),
+  } = options;
   const ouverte = await ouvrirSession(client, ids, dossier, { ...options, budget, afficher });
   const { session } = ouverte;
   try {
@@ -284,10 +305,13 @@ export async function instruire(client: Anthropic, ids: Identifiants, dossier: D
       accorder,
       relever,
       // Les outils personnalisés tournent ici, sur le dossier de la session
-      executer: (appel) => executerOutil(dossier, appel),
+      executer: (appel) => executerOutil(dossier, appel, contexte),
       // Un second remboursement se refuse sans poser la question
-      refuser: (appel) => refusDOffice(dossier, appel),
-      surLigne: ({ texte }) => afficher(texte),
+      refuser: (appel) => refusDOffice(dossier, appel, contexte),
+      surLigne: (ligne) => {
+        surLigne?.(ligne);
+        afficher(ligne.texte);
+      },
       envoyer: () => client.beta.sessions.events.send(session.id, premierEnvoi(dossier, objectif)),
     });
 

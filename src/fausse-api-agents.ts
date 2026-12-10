@@ -17,15 +17,23 @@ export interface EvenementFaux {
   [champ: string]: unknown;
 }
 
+// Une session telle que la fausse API l’a créée : son titre et ses
+// métadonnées disent quel dossier elle instruit
+export type SessionFausse = Record<string, unknown> & { id: string; metadata: Record<string, string> };
+
+// Une valeur du scénario, la même pour toutes les sessions, ou propre à
+// chacune : une fonction de la session
+type ParSession<T> = T | ((session: SessionFausse) => T);
+
 export interface ScenarioAgents {
   // Ce que fait l’agent après le message du dossier, jusqu’au repos
-  evenements: EvenementFaux[];
+  evenements: ParSession<EvenementFaux[]>;
   // Ce qu’il fait après chaque relance (les réponses du conseiller aux appels
   // en attente, un budget relevé), une suite par relance. Le flux reste
   // ouvert tant qu’il en reste une
-  suites?: EvenementFaux[][];
+  suites?: ParSession<EvenementFaux[][]>;
   // L’usage de la session, lu une fois au repos
-  usage?: object;
+  usage?: ParSession<object>;
   // Les évaluations du correcteur que rend GET /v1/sessions/{id}
   evaluations?: object[];
   // La dernière version de l’agent : celle d’une session qui n’en épingle aucune
@@ -39,7 +47,7 @@ export interface ScenarioAgents {
   // listesVides, puis autant de listes qui ne portent que la première sortie
   // que listesPartielles : les sorties arrivent parfois après le repos, et pas
   // toutes ensemble
-  sorties?: { nom: string; contenu: string }[];
+  sorties?: ParSession<{ nom: string; contenu: string }[]>;
   listesVides?: number;
   listesPartielles?: number;
   // Ce qui existe déjà avant le test : des sessions (archivées ou non, en cours
@@ -73,6 +81,11 @@ export interface RequeteAgents {
 export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port = 0 } = {}) {
   const requetes: RequeteAgents[] = [];
   const sessions = new Map<string, Record<string, unknown>>();
+  // La valeur du scénario pour une session
+  const pour = <T>(valeur: ParSession<T>, session: string): T =>
+    typeof valeur === "function" ? (valeur as (lue: SessionFausse) => T)(sessions.get(session) as SessionFausse) : valeur;
+  // Le contenu de chaque sortie déjà listée, par son ID
+  const contenusDesSorties = new Map<string, string>();
   const flux = new Map<string, ServerResponse>();
   const coffres = new Map<string, { coffre: Record<string, unknown>; identifiants: object[] }>();
   let fichiers = 0;
@@ -209,17 +222,22 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       return repondre({ data: [...televerses.values()], has_more: false, first_id: null, last_id: null, next_page: null });
     }
 
-    // Les sorties d’une session, puis le contenu de chacune
-    const sorties = (scenario.sorties ?? []).map(({ nom, contenu }, rang) => ({
-      id: `file_sortie_${rang + 1}`,
-      type: "file",
-      filename: nom,
-      mime_type: "text/plain",
-      size_bytes: Buffer.byteLength(contenu),
-      created_at: maintenant,
-      downloadable: true,
-      contenu,
-    }));
+    // Les sorties d’une session, puis le contenu de chacune. Propres à chaque
+    // session, elles ont des ID propres à chaque session
+    const sortiesDe = (session?: string) => {
+      const propres = typeof scenario.sorties === "function";
+      const liste = propres ? (session && sessions.has(session) ? pour(scenario.sorties ?? [], session) : []) : ((scenario.sorties ?? []) as { nom: string; contenu: string }[]);
+      return liste.map(({ nom, contenu }, rang) => ({
+        id: propres ? `file_sortie_${session}_${rang + 1}` : `file_sortie_${rang + 1}`,
+        type: "file",
+        filename: nom,
+        mime_type: "text/plain",
+        size_bytes: Buffer.byteLength(contenu),
+        created_at: maintenant,
+        downloadable: true,
+        contenu,
+      }));
+    };
     // La liste d’une session porte aussi la copie de chaque pièce montée, qui ne
     // se télécharge pas
     if (methode === "GET" && chemin === "/v1/files" && parametres.scope_id) {
@@ -234,6 +252,8 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
         created_at: maintenant,
         downloadable: false,
       }));
+      const sorties = sortiesDe(parametres.scope_id);
+      for (const { id, contenu: lu } of sorties) contenusDesSorties.set(id, lu);
       const ecrites = sorties.map(({ contenu: _contenu, ...metadonnees }) => metadonnees);
       if (listesVides > 0) {
         listesVides -= 1;
@@ -246,10 +266,10 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       return repondre({ data: [...montees, ...ecrites], next_page: null });
     }
     const contenu = chemin.match(/^\/v1\/files\/([^/]+)\/content$/);
-    const sortie = sorties.find(({ id }) => id === contenu?.[1]);
-    if (methode === "GET" && sortie) {
+    const sortie = contenu?.[1] ? (contenusDesSorties.get(contenu[1]) ?? sortiesDe().find(({ id }) => id === contenu[1])?.contenu) : undefined;
+    if (methode === "GET" && sortie !== undefined) {
       res.writeHead(200, { "content-type": "application/octet-stream" });
-      return res.end(sortie.contenu);
+      return res.end(sortie);
     }
 
     // Les stores de mémoire : listés, et créés au premier dossier d’un client
@@ -400,7 +420,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
         archived_at: null,
       };
       sessions.set(id, session);
-      suites.set(id, [...(scenario.suites ?? [])]);
+      suites.set(id, [...pour(scenario.suites ?? [], id)]);
       historiques.set(id, []);
       return repondre(session);
     }
@@ -433,7 +453,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       repondre({ data: [] });
       for (const evenement of (corps.events ?? []) as EvenementFaux[]) garder(envoi[1], evenement);
       const types = ((corps.events ?? []) as EvenementFaux[]).map((evenement) => evenement.type);
-      if (types.includes("user.message")) derouler(envoi[1], scenario.evenements);
+      if (types.includes("user.message")) derouler(envoi[1], pour(scenario.evenements, envoi[1]));
       else if (types.includes("user.tool_confirmation")) {
         // Un outil personnalisé : accordé, il attend son résultat ; refusé, le
         // serveur lui répond lui-même, en erreur
@@ -457,7 +477,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
     // Lire une session : au repos, avec l’usage du scénario
     const lecture = chemin.match(/^\/v1\/sessions\/([^/]+)$/);
     const session = lecture?.[1] ? sessions.get(lecture[1]) : undefined;
-    if (methode === "GET" && session) return repondre({ ...session, usage: scenario.usage ?? {}, outcome_evaluations: scenario.evaluations ?? [] });
+    if (methode === "GET" && session && lecture?.[1]) return repondre({ ...session, usage: pour(scenario.usage ?? {}, lecture[1]), outcome_evaluations: scenario.evaluations ?? [] });
 
     // Supprimer une session : refusé tant qu’elle tourne, avec la consigne de
     // la documentation (le statut et le type d’erreur réels ne sont pas
