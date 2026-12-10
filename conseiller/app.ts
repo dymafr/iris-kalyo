@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import fastifyStatic from "@fastify/static";
@@ -36,6 +36,8 @@ export interface OptionsConseiller {
   sorties?: string;
   // Les remboursements enregistrés par l’outil rembourser
   remboursements?: Remboursements;
+  // Où lire les récapitulatifs du matin (npm run recapitulatif)
+  recapitulatifs?: string;
   journal?: (ligne: string) => void;
 }
 
@@ -128,6 +130,7 @@ export async function creerConseiller({
   identifiants = () => lireIdentifiants(),
   sorties = "sorties",
   remboursements = ouvrirRemboursements(),
+  recapitulatifs = join("donnees", "recapitulatifs"),
   journal = (ligne: string) => console.log(ligne),
 }: OptionsConseiller) {
   const app = Fastify();
@@ -245,6 +248,13 @@ export async function creerConseiller({
   async function reprendre() {
     for (const ouverte of registre.lister()) suivre(chargerDossier(ouverte.dossier), ouverte);
   }
+
+  // Le dernier récapitulatif du matin, s’il y en a un
+  app.get("/api/recapitulatif", async (_requete, reponse) => {
+    const dernier = existsSync(recapitulatifs) ? readdirSync(recapitulatifs).filter((nom) => nom.endsWith(".json")).sort().at(-1) : undefined;
+    if (!dernier) return reponse.code(204).send();
+    return JSON.parse(readFileSync(join(recapitulatifs, dernier), "utf8"));
+  });
 
   // Les dossiers de réclamation, et leur état
   app.get("/api/reclamations", async () => listerDossiers().map((id) => resume(chargerDossier(id))));

@@ -58,6 +58,7 @@
     "nuit": "tsx --env-file=.env src/nuit.ts",
     "recepteur": "tsx --env-file=.env conseiller/recepteur.ts",
     "executions": "tsx --env-file=.env src/executions.ts",
+    "recapitulatif": "tsx --env-file=.env src/recapitulatif.ts",
     "instruire": "tsx --env-file=.env src/instruire.ts",
     "conseiller": "tsx --env-file=.env conseiller/serveur.ts",
     "versions": "tsx --env-file=.env src/versions.ts",

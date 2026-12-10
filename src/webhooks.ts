@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaWebhookEvent } from "@anthropic-ai/sdk/resources/beta/webhooks";
 import type { BetaManagedAgentsSessionEvent } from "@anthropic-ai/sdk/resources/beta/sessions/events";
+import type { BetaManagedAgentsSession } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { raisonDeLaPause } from "./deploiement.ts";
 
 // Ce que le récepteur de webhooks fait de chaque événement d’Anthropic. Un
@@ -13,7 +14,7 @@ export interface OptionsWebhooks {
   // Une exécution en échec, un déploiement en pause : quelqu’un doit le savoir
   alerter?: (message: string) => void;
   // La nuit a fini son travail : sa session est au repos, sans run ouvert
-  surNuitTerminee?: (session: string) => Promise<void> | void;
+  surNuitTerminee?: (session: BetaManagedAgentsSession) => Promise<void> | void;
 }
 
 // La nuit est finie quand la session est au repos (end_turn) et qu’aucun run
@@ -59,7 +60,7 @@ export async function traiterEvenement(client: Anthropic, evenement: BetaWebhook
       const evenements: BetaManagedAgentsSessionEvent[] = [];
       for await (const unEvenement of client.beta.sessions.events.list(id)) evenements.push(unEvenement);
       if (!nuitTerminee(evenements)) return ligne("au repos, travail en cours");
-      await surNuitTerminee(id);
+      await surNuitTerminee(session);
       return ligne("nuit terminée");
     }
     default:

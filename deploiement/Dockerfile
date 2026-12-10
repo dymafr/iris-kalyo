@@ -12,8 +12,9 @@ RUN npm ci
 COPY src ./src
 COPY kalyo-shop ./kalyo-shop
 COPY mcp-kalyo-shop ./mcp-kalyo-shop
-# Le récepteur des webhooks
+# Le récepteur des webhooks, et le prompt du récapitulatif du matin
 COPY conseiller ./conseiller
+COPY prompts ./prompts
 # Son registre SQLite s’écrit dans donnees/, monté en volume
 RUN mkdir donnees && chown node:node donnees
 

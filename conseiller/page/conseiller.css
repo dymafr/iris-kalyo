@@ -215,3 +215,12 @@ blockquote {
 
 .vide { margin: auto; color: var(--discret); }
 .vide[hidden] { display: none; }
+
+/* Le récapitulatif du matin, au-dessus des dossiers */
+.recapitulatif { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--bordure); }
+.recapitulatif .journee { margin: 0 0 12px; color: var(--discret); font-size: 16px; }
+.recapitulatif .boutique { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.recapitulatif h2 { font-size: 18px; }
+.recapitulatif .resume { margin: 0; font-size: 16px; }
+.recapitulatif .tendances { display: block; list-style: disc; margin: 0; padding-left: 20px; font-size: 16px; color: var(--discret); }
+.recapitulatif .a-valider { max-height: 240px; overflow-y: auto; }

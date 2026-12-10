@@ -89,7 +89,7 @@ describe("le récepteur des webhooks", () => {
       deploiement: DEPLOIEMENT_FAUX,
       journal: (ligne) => journal.push(ligne),
       alerter: (message) => alertes.push(message),
-      surNuitTerminee: (session) => void nuitsTerminees.push(session),
+      surNuitTerminee: (session) => void nuitsTerminees.push(session.id),
     });
   });
   after(async () => {

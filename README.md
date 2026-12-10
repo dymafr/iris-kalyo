@@ -124,6 +124,7 @@ git switch chapitre-06
 | C16-L03 | `npm run recepteur` (le récepteur des webhooks, sur http://localhost:3500/webhooks/anthropic), puis, sur la machine du serveur MCP, `docker compose up -d --build` dans `deploiement/` (Caddy passe `/webhooks/*` au récepteur, derrière le filtre des adresses d’Anthropic) ; `npm run nuit -- deposer 2026-12-09` pour l’exécution planifiée de la nuit |
 | C16-L04 | `npm run nuit -- deposer 2026-12-10` (les trois réclamations du 10 décembre), puis, après la nuit, `npm run executions` (chaque exécution du déploiement, sa session relue : état, raison du dernier repos, runs, fils en échec, coût ; puis le taux d’erreur des exécutions et des sessions, et les dossiers non couverts par journée), puis `npm run executions -- --en-echec` (les seules exécutions qui n’ont pas créé de session) |
 | C16-L05 | `docker compose up -d` dans `traces/` (Jaeger en local), `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` dans le `.env`, puis `npm run nuit -- lancer` et la trace du service `iris-nuit` sur http://localhost:16686 : le span `nuit.lancer` et, dessous, un span du SDK par requête |
+| C16-L06 | `npm run recapitulatif -- 2026-12-08` (par boutique : les décisions de la nuit à valider, les comptes par motif et par transporteur, l’écart avec la veille, et le texte de Claude vérifié chiffre par chiffre), puis `npm run conseiller` (le bloc « Le récapitulatif du matin » de l’écran Réclamations) et les messages déposés dans `donnees/envois/` |
 
 ## Les conversations
 
@@ -1186,3 +1187,37 @@ et `@opentelemetry/api`.
 `traces/compose.yaml` lance Jaeger (`jaegertracing/jaeger:2.23.0`) sur ce
 poste : l’interface sur http://localhost:16686, l’arrivée OTLP/HTTP sur le
 port 4318. Les traces restent en mémoire : `docker compose down` les efface.
+
+### Le récapitulatif du matin
+
+`npm run recapitulatif -- <journée>` (`src/recapitulatif-du-matin.ts`) relit
+dans la file de nuit les dossiers déposés ce jour-là et leurs décisions, puis,
+boutique par boutique :
+
+- les décisions à valider, recevables d’abord, puis non recevables, puis à
+  compléter ; un dossier sans décision, ou dont la décision sort du format,
+  reste « sans décision » ;
+- les comptes par verdict, par motif et par transporteur (lu dans le suivi du
+  colis du dossier), et l’écart avec la journée d’avant ;
+- quelques phrases et de zéro à trois tendances, écrites par Claude Opus 5.5
+  en sortie structurée (`messages.parse`, schéma Zod) à partir de ces seuls
+  chiffres (`prompts/recapitulatif.md`).
+
+Le code relit ce texte : chaque nombre cité doit figurer dans les données
+envoyées à Claude, et chaque dossier cité doit être de la boutique. Sinon, le
+texte est écarté et le récapitulatif garde les seuls chiffres ; ce qu’il citait
+s’affiche dans le terminal, jamais dans le message.
+
+Le récapitulatif s’enregistre dans `donnees/recapitulatifs/<journée>.json` :
+l’écran Réclamations du back-office (`GET /api/recapitulatif`) l’affiche
+au-dessus des dossiers, et chaque décision à valider ouvre son dossier. Un
+message par boutique, à son équipe, est déposé dans `donnees/envois/`, au
+format `.eml` : rien n’est envoyé, un serveur d’envoi le prendrait tel quel.
+Il ne cite que les dossiers de la boutique.
+
+Le récepteur des webhooks le prépare seul : quand une session de nuit a fini
+son travail, il lit la file que la session a montée, et la dernière journée
+déposée dans cette file. Une journée sans dossier n’écrit rien. Le récapitulatif
+se trace sous `recapitulatif.preparer`, un span `recapitulatif.boutique` par
+boutique, et l’appel à Claude dessous, avec un ID de conversation par boutique
+et par journée.

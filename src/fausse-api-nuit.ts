@@ -29,6 +29,10 @@ export interface ScenarioNuit {
   // là, avec leur historique
   executions?: Record<string, unknown>[];
   sessions?: { session: Record<string, unknown>; evenements: EvenementFaux[] }[];
+  // Ce que Claude répond à POST /v1/messages pour le récapitulatif d’une
+  // boutique (par son slug, trouvé dans la requête) : l’objet que la sortie
+  // structurée rend
+  recapitulatifs?: Record<string, { resume: string; tendances: string[] }>;
 }
 
 export const DEPLOIEMENT_FAUX = "depl_faux_nuit";
@@ -199,6 +203,23 @@ export async function demarrerFausseApiNuit(scenario: ScenarioNuit = {}, { port 
     if (execution) {
       const trouvee = executions.find(({ id }) => id === execution[1]);
       return trouvee ? repondre(trouvee) : erreur(404, "not_found_error", `exécution ${execution[1]} introuvable`);
+    }
+
+    // Messages : le récapitulatif de la boutique que cite la requête
+    if (methode === "POST" && chemin === "/v1/messages") {
+      const contenu = String((corps.messages as { content: string }[])[0]?.content ?? "");
+      const reponse = scenario.recapitulatifs?.[contenu.match(/"boutique": "([a-z-]+)"/)?.[1] ?? ""];
+      if (!reponse) return erreur(400, "invalid_request_error", "aucun récapitulatif prévu pour cette boutique");
+      return repondre({
+        id: `msg_faux_${(numero += 1)}`,
+        type: "message",
+        role: "assistant",
+        model: corps.model,
+        content: [{ type: "text", text: JSON.stringify(reponse) }],
+        stop_reason: "end_turn",
+        stop_sequence: null,
+        usage: { input_tokens: 1200, output_tokens: 180, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+      });
     }
 
     // Une session : la lire, lire son historique, ouvrir son flux. Le flux

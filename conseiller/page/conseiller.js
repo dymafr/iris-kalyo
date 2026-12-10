@@ -243,6 +243,44 @@ $("valider").addEventListener("click", async () => {
   }
 });
 
+// Le récapitulatif du matin : pour chaque boutique, ce qu’Iris en dit, puis
+// les décisions de la nuit à valider, chacune ouvre son dossier
+const element = (balise, classe, texte) => {
+  const noeud = document.createElement(balise);
+  if (classe) noeud.className = classe;
+  if (texte !== undefined) noeud.textContent = texte;
+  return noeud;
+};
+async function afficherRecapitulatif() {
+  const reponse = await fetch("/api/recapitulatif");
+  if (reponse.status !== 200) return;
+  const { journee, boutiques } = await reponse.json();
+  const date = new Date(`${journee}T12:00:00Z`).toLocaleDateString("fr-FR", { dateStyle: "full", timeZone: "Europe/Paris" });
+  $("journee").textContent = `Réclamations déposées le ${date}`;
+  $("boutiques").replaceChildren(
+    ...boutiques.map(({ nom, dossiers, resume, tendances, aValider }) => {
+      const bloc = element("article", "boutique");
+      bloc.append(element("h2", "", `${nom} · ${dossiers} dossier${dossiers > 1 ? "s" : ""}`), element("p", "resume", resume));
+      const liste = element("ul", "tendances");
+      for (const tendance of tendances) liste.append(element("li", "", tendance));
+      if (tendances.length) bloc.append(liste);
+      const decisions = element("ul", "a-valider");
+      for (const { dossier, verdict, motif } of aValider) {
+        const bouton = element("button", "", "");
+        bouton.append(element("span", "ligne1", dossier), element("span", "ligne2", `${verdict} · ${motif}`));
+        bouton.addEventListener("click", () => ouvrir(dossier));
+        const ligne = element("li");
+        ligne.append(bouton);
+        decisions.append(ligne);
+      }
+      bloc.append(decisions);
+      return bloc;
+    }),
+  );
+  $("recapitulatif").hidden = false;
+}
+
+await afficherRecapitulatif();
 await afficherListe();
 // Une réclamation ouverte par le chat apparaît sans recharger la page
 setInterval(() => void afficherListe(), 5000);
