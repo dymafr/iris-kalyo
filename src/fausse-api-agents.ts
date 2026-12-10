@@ -24,6 +24,8 @@ export interface ScenarioAgents {
   suites?: EvenementFaux[][];
   // L’usage de la session, lu une fois au repos
   usage?: object;
+  // Les évaluations du correcteur que rend GET /v1/sessions/{id}
+  evaluations?: object[];
   // La dernière version de l’agent : celle d’une session qui n’en épingle aucune
   version?: number;
   // Les versions de l’agent, telles que les rend GET /v1/agents/{id}/versions
@@ -260,7 +262,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
     // Lire une session : au repos, avec l’usage du scénario
     const lecture = chemin.match(/^\/v1\/sessions\/([^/]+)$/);
     const session = lecture?.[1] ? sessions.get(lecture[1]) : undefined;
-    if (methode === "GET" && session) return repondre({ ...session, usage: scenario.usage ?? {} });
+    if (methode === "GET" && session) return repondre({ ...session, usage: scenario.usage ?? {}, outcome_evaluations: scenario.evaluations ?? [] });
 
     // Mettre à jour une session : un budget relevé la fait repartir, et la
     // suite du scénario se déroule dans son flux

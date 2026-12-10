@@ -112,6 +112,7 @@ git switch chapitre-06
 | C13-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (l’agent épinglé sur la Skill du courrier client), puis `npm run instruire -- KS-104950` (le brouillon du courrier écrit avec la Skill, au format d’Atelier Lumen) |
 | C13-L04 | `npm run instruire -- KS-301536` et `npm run instruire -- KS-203344` (trois boutiques, trois formats : chaque courrier relu contre les mentions obligatoires de sa boutique) |
 | C14-L01 | `npm run agent:appliquer` (le prompt lit la mémoire du client), puis `npm run instruire -- KS-104950` (la session écrit la fiche du dossier dans la mémoire de Noé), `npm run memoire -- KS-104950` (les fiches et qui les a écrites), puis `npm run instruire -- KS-104950-2` (Noé revient : la session relit sa fiche) |
+| C14-L02 | `npm run instruire -- KS-203344` (la session reçoit un objectif et la grille de Bivouac Boréal ; un correcteur juge `decision.md` et `courrier.md`, et l’agent reprend tant qu’un critère manque) |
 
 ## Les conversations
 
@@ -913,4 +914,23 @@ leurs versions : chaque écriture en crée une, avec son auteur (la session, une
 clé d’API, la Console). Les versions se gardent 30 jours, et un store archivé
 passe en lecture seule pour de bon. Un store est visible de tout l’espace de
 travail ; chaque session ne reçoit que celui de son client.
+
+### Une décision qui respecte la grille
+
+Le prompt dit à l’agent d’appliquer les CGV ; rien ne vérifie qu’il l’a fait.
+Un objectif (outcome, en bêta) dit à la session ce qu’elle doit rendre et
+comment le juger. `npm run instruire` envoie, juste après le message du
+dossier, un événement `user.define_outcome` (`src/grille.ts`) : une
+description (`decision.md` et `courrier.md` conformes aux CGV de la boutique)
+et une grille, `boutiques/<slug>/grille.md`, tirée des CGV de la boutique, un
+critère vérifiable par ligne. Un correcteur, dans un contexte séparé de celui
+de l’agent, juge les sorties contre la grille ; tant qu’un critère manque,
+l’agent reprend son travail, trois évaluations au plus (`max_iterations`, 20
+au plus).
+
+Le script affiche chaque évaluation (`span.outcome_evaluation_end`) : son
+résultat (`satisfied`, `needs_revision`, `max_iterations_reached`, `failed`
+si la grille ne s’applique pas aux sorties) et l’explication du correcteur.
+`npm test` vérifie que chaque grille ne cite que des articles qui existent
+dans les CGV de sa boutique.
 

@@ -14,6 +14,7 @@ import {
   resumerAppel,
   resumerUsage,
 } from "./agent-gere.ts";
+import { objectifDuDossier } from "./grille.ts";
 import { memoireDuClient } from "./memoire.ts";
 import { mentionsManquantes, mentionsObligatoires } from "./mentions.ts";
 import { chargerDossier } from "./reclamations.ts";
@@ -23,7 +24,9 @@ import { COURRIER } from "./sorties.ts";
 // par ant apply (ses ID sont dans claude-lock.json) :
 //   npm run instruire -- KS-104950
 // La session reçoit la mémoire du client (src/memoire.ts), créée à son
-// premier dossier : les fiches des dossiers déjà instruits.
+// premier dossier : les fiches des dossiers déjà instruits. Elle reçoit aussi
+// un objectif : decision.md et courrier.md conformes à la grille de la
+// boutique (boutiques/<slug>/grille.md), jugés par un correcteur séparé.
 // --version épingle la session sur une version de l’agent :
 //   npm run instruire -- KS-104950 --version 1
 // --budget fixe le plafond de la session en dollars (1.00 par défaut) :
@@ -74,7 +77,7 @@ const secret = process.env.MCP_KALYO_SHOP_SECRET;
 try {
   const { store, cree } = await memoireDuClient(anthropic, dossier);
   console.log(`Mémoire ${store.id} : ${store.name}${cree ? ", créée pour ce premier dossier" : ""}`);
-  const { usage, sorties } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder, budget, relever, memoire: store });
+  const { usage, sorties } = await instruire(anthropic, lireIdentifiants(), dossier, { version, secret, accorder, budget, relever, memoire: store, objectif: objectifDuDossier(dossier) });
   // Le courrier est-il au format de la boutique du dossier ? Ses mentions
   // obligatoires, relues dans le modèle de la Skill
   const courrier = sorties.find((sortie) => sortie.nom === COURRIER);

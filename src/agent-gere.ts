@@ -5,12 +5,14 @@ import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/ag
 import type {
   BetaManagedAgentsAgentMCPToolUseEvent,
   BetaManagedAgentsAgentToolUseEvent,
+  BetaManagedAgentsUserDefineOutcomeEventParams,
   BetaManagedAgentsUserMessageEventParams,
   BetaManagedAgentsUserToolConfirmationEventParams,
 } from "@anthropic-ai/sdk/resources/beta/sessions/events";
 import type { BetaManagedAgentsBudgetLimit, BetaManagedAgentsSessionUsage } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { z } from "zod";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
+import { evaluationFinale, resultatEnFrancais } from "./grille.ts";
 import { ressourceMemoire } from "./memoire.ts";
 import { chargerBoutique } from "./prompt.ts";
 import type { Dossier } from "./reclamations.ts";
@@ -153,6 +155,16 @@ export interface Instruction {
   usage: BetaManagedAgentsSessionUsage;
   // La décision, le courrier et les justificatifs, téléchargés
   sorties: Sortie[];
+  // Les évaluations du correcteur, dans l’ordre, quand la session a un objectif
+  evaluations: Evaluation[];
+}
+
+// Une évaluation du correcteur : son numéro (à partir de 1), son verdict et
+// son explication
+export interface Evaluation {
+  numero: number;
+  resultat: string;
+  explication: string;
 }
 
 export interface OptionsInstruction {
@@ -165,6 +177,9 @@ export interface OptionsInstruction {
   // Le store de la mémoire du client (src/memoire.ts), monté dans le bac à
   // sable de la session ; sans lui, la session part sans mémoire
   memoire?: { id: string };
+  // L’objectif de la session et sa grille (src/grille.ts) : un correcteur
+  // juge les sorties, et l’agent reprend tant qu’un critère manque
+  objectif?: BetaManagedAgentsUserDefineOutcomeEventParams;
   // La réponse du conseiller à un appel qui attend son accord ; sans
   // conseiller pour répondre, l’appel est refusé
   accorder?: (appel: AppelEnAttente) => Promise<boolean>;
@@ -215,6 +230,7 @@ export async function instruire(
     budget = BUDGET_DOSSIER,
     relever = async () => undefined,
     memoire,
+    objectif,
     afficher = (texte: string) => void process.stdout.write(texte),
   }: OptionsInstruction = {},
 ): Promise<Instruction> {
@@ -260,7 +276,8 @@ export async function instruire(
 
     // Le flux s’ouvre avant l’envoi : il ne livre que ce qui arrive après
     const flux = await client.beta.sessions.events.stream(session.id);
-    await client.beta.sessions.events.send(session.id, { events: [messageDuDossier(dossier)] });
+    // Le dossier, puis l’objectif : l’agent instruit, puis le correcteur juge
+    await client.beta.sessions.events.send(session.id, { events: [messageDuDossier(dossier), ...(objectif ? [objectif] : [])] });
 
     const messages: string[] = [];
     const enAttente = new Map<string, AppelEnAttente>();
@@ -268,6 +285,7 @@ export async function instruire(
     // appels, le temps que ses autres outils finissent
     const tranches = new Set<string>();
     const etat: EtatBudget = { depense: 0, plafond: budget };
+    const evaluations: Evaluation[] = [];
     let auPlafond = false;
     for await (const evenement of flux) {
       if (evenement.type === "agent.message") {
@@ -278,6 +296,12 @@ export async function instruire(
         const nom = evenement.type === "agent.mcp_tool_use" ? `${evenement.name} (${evenement.mcp_server_name})` : evenement.name;
         afficher(`${resumerAppel(nom, evenement.input, resumerPermission(evenement))}\n`);
         if (evenement.evaluated_permission === "ask") enAttente.set(evenement.id, { id: evenement.id, nom, entree: evenement.input });
+      } else if (evenement.type === "span.outcome_evaluation_start") {
+        afficher(`[correcteur : évaluation ${evenement.iteration + 1}, contre la grille]\n`);
+      } else if (evenement.type === "span.outcome_evaluation_end") {
+        const evaluation = { numero: evenement.iteration + 1, resultat: evenement.result, explication: evenement.explanation };
+        evaluations.push(evaluation);
+        afficher(`[correcteur : évaluation ${evaluation.numero}, ${resultatEnFrancais(evaluation.resultat)}]\n${evaluation.explication.trim().replace(/^/gm, "  │ ")}\n\n`);
       } else if (evenement.type === "session.error") {
         // Un serveur MCP injoignable ou un jeton refusé n’arrêtent pas la
         // session : l’agent continue sans ses outils
@@ -321,6 +345,13 @@ export async function instruire(
           etat.plafond = nouveau;
           afficher(`[budget relevé à ${dollars(nouveau)}]\n`);
         } else {
+          // Avec un objectif, un repos avant la dernière évaluation ne met pas
+          // fin à l’instruction : on attend tant que la session dit le
+          // correcteur au travail
+          if (objectif && !evaluations.some(({ resultat }) => evaluationFinale(resultat))) {
+            const { outcome_evaluations: enCours } = await client.beta.sessions.retrieve(session.id);
+            if (enCours.some(({ result }) => ["pending", "running", "evaluating"].includes(result))) continue;
+          }
           // Le travail est fini (end_turn), refusé ou à court de reprises
           break;
         }
@@ -337,7 +368,9 @@ export async function instruire(
     const sorties = await recupererSorties(client, session.id, rangerDans, auPlafond ? { essais: 1 } : {});
     afficher(sorties.length ? `Sorties dans ${rangerDans}/ :\n` : "Aucune sortie : la session n’a rien écrit dans ses sorties\n");
     for (const sortie of sorties) afficher(`  ${sortie.nom} · ${ko(sortie.taille)}\n`);
-    return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage, sorties };
+    const derniere = evaluations.at(-1);
+    if (derniere) afficher(`Correcteur : ${resultatEnFrancais(derniere.resultat)} à l’évaluation ${derniere.numero}\n`);
+    return { session: session.id, version: session.agent.version, rapport: messages.join("\n\n"), usage: fin.usage, sorties, evaluations };
   } finally {
     // Le coffre archivé efface le jeton ; les originaux des fichiers ne servent
     // plus, la session garde sa propre copie
