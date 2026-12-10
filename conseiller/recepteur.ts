@@ -4,6 +4,7 @@ import { lireIdentifiantsNuit } from "../src/file-de-nuit.ts";
 import { recapitulatifDeLaNuit } from "../src/recapitulatif-du-matin.ts";
 import { ouvrirRegistre } from "./registre.ts";
 import { routeWebhooks } from "./webhooks.ts";
+import { creerClient } from "../src/client.ts";
 
 // Le récepteur des webhooks d’Anthropic, seul dans son serveur :
 //   npm run recepteur
@@ -16,7 +17,7 @@ if (!process.env.ANTHROPIC_WEBHOOK_SIGNING_KEY) throw new Error("ANTHROPIC_WEBHO
 const deploiement = process.env.DEPLOIEMENT_NUIT ?? lireIdentifiantsNuit().deploiement;
 
 const app = Fastify();
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 await app.register(routeWebhooks, {
   anthropic,
   registre: ouvrirRegistre(),

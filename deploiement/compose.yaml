@@ -1,8 +1,8 @@
 # Le serveur MCP du back-office, sur une machine à vous : docker compose up -d
 # dans ce dossier, docker compose down pour tout arrêter. Un fichier .env, à
-# côté (jamais commité), donne MCP_KALYO_SHOP_HOTE, MCP_KALYO_SHOP_SECRET et,
-# si besoin, IP_EN_PLUS ; pour le récepteur des webhooks, ANTHROPIC_API_KEY,
-# ANTHROPIC_WEBHOOK_SIGNING_KEY et DEPLOIEMENT_NUIT.
+# côté (jamais commité, modèle dans .env.example), donne MCP_KALYO_SHOP_HOTE,
+# MCP_KALYO_SHOP_SECRET et, si besoin, IP_EN_PLUS ; pour le récepteur des
+# webhooks, ANTHROPIC_API_KEY, ANTHROPIC_WEBHOOK_SIGNING_KEY et DEPLOIEMENT_NUIT.
 name: mcp-kalyo-shop
 services:
   # Le seul service exposé : HTTPS sur le nom public, et le filtre des adresses IP
@@ -43,9 +43,11 @@ services:
       KALYO_SHOP_URL: http://0.0.0.0:3100
 
   # Le récepteur des webhooks d’Anthropic : aucun port publié, Caddy lui passe
-  # /webhooks/*. Une clé d’API à lui, pour cette machine seule : il relit les
-  # exécutions, le déploiement et les sessions de nuit. Les événements déjà
-  # reçus sont gardés dans un volume, d’un redémarrage à l’autre
+  # /webhooks/*. Une clé d’API à lui, pour cette machine seule : celle du
+  # compte de service iris-recepteur, que remplacer-cle.sh change sans
+  # coupure. Il relit les exécutions, le déploiement et les sessions de nuit.
+  # Les événements déjà reçus sont gardés dans un volume, d’un redémarrage à
+  # l’autre
   recepteur:
     build:
       context: ..

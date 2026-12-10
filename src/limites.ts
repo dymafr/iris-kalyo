@@ -2,13 +2,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { demarrerFausseApi, type ReponseFausse } from "./fausse-api.ts";
 import { MODELE } from "./repondre.ts";
 import { MODELE_TRI } from "./tri.ts";
+import { creerClient } from "./client.ts";
 
 // Les limites de débit du compte, lues dans les en-têtes de deux vraies
 // réponses (Iris et le tri : chaque modèle a les siennes), puis une limite
 // atteinte, simulée par la fausse API : le SDK attend le temps que dit
 // retry-after, et refait la requête.
 //   npm run limites
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 for (const modele of [MODELE, MODELE_TRI]) {
   // withResponse() rend la réponse HTTP avec le message : ses en-têtes compris
@@ -40,7 +41,7 @@ const requete = { model: MODELE, max_tokens: 200, messages: [{ role: "user" as c
 console.log("\nUne limite atteinte : 429 avec retry-after: 3, puis la réponse");
 let api = await demarrerFausseApi([limite, reponse], { port: 3200 });
 let debut = performance.now();
-const message = await new Anthropic({ baseURL: api.url, apiKey: "cle-factice", logLevel: "info" }).messages.create(requete);
+const message = await creerClient({ baseURL: api.url, apiKey: "cle-factice", logLevel: "info" }).messages.create(requete);
 console.log(`→ stop_reason ${message.stop_reason} après ${((performance.now() - debut) / 1000).toFixed(1)} s`);
 await api.fermer();
 
@@ -48,7 +49,7 @@ console.log("\nLa même, sans nouvelle tentative (maxRetries: 0) : le code lit r
 api = await demarrerFausseApi([limite], { port: 3200 });
 debut = performance.now();
 try {
-  await new Anthropic({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 }).messages.create(requete);
+  await creerClient({ baseURL: api.url, apiKey: "cle-factice", maxRetries: 0 }).messages.create(requete);
 } catch (erreur) {
   if (!(erreur instanceof Anthropic.RateLimitError)) throw erreur;
   console.log(`→ RateLimitError, status ${erreur.status}, retry-after ${erreur.headers.get("retry-after")} s`);

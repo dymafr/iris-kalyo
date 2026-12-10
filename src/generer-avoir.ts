@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { consigneAvoir, preparerAvoir } from "./avoir.ts";
 import { chargerDossier } from "./reclamations.ts";
 import { executerAvecSkills, SKILL_PDF } from "./skills.ts";
+import { creerClient } from "./client.ts";
 
 // L’avoir d’un dossier en PDF, mis en page par Claude avec la Skill pdf
 // d’Anthropic. Un traitement du back-office, après la décision du conseiller :
@@ -20,7 +21,7 @@ const avoir = preparerAvoir(chargerDossier(commande), refs, values.motif);
 console.log(`Avoir ${avoir.numero} · ${avoir.boutique} · ${avoir.totalTTC}`);
 console.log(`Skill : ${SKILL_PDF.skill_id} (${SKILL_PDF.type}), version ${SKILL_PDF.version}\n`);
 
-const { fichiers, conteneur, cout } = await executerAvecSkills(new Anthropic(), {
+const { fichiers, conteneur, cout } = await executerAvecSkills(creerClient(), {
   skills: [SKILL_PDF],
   consigne: consigneAvoir(avoir),
   dossier: `sorties/${commande}`,

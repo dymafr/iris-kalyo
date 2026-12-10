@@ -1,13 +1,13 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsDeploymentRun } from "@anthropic-ai/sdk/resources/beta/deployment-runs";
 import { decrireExecution } from "./deploiement.ts";
 import { lireIdentifiantsNuit } from "./file-de-nuit.ts";
 import { type BilanSession, couvertureParJournee, decrireBilan, relireSession, taux } from "./suivi-executions.ts";
+import { creerClient } from "./client.ts";
 
 // Les exécutions du traitement de nuit et ce qu’elles ont donné :
 //   npm run executions               toutes, puis le bilan
 //   npm run executions -- --en-echec celles qui n’ont pas créé de session
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const { file, deploiement } = lireIdentifiantsNuit();
 const enEchecSeulement = process.argv.includes("--en-echec");
 const couper = (texte: string) => (texte.length > 120 ? `${texte.slice(0, 119)}…` : texte);

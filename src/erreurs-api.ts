@@ -2,6 +2,7 @@ import Anthropic, { type ClientOptions } from "@anthropic-ai/sdk";
 import { demarrerFausseApi, type ReponseFausse, type Scenario } from "./fausse-api.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Ce que fait le SDK quand l’API répond mal, essayé contre une fausse API locale
 // (clé factice, rien de facturé) : il réessaie seul ce qui peut passer, et lève
@@ -33,7 +34,7 @@ async function essayer(titre: string, scenario: Scenario, options: ClientOptions
   const api = await demarrerFausseApi(scenario, { port: 3200 });
   // La fausse API, avec une clé factice. logLevel « info » : le SDK écrit une
   // ligne à chaque nouvelle tentative.
-  const client = new Anthropic({ baseURL: api.url, apiKey: "cle-factice", logLevel: "info", ...options });
+  const client = creerClient({ baseURL: api.url, apiKey: "cle-factice", logLevel: "info", ...options });
   const debut = performance.now();
   const apres = () => `${api.requetes.length} requête(s), ${((performance.now() - debut) / 1000).toFixed(1)} s`;
   try {
@@ -68,7 +69,7 @@ await essayer(
 // La même requête, vers la vraie API : clé et adresse par défaut
 console.log("\n7. La vraie API");
 const debut = performance.now();
-const message = await new Anthropic().messages.create(requete);
+const message = await creerClient().messages.create(requete);
 const texte = message.content.flatMap((bloc) => (bloc.type === "text" ? [bloc.text] : [])).join("");
 console.log(`→ Réponse en ${((performance.now() - debut) / 1000).toFixed(1)} s, request-id ${message._request_id}`);
 console.log(`  stop_reason ${message.stop_reason} : « ${texte} »`);

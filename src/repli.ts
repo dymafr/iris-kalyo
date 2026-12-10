@@ -1,7 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { calculerCout } from "./cout.ts";
 import { demarrerFausseApi } from "./fausse-api.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Un repli, simulé par la fausse API : la vraie API ne refuse pas sur commande.
 // Claude Opus 5.5 commence à répondre, puis refuse ; le modèle de repli reprend
@@ -33,7 +33,7 @@ const api = await demarrerFausseApi([
 
 // La liste nommée, comme dans l’exemple de la documentation : avec « default »,
 // le modèle de repli dépend de la catégorie du refus, et n’est pas publié
-const client = new Anthropic({ baseURL: api.url, apiKey: "cle-factice" });
+const client = creerClient({ baseURL: api.url, apiKey: "cle-factice" });
 const flux = client.beta.messages.stream({
   model: MODELE,
   max_tokens: 16000,

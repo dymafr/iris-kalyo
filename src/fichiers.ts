@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { listerBoutiques } from "./prompt.ts";
+import { creerClient } from "./client.ts";
 
 // Les identifiants des documents téléversés, par boutique puis par fichier.
 // Un identifiant ne vaut que dans le workspace de la clé qui a téléversé le
@@ -19,7 +20,7 @@ export function idFichier(boutique: string, fichier: string): string | undefined
   return lireIdentifiants()[boutique]?.[fichier];
 }
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 // Téléverse les documents de chaque boutique, une fois pour toutes
 export async function televerserDocuments(): Promise<{ boutique: string; fichier: Anthropic.FileMetadata }[]> {

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
 import { calculerCout } from "./cout.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
+import { creerClient } from "./client.ts";
 
 const MODELE = "claude-opus-5-5";
 // Les niveaux d’effort proposés pour Iris. Le modèle accepte aussi xhigh et max,
@@ -35,7 +36,7 @@ if (!messageClient || !effort || !Number.isInteger(maxTokens) || maxTokens < 1) 
 const PROMPT_SYSTEME = construirePromptSysteme(chargerBoutique(values.boutique));
 
 // Le SDK lit la clé dans la variable d’environnement ANTHROPIC_API_KEY
-const client = new Anthropic();
+const client = creerClient();
 const messages: Anthropic.MessageParam[] = [{ role: "user", content: messageClient }];
 
 // Avant l’envoi : combien de jetons en entrée ?

@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
-import Anthropic from "@anthropic-ai/sdk";
 import { executerOutil, OUTILS } from "./outils-iris.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Claude demande un outil, le code l’exécute contre le back-office, et prépare
 // le résultat à lui renvoyer. Le back-office doit tourner : npm run kalyo-shop
@@ -21,7 +21,7 @@ if (!values.client || !question) {
 // La session : la boutique du chat et le client connecté
 const session = { boutique: values.boutique, client: values.client };
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const message = await anthropic.messages.create({
   model: MODELE,
   max_tokens: 16000,

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import {
   type AppelEnAttente,
@@ -20,6 +19,7 @@ import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "./memo
 import { mentionsManquantes, mentionsObligatoires } from "./mentions.ts";
 import { chargerDossier } from "./reclamations.ts";
 import { COURRIER, DECISION } from "./sorties.ts";
+import { creerClient } from "./client.ts";
 
 // Instruit un dossier de réclamation avec Iris Réclamations, l’agent géré créé
 // par ant apply (ses ID sont dans claude-lock.json) :
@@ -43,7 +43,7 @@ const { positionals, values } = parseArgs({
   options: { version: { type: "string" }, budget: { type: "string" } },
 });
 const dossier = chargerDossier(positionals[0] ?? "KS-104950");
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 // Le budget tapé en dollars, au cent près, devient des cents
 const Dollars = z

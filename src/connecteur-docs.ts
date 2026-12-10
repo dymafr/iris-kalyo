@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import Anthropic from "@anthropic-ai/sdk";
 import { calculerCout } from "./cout.ts";
+import { creerClient } from "./client.ts";
 
 // Le même serveur MCP que npm run mcp-rappel, cette fois appelé par l’API : le
 // connecteur MCP. La requête donne l’adresse du serveur (mcp_servers) et
@@ -12,7 +13,7 @@ const { positionals } = parseArgs({ allowPositionals: true });
 const question = positionals[0] ?? "Quel en-tête bêta faut-il pour utiliser le connecteur MCP de l’API ? Réponds en deux phrases.";
 
 const MODELE = "claude-opus-5-5"; // celui d’Iris
-const anthropic = new Anthropic({ timeout: 60_000 });
+const anthropic = creerClient({ timeout: 60_000 });
 
 const requete: Anthropic.Beta.MessageCreateParamsNonStreaming = {
   model: MODELE,

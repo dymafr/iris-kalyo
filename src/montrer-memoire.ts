@@ -1,14 +1,14 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsActor } from "@anthropic-ai/sdk/resources/beta/memory-stores/memory-versions";
 import { memoireDuClient } from "./memoire.ts";
 import { chargerDossier } from "./reclamations.ts";
+import { creerClient } from "./client.ts";
 
 // La mémoire du client d’un dossier, telle que la prochaine session la lira :
 // chaque fiche, son contenu, et qui l’a écrite (une session, une clé d’API, un
 // membre dans la Console). Aucun jeton : ces appels ne lisent que le store.
 //   npm run memoire -- KS-104950-2
 const dossier = chargerDossier(process.argv[2] ?? "KS-104950");
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 const auteur = (acteur?: BetaManagedAgentsActor) =>
   acteur?.type === "session_actor" ? `la session ${acteur.session_id}` : acteur?.type === "api_actor" ? "une clé d’API" : acteur ? "la Console" : "inconnu";

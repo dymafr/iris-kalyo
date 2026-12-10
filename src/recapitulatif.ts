@@ -1,7 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { lireIdentifiantsNuit } from "./file-de-nuit.ts";
 import { decrireVerdicts, enregistrer, preparerRecapitulatif } from "./recapitulatif-du-matin.ts";
 import { demarrerTraces } from "./traces.ts";
+import { creerClient } from "./client.ts";
 
 // Le récapitulatif du matin d’une journée déposée, boutique par boutique :
 //   npm run recapitulatif -- 2026-12-08
@@ -28,7 +28,7 @@ function plier(texte: string, retrait = ""): string {
 }
 
 const traces = demarrerTraces("iris-recapitulatif");
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const { file } = lireIdentifiantsNuit();
 
 const recapitulatifs = await preparerRecapitulatif(anthropic, file, journee);

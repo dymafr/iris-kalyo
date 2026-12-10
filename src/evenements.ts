@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Les événements d’une réponse en streaming, un par ligne, avec leur instant :
 //   npm run evenements -- "Bonjour, vous livrez en Belgique ?"
@@ -10,7 +10,7 @@ if (!question) {
   process.exit(1);
 }
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const stream = anthropic.messages.stream({
   model: MODELE,
   max_tokens: 16000,

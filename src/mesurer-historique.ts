@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import Anthropic from "@anthropic-ai/sdk";
 import type { Compaction, MessageTexte } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { avecCompaction, BETA_COMPACTION, LIMITE_JETONS, preparerMessages } from "./historique.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Rejoue une longue conversation, tour par tour, et compte les jetons envoyés
 // avec tout l’historique, puis avec l’historique limité et compacté par l’API :
@@ -13,7 +13,7 @@ const { boutique, messages: conversation } = JSON.parse(
   readFileSync("conversations/longue-conversation.json", "utf8"),
 ) as { boutique: string; messages: MessageTexte[] };
 const systeme = construirePromptSysteme(chargerBoutique(boutique));
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 let compaction: Compaction | undefined;
 let totalComplet = 0;

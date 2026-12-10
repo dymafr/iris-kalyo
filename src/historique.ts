@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Compaction, MessageTexte } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
+import { creerClient } from "./client.ts";
 
 // Au-delà de ce nombre de jetons en entrée, les anciens échanges sont compactés.
 // Volontairement bas pour la démonstration : en production, plutôt 20 000 ou plus.
@@ -22,7 +23,7 @@ const CONSIGNES =
   "ce qui reste en suspens). Écris en français, en texte brut, en 120 mots au plus. " +
   "N’appelle aucun outil : réponds par le résumé seul.";
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 // Ce que l’on sait de la conversation avant d’envoyer une nouvelle question
 export interface Contexte {

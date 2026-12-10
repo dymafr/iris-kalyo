@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { MODELE } from "./repondre.ts";
 import { decider, decrireSuite } from "./router.ts";
 import { trier } from "./tri.ts";
+import { creerClient } from "./client.ts";
 
 // Un outil décrit à Claude : il peut le demander, mais il ne l’exécute pas.
 //   npm run outil -- "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?"
@@ -28,7 +29,7 @@ const suivreCommande: Anthropic.Tool = {
   },
 };
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const message = await anthropic.messages.create({
   model: MODELE,
   max_tokens: 16000,

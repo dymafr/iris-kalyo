@@ -2,12 +2,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { OUTILS } from "./outils-iris.ts";
 import { MODELE } from "./repondre.ts";
 import { MODELE_TRI } from "./tri.ts";
+import { creerClient } from "./client.ts";
 
 // tool_choice : laisser Claude choisir ses outils, l’obliger à en appeler un, ou
 // le lui interdire. La même question, avec les mêmes outils, quatre fois.
 //   npm run choix-outil
 const question = "Bonjour, ma commande KS-104823 n’est toujours pas arrivée. Elle en est où ?";
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 async function essayer(titre: string, modele: string, choix: Anthropic.ToolChoice) {
   console.log(`\n${titre} : ${modele}, tool_choice ${JSON.stringify(choix)}`);

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { blocResultat, chargerCatalogue, chercherProduits } from "./catalogue.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // La recherche locale dans le catalogue de Bivouac Boréal, et ce que pèsent
 // les fiches trouvées une fois passées en résultats de recherche :
@@ -27,7 +28,7 @@ console.log(`\nLe premier bloc :\n${JSON.stringify(blocs[0], null, 2)}`);
 
 // Le message du client, compté sans les fiches, avec, puis avec les fiches
 // mais sans les citations
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const compter = async (contenu: Anthropic.ContentBlockParam[]) =>
   (await anthropic.messages.countTokens({ model: MODELE, messages: [{ role: "user", content: contenu }] }))
     .input_tokens;

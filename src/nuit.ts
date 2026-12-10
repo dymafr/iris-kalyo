@@ -1,8 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { lienConsole, resumerUsage } from "./agent-gere.ts";
 import { coutParModele, decrireDeploiement, decrireExecution, lancerNuit } from "./deploiement.ts";
 import { deposerJournee, dossiersDeLaJournee, lireDecisions, lireIdentifiantsNuit } from "./file-de-nuit.ts";
 import { demarrerTraces } from "./traces.ts";
+import { creerClient } from "./client.ts";
 
 // Le traitement de nuit, depuis le terminal. Les ID du store et du
 // déploiement viennent de claude-lock.json (npm run nuit:appliquer) :
@@ -15,7 +15,7 @@ import { demarrerTraces } from "./traces.ts";
 const [commande = "etat", argument] = process.argv.slice(2);
 // Avant le client : ses requêtes se tracent dès la première
 const traces = demarrerTraces("iris-nuit");
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const { file, deploiement } = lireIdentifiantsNuit();
 
 // Une journée s’écrit AAAA-MM-JJ

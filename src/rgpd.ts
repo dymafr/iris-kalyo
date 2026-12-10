@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { CONSERVATION_SESSIONS_JOURS, effacer, type Genre, type Inventaire, inventaire, JOURNAL, purger } from "./donnees-client.ts";
 import { lireIdentifiantsNuit } from "./file-de-nuit.ts";
 import { pseudonyme, secretPseudonymes } from "./pseudonyme.ts";
+import { creerClient } from "./client.ts";
 
 // Les demandes d’un client sur ses données, depuis le terminal :
 //   npm run rgpd -- inventaire atelier-lumen maelle            ce qu’Anthropic et Kalyo gardent de lui
@@ -12,7 +13,7 @@ import { pseudonyme, secretPseudonymes } from "./pseudonyme.ts";
 const [commande, boutique, client] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 const confirmer = process.argv.includes("--confirmer");
 secretPseudonymes();
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 // La file de nuit, si npm run nuit:appliquer l’a créée
 let fileDeNuit: string | undefined;

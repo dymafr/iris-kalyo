@@ -4,11 +4,12 @@ import { calculerCout } from "./cout.ts";
 import { avecDocuments, blocsDocuments, chargerDocuments } from "./documents.ts";
 import { chargerBoutique, construirePromptSysteme, listerBoutiques } from "./prompt.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Ce que pèsent les documents de chaque boutique dans une requête, comptés
 // avant l’envoi (countTokens est gratuit) :
 //   npm run documents
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const question: Anthropic.MessageParam[] = [{ role: "user", content: "Bonjour, vous livrez en Belgique ?" }];
 
 const compter = async (system: string, messages: Anthropic.MessageParam[]) =>

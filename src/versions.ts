@@ -1,11 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsAgent } from "@anthropic-ai/sdk/resources/beta/agents/agents";
 import { comparerVersions, lireIdentifiants } from "./agent-gere.ts";
+import { creerClient } from "./client.ts";
 
 // Les versions d’Iris Réclamations, ce qui change de l’une à l’autre, puis les
 // dernières sessions et la version sur laquelle chacune tourne :
 //   npm run versions
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const { agent } = lireIdentifiants();
 const date = (iso: string) => new Date(iso).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" });
 // Une ligne de prompt tient sur une ligne d’écran

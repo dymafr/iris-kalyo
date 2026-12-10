@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
+import { creerClient } from "./client.ts";
 
 // L’API ne garde rien d’un appel à l’autre : chaque requête doit porter toute
 // la conversation. Ce script le montre en trois appels.
@@ -7,7 +8,7 @@ import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 
 const MODELE = "claude-opus-5-5";
 const PROMPT_SYSTEME = construirePromptSysteme(chargerBoutique("atelier-lumen"));
-const client = new Anthropic();
+const client = creerClient();
 
 // Envoie une conversation à Iris et renvoie le texte de sa réponse
 async function demander(messages: Anthropic.MessageParam[]): Promise<string> {

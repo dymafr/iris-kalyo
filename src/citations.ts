@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Les citations dans le flux d’une réponse : quand elles arrivent, et sous
 // quelle forme. Les documents d’Atelier Lumen, citations activées :
@@ -13,7 +14,7 @@ if (!question) {
 }
 
 const boutique = "atelier-lumen";
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const stream = anthropic.messages.stream({
   model: MODELE,
   max_tokens: 16000,

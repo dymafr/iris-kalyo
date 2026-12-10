@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import Anthropic from "@anthropic-ai/sdk";
 import { consigneCourrier, lireSkill } from "./courrier.ts";
 import { chargerDossier } from "./reclamations.ts";
 import { executerAvecSkills, SKILL_PDF } from "./skills.ts";
 import { DECISION } from "./sorties.ts";
+import { creerClient } from "./client.ts";
 
 // Le courrier d’un dossier en PDF, au format de sa boutique, une fois la
 // décision validée par le conseiller : la Skill courrier-client donne le
@@ -17,7 +17,7 @@ const decision = readFileSync(`${rangerDans}/${DECISION}`, "utf8");
 const courrier = lireSkill();
 console.log(`Skills : courrier-client (${courrier.skill_id}, version ${courrier.version}) · pdf (version ${SKILL_PDF.version})\n`);
 
-const { fichiers, cout } = await executerAvecSkills(new Anthropic(), {
+const { fichiers, cout } = await executerAvecSkills(creerClient(), {
   skills: [courrier, SKILL_PDF],
   consigne: consigneCourrier(dossier, decision),
   dossier: rangerDans,

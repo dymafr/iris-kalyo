@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { MessageTexte } from "./conversations.ts";
 import { chargerBoutique, remplirGabarit } from "./prompt.ts";
+import { creerClient } from "./client.ts";
 
 // Trier est une tâche courte et cadrée par un schéma : un modèle rapide et peu
 // cher suffit. Le modèle d’Iris, plus capable, reste celui qui répond.
@@ -36,7 +37,7 @@ export const schemaTri = z.object({
 // Le type est déduit du schéma : { intention: "suivi_livraison" | …; numeroCommande: string | null; … }
 export type Tri = z.infer<typeof schemaTri>;
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 // Le prompt du tri pour une boutique : le gabarit prompts/tri.md rempli
 export function construirePromptTri(boutique: string): string {

@@ -127,6 +127,7 @@ git switch chapitre-06
 | C16-L06 | `npm run recapitulatif -- 2026-12-08` (par boutique : les décisions de la nuit à valider, les comptes par motif et par transporteur, l’écart avec la veille, et le texte de Claude vérifié chiffre par chiffre), puis `npm run conseiller` (le bloc « Le récapitulatif du matin » de l’écran Réclamations) et les messages déposés dans `donnees/envois/` |
 | C17-L01 | `IRIS_PSEUDONYMES_SECRET` dans le `.env`, puis `npm run rgpd -- inventaire atelier-lumen essai-rgpd` (tout ce qu’Anthropic et Kalyo gardent du client, et combien de temps), `npm run rgpd -- effacer atelier-lumen essai-rgpd` (à blanc), `npm run rgpd -- effacer atelier-lumen essai-rgpd --confirmer`, puis l’inventaire de nouveau, vide ; `npm run rgpd -- purger` (les sessions archivées depuis plus de 90 jours, à blanc) |
 | C17-L02 | `ANTHROPIC_ADMIN_KEY` dans le `.env` (une clé Admin, créée pour l’audit), puis `npm run audit-organisation` (membres et rôles, invitations, espaces et leurs membres, clés d’API et comptes de service, puis les alertes ; code de sortie 1 s’il y a une alerte à traiter) et `npm run audit-organisation -- --json > audit.json` |
+| C17-L03 | `npm run identite` (l’identité que prend le code, sans secret, et un comptage de jetons qui prouve qu’Anthropic l’accepte) ; en CI, `.github/workflows/identite.yml` (identité fédérée, sans clé) ; sur le VPS, `cd deploiement && ./remplacer-cle.sh` (la nouvelle clé du compte de service `iris-recepteur` sur l’entrée standard) |
 
 ## Les conversations
 
@@ -1283,3 +1284,34 @@ expiration, la clé d’un compte qui n’est plus membre ou d’un compte de se
 archivé ; le code de sortie vaut alors 1. Sont « à surveiller » : une clé qui
 expire dans moins de 14 jours, une invitation en attente ou expirée.
 `--json` donne le même audit en JSON, pour le garder d’un mois sur l’autre.
+
+### L’identité des machines
+
+Tout le code crée son client par `creerClient()` (`src/client.ts`), avec les
+mêmes options qu’avant. Sur un poste ou sur le VPS, rien ne change : c’est
+`new Anthropic(options)`, qui lit `ANTHROPIC_API_KEY`. Dans GitHub Actions,
+avec les variables de fédération (`ANTHROPIC_FEDERATION_RULE_ID`,
+`ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`,
+`ANTHROPIC_WORKSPACE_ID`), le client n’a pas de clé : il demande à GitHub un
+jeton d’identité neuf à chaque échange (audience `https://api.anthropic.com`),
+qu’Anthropic échange contre un jeton court du compte de service `iris-ci`. Une
+clé laissée à côté de ces variables est refusée : elle passerait avant la
+fédération sans rien dire. La règle `iris-ci-github` n’accepte que les jetons
+du dépôt `dymafr/iris-kalyo` (claims `repository`, `repository_owner` et
+`repository_owner_id`), pour un `push` ou une `pull_request` (condition CEL
+sur `event_name`).
+
+`npm run identite` dit quelle identité le code prend ici, sans afficher de
+secret, puis compte des jetons (gratuit) pour prouver qu’Anthropic l’accepte.
+Le workflow `.github/workflows/identite.yml` le lance à chaque push sur une
+branche `chapitre-*` et à chaque pull request. Les scripts npm lisent `.env`
+s’il existe (`--env-file-if-exists`) : il n’y en a pas en CI.
+
+Le récepteur du VPS a la clé d’un compte de service, `iris-recepteur`, portée
+l’espace de Kalyo, qui expire en 30 jours (`deploiement/.env.example`). Pour
+la changer sans coupure : créer la nouvelle clé dans la Console, lancer
+`./remplacer-cle.sh` dans `deploiement/` et la coller (elle ne passe jamais en
+argument) ; le script la met dans `.env` (gardé en 600), relance le seul
+service `recepteur`, vérifie par `npm run identite` dans son conteneur, et
+remet l’ancienne si elle est refusée. Désactiver ensuite l’ancienne clé, puis
+la supprimer. `npm run audit-organisation` dit quand ses clés expirent.

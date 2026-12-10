@@ -3,6 +3,7 @@ import { calculerCout } from "./cout.ts";
 import { blocPiece, lirePiece } from "./pieces.ts";
 import { MODELE } from "./repondre.ts";
 import { MODELE_TRI } from "./tri.ts";
+import { creerClient } from "./client.ts";
 
 // Ce que coûte une image envoyée à Claude, comptée avant l’envoi :
 //   npm run jetons-image -- conversations/photos/boite-the-cabossee.jpg [autres images…]
@@ -27,7 +28,7 @@ function dimensions(image: Buffer): { largeur: number; hauteur: number } {
   throw new Error("Dimensions introuvables : seuls les PNG et les JPEG sont lus ici");
 }
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const question: Anthropic.TextBlockParam = { type: "text", text: "Que montre cette photo ?" };
 const compter = async (contenu: Anthropic.ContentBlockParam[]) =>
   (await anthropic.messages.countTokens({ model: MODELE, messages: [{ role: "user", content: contenu }] }))

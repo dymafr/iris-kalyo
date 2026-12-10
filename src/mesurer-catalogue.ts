@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { calculerCout } from "./cout.ts";
 import { chargerCatalogue, lignesProduit } from "./catalogue.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Le catalogue de Bivouac Boréal tient-il dans le contexte ? Ses fiches
 // comptées par tranches de 1 000, avant l’envoi (countTokens est gratuit) :
@@ -9,7 +10,7 @@ import { MODELE } from "./repondre.ts";
 const FENETRE = 1_000_000; // la fenêtre de contexte des modèles actuels
 const TRANCHE = 1000;
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const compter = async (texte: string) =>
   (await anthropic.messages.countTokens({ model: MODELE, messages: [{ role: "user", content: texte }] }))
     .input_tokens;

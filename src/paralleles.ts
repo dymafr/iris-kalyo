@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { executerOutil, OUTILS } from "./outils-iris.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { MODELE } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Plusieurs outils demandés dans une même réponse : exécutés l’un après l’autre,
 // puis en même temps, et leurs résultats réunis dans un seul message.
@@ -24,7 +25,7 @@ if (!client || !question) {
 }
 const session = { boutique, client };
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const message = await anthropic.messages.create({
   model: MODELE,
   max_tokens: 16000,

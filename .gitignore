@@ -1,5 +1,8 @@
 # La clé d’API ne quitte jamais le poste
 .env
+# Les copies que deploiement/remplacer-cle.sh fait le temps du remplacement
+.env.precedent
+.env.nouveau
 
 # Dépendances, réinstallées par npm install
 node_modules/

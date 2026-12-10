@@ -1,8 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Session } from "./back-office.ts";
 import { executerOutil, OUTILS } from "./outils-iris.ts";
+import { creerClient } from "./client.ts";
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 // La boucle du chapitre 7, écrite à la main, gardée pour la comparer au Tool
 // Runner du SDK (npm run comparer-boucles). Sans flux ni événements d’outils :

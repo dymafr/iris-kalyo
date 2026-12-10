@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import Anthropic from "@anthropic-ai/sdk";
 import { calculerCout } from "./cout.ts";
 import { MODELE, texteDe } from "./repondre.ts";
+import { creerClient } from "./client.ts";
 
 // Une question sur un PDF, sans rien d’autre autour :
 //   npm run lire-pdf -- conversations/factures/KS-104950.pdf "Quand cette commande a-t-elle été livrée ?"
@@ -16,7 +16,7 @@ const pdf = readFileSync(chemin);
 const donnees = pdf.toString("base64");
 console.log(`${chemin} : ${Math.round(pdf.length / 1024)} Ko, ${Math.round(donnees.length / 1024)} Ko en base64\n`);
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const message = await anthropic.messages.create({
   model: MODELE,
   max_tokens: 2000,

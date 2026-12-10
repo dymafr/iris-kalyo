@@ -1,5 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { construirePromptTri, MODELE_TRI } from "./tri.ts";
+import { creerClient } from "./client.ts";
 
 // Le même tri, mais le JSON est seulement demandé dans le prompt, sans schéma :
 //   npm run sans-schema -- "message du client"
@@ -9,7 +9,7 @@ if (!message) {
   process.exit(1);
 }
 
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 const reponse = await anthropic.messages.create({
   model: MODELE_TRI,
   max_tokens: 4000,

@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { creerConseiller } from "./app.ts";
 import { ouvrirRegistre } from "./registre.ts";
+import { creerClient } from "../src/client.ts";
 
 // Le back-office de Kalyo Shop, écran Réclamations :
 //   npm run conseiller
@@ -10,7 +10,7 @@ import { ouvrirRegistre } from "./registre.ts";
 const PORT = Number(process.env.PORT_CONSEILLER ?? 3400);
 
 const { app, reprendre } = await creerConseiller({
-  anthropic: new Anthropic(),
+  anthropic: creerClient(),
   registre: ouvrirRegistre(),
   secret: process.env.MCP_KALYO_SHOP_SECRET,
 });

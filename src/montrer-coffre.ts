@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
-import Anthropic from "@anthropic-ai/sdk";
 import { fermerCoffre, jetonDuDossier, ouvrirCoffre } from "./coffre.ts";
 import { chargerDossier } from "./reclamations.ts";
+import { creerClient } from "./client.ts";
 
 // Le coffre d’un dossier, ouvert puis archivé : ce que l’API garde, et ce
 // qu’elle rend. L’adresse est celle du serveur MCP déployé (MCP_KALYO_SHOP_URL
@@ -15,7 +15,7 @@ if (!serveur?.startsWith("https://") || !secret) {
   process.exit(1);
 }
 const dossier = chargerDossier(positionals[0] ?? "KS-104950");
-const anthropic = new Anthropic();
+const anthropic = creerClient();
 
 const jeton = jetonDuDossier(dossier, secret);
 const { coffre, identifiant } = await ouvrirCoffre(anthropic, dossier, serveur, jeton);
