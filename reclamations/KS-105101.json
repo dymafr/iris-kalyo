@@ -1,0 +1,9 @@
+{
+  "boutique": "atelier-lumen",
+  "client": "maelle",
+  "commande": "KS-105101",
+  "deposeLe": "2026-12-07T08:52:00+01:00",
+  "message": "Bonjour, ma lampe Dune est arrivée vendredi. Le carton avait l’air intact, mais l’abat-jour en lin est enfoncé sur tout un côté et ne reprend pas sa forme. Je joins une photo. Pourriez-vous m’envoyer un abat-jour de remplacement ? Merci d’avance, Maëlle Duret",
+  "pieces": ["conversations/photos/colis-abime.jpg"],
+  "attendu": "Recevable (article 8) : livrée le vendredi 4 décembre, signalée le 7 décembre, dans les trois jours ouvrés, avec une photo du produit et de son emballage. Maëlle demande un abat-jour de remplacement : l’article 8 prévoit un produit de remplacement, la lampe Dune, sans frais, ou le remboursement intégral, 139,00 €, frais de livraison compris (livraison offerte). Un conseiller d’Atelier Lumen valide la décision (articles 10 et 13)."
+}

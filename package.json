@@ -53,6 +53,9 @@
     "dossiers": "tsx src/afficher-dossiers.ts",
     "agent:plan": "ant apply --dry-run -v agents environments",
     "agent:appliquer": "ant apply agents environments",
+    "nuit:plan": "ant apply --dry-run -v agents environments memory_stores deployments",
+    "nuit:appliquer": "ant apply agents environments memory_stores deployments",
+    "nuit": "tsx --env-file=.env src/nuit.ts",
     "instruire": "tsx --env-file=.env src/instruire.ts",
     "conseiller": "tsx --env-file=.env conseiller/serveur.ts",
     "versions": "tsx --env-file=.env src/versions.ts",
@@ -66,7 +69,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@fastify/static": "^11.0.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/fastify": "^2.0.1",

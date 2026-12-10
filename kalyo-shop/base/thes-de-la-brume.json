@@ -72,6 +72,27 @@
           { "le": "2026-11-28T11:16:00+01:00", "lieu": "Toulouse (31)", "etape": "Colis livré", "statut": "livree" }
         ]
       }
+    },
+    {
+      "numero": "KS-301601",
+      "client": "agathe",
+      "passeeLe": "2026-12-01",
+      "destinataire": "Agathe Lemoine, 7 rue Saint-Georges, 35000 Rennes",
+      "articles": [
+        { "ref": "TB-EGB-100B", "nom": "Earl Grey de la Brume, 100 g, boîte métal", "prix": 15.9, "quantite": 2 },
+        { "ref": "TB-SEN-100B", "nom": "Sencha de la Brume, thé vert, 100 g, boîte métal", "prix": 16.9, "quantite": 1 }
+      ],
+      "livraison": { "mode": "Colissimo, colis suivi", "prix": 0 },
+      "total": 48.7,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23814474077",
+        "prevueLe": "2026-12-07",
+        "evenements": [
+          { "le": "2026-12-01T16:10:00+01:00", "lieu": "Brest (29)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-12-04T11:30:00+01:00", "lieu": "Rennes (35)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
     }
   ]
 }

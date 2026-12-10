@@ -1,0 +1,9 @@
+{
+  "boutique": "thes-de-la-brume",
+  "client": "agathe",
+  "commande": "KS-301601",
+  "deposeLe": "2026-12-07T10:20:00+01:00",
+  "message": "Bonjour, une de mes deux boîtes d’Earl Grey est arrivée cabossée : le couvercle ne ferme plus et du thé s’est répandu dans le carton. Le Sencha va bien. Photo jointe. Pourriez-vous m’envoyer une autre boîte ? Merci, Agathe Lemoine",
+  "pieces": ["conversations/photos/boite-the-cabossee.jpg"],
+  "attendu": "Recevable (article 6) : livrée le vendredi 4 décembre, signalée le 7 décembre, 3 jours plus tard, dans les sept jours, avec une photo du produit et du colis. Agathe choisit le remplacement : une boîte d’Earl Grey de la Brume, 100 g (15,90 €), sans renvoyer la boîte abîmée. Un conseiller de Thés de la Brume valide la décision (articles 8 et 11)."
+}

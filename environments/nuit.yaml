@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://platform.claude.com/schemas/ant/beta/environment.json
+# Le conteneur du traitement de nuit. Tout ce qu’il faut lire est dans la file
+# de nuit, montée avec la session : ni hôte permis, ni gestionnaire de
+# paquets, ni serveur MCP. Le back-office n’est pas joignable la nuit : les
+# commandes arrivent avec les dossiers.
+name: kalyo-nuit
+description: Le conteneur où Iris Nuit instruit la file des dossiers déposés dans la journée.
+config:
+  type: cloud
+  networking:
+    type: limited

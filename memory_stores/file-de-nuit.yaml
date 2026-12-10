@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://platform.claude.com/schemas/ant/beta/memory_store.json
+# La file de nuit : le jour y dépose les dossiers, la nuit y écrit ses
+# décisions. Le déploiement de nuit la monte sous /mnt/memory/file-de-nuit/,
+# en lecture et en écriture. Un seul store pour toutes les boutiques : chaque
+# dossier porte la sienne, avec ses CGV à côté.
+name: file-de-nuit
+description: Les dossiers de réclamation déposés dans la journée, les CGV et les grilles des boutiques, puis les décisions proposées la nuit et le bilan de chaque nuit.

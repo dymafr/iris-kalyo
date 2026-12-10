@@ -216,6 +216,25 @@
           { "le": "2026-12-03T10:15:00+01:00", "lieu": "Angers (49)", "etape": "Colis livré", "statut": "livree" }
         ]
       }
+    },
+    {
+      "numero": "KS-105101",
+      "client": "maelle",
+      "passeeLe": "2026-12-01",
+      "destinataire": "Maëlle Duret, 12 rue des Carmes, 21000 Dijon",
+      "articles": [{ "ref": "AL-DUN-01", "nom": "Lampe à poser Dune, céramique sable", "prix": 139, "quantite": 1 }],
+      "livraison": { "mode": "Colissimo, standard", "prix": 0 },
+      "total": 139,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A23814471337",
+        "prevueLe": "2026-12-08",
+        "evenements": [
+          { "le": "2026-12-02T15:10:00+01:00", "lieu": "Villeurbanne (69)", "etape": "Colis remis à Colissimo", "statut": "expediee" },
+          { "le": "2026-12-02T23:05:00+01:00", "lieu": "Corbas (69)", "etape": "Colis en transit sur la plateforme", "statut": "en_transit" },
+          { "le": "2026-12-04T10:42:00+01:00", "lieu": "Dijon (21)", "etape": "Colis livré", "statut": "livree" }
+        ]
+      }
     }
   ]
 }

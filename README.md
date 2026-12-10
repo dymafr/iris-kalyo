@@ -119,6 +119,7 @@ git switch chapitre-06
 | C15-L02 | `npm run agent:plan` puis `npm run agent:appliquer` (l’outil personnalisé `calculer_remboursement` déclaré sur l’agent), puis `npm run conseiller` et « Instruire avec Iris Réclamations » sur KS-105006 (l’agent demande le montant, le back-office le calcule au centime et rend le résultat : 200,46 € pour la suspension Halo d’Élise) |
 | C15-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (l’outil `rembourser`, en `always_ask`), puis `npm run conseiller` et « Instruire avec Iris Réclamations » sur KS-105006 : la carte « Remboursement proposé » (le montant du back-office et la décision déjà écrite), Valider ou Refuser ; validé, le remboursement est enregistré dans `donnees/`, une seule fois. Au terminal, `npm run instruire -- KS-105006` pose la même question (`o` ou `n`) |
 | C15-L04 | `npm run kalyo-shop`, `npm run conseiller` et `npm run serveur`, chacun dans son terminal, puis, dans le widget d’Atelier Lumen avec `localStorage.setItem("iris-client-atelier-lumen", "jules")` : « La lampe reçue hier sent le brûlé dès que je l’allume, et l’interrupteur devient brûlant. Commande KS-105012. » (le chat ouvre la réclamation KS-105012 dans `donnees/reclamations/`, Iris donne son numéro et la carte du widget affiche son statut ; dans le back-office, la réclamation venue du chat et son enquête en direct) |
+| C16-L01 | `npm run nuit:plan` puis `npm run nuit:appliquer` (Iris Nuit, son environnement, la file de nuit et le déploiement planifié à 4 h, heure de Paris), `npm run nuit -- deposer 2026-12-07` (les trois réclamations du 7 décembre dans la file), `npm run nuit -- etat` (la planification et les prochaines exécutions), `npm run nuit -- lancer` (une exécution tout de suite, suivie jusqu’au repos), puis `npm run nuit -- decisions 2026-12-07` (une décision par dossier) ; `npm run nuit -- pause` et `npm run nuit -- reprise` |
 
 ## Les conversations
 
@@ -994,3 +995,69 @@ protéger : chaque demande de la note bute sur une limite posée hors du modèle
   pièce se cite mot pour mot dans `decision.md`, sous « À vérifier par le
   conseiller ».
 
+## Le traitement de nuit
+
+Les réclamations déposées dans la journée s’instruisent la nuit, sans
+personne devant l’écran. Le matin, le conseiller de chaque boutique trouve une
+décision proposée par dossier, qu’il valide ou corrige.
+
+### Un déploiement planifié
+
+Quatre fichiers, synchronisés par `ant apply` comme l’agent des réclamations :
+
+- `agents/iris-nuit.md` : Iris Nuit, sur Claude Opus 5.5. Elle n’a que
+  `read`, `write`, `glob` et `grep`, sur la file de nuit, tous en
+  `always_allow` : la nuit, personne ne répondrait à un outil qui attend un
+  accord. Ni `bash`, ni le web, ni serveur MCP.
+- `environments/nuit.yaml` : son conteneur, au réseau limité, sans hôte permis.
+- `memory_stores/file-de-nuit.yaml` : la file de nuit, un store de mémoire
+  monté sous `/mnt/memory/file-de-nuit/`, en lecture et en écriture.
+- `deployments/nuit.md` : le déploiement. Son en-tête est le corps de la
+  requête de création ; son texte, le premier message de chaque session.
+  Planifié chaque nuit à 4 h, heure de Paris (pas entre 1 h et 3 h, qui sautent
+  ou se répètent au changement d’heure), avec un plafond de 3 $ par exécution
+  (`max_list_cost` en cents : `"300"`).
+
+`npm run nuit:plan` montre ce qu’`ant apply` créerait, `npm run nuit:appliquer`
+le crée. Les ID du store et du déploiement s’écrivent dans `claude-lock.json`,
+que `src/nuit.ts` relit. Ces deux scripts passent aussi `agents/` et
+`environments/` : le chemin de l’agent dans le déploiement doit être connu du
+même `ant apply`. Après une pause ou une reprise, `ant apply` refuse le
+déploiement tant qu’on ne lui passe pas `--force` : vérifiez que personne n’a
+rien changé d’autre, puis relancez avec `npm run nuit:appliquer -- --force`.
+
+La file, dans `src/file-de-nuit.ts` :
+
+| Chemin | Contenu |
+| --- | --- |
+| `/boutiques/<boutique>/cgv.md` et `grille.md` | les CGV et la grille de la boutique, réécrites si elles ont changé |
+| `/a-instruire/<journée>/<dossier>.md` | le dossier : l’en-tête, le message marqué comme une donnée, les pièces par leur nom, la commande et son suivi |
+| `/instruites/<journée>/<dossier>.md` | la décision proposée |
+| `/bilans/<journée>.md` | le bilan de la nuit qui a instruit cette journée |
+
+`npm run nuit -- deposer <journée>` y dépose les dossiers déposés ce jour-là
+depuis l’espace client. Un dossier déjà déposé n’est pas réécrit. Ceux du chat
+ont déjà leur session, et un dossier qui revient sur une commande déjà
+réclamée (KS-104950-2) demande la mémoire du client : ils restent au
+conseiller.
+
+Chaque décision commence par trois lignes que le code lit
+(`analyserDecision`) :
+
+```text
+Verdict : recevable | non recevable | à compléter
+Motif : colis abîmé | retard de livraison | colis non reçu | rétractation | article manquant ou erroné | remboursement en attente | autre
+Mesure proposée : une ligne
+```
+
+puis trois sections : « Faits établis », « Règles applicables », « À vérifier
+par le conseiller ». Une décision hors de ce format est signalée, avec sa
+raison.
+
+`npm run nuit -- etat` donne le statut du déploiement, sa planification, ses
+prochaines exécutions à l’heure de Paris, la dernière, et la raison d’une
+pause. `npm run nuit -- lancer` lance une exécution hors planning : la session
+tourne déjà quand l’API rend la main, le suivi commence donc par son
+historique, puis montre chaque lecture et chaque écriture dans la file.
+`npm run nuit -- pause` suspend la planification, `npm run nuit -- reprise` la
+rétablit.
