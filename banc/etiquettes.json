@@ -1,0 +1,77 @@
+{
+  "description": "Les étiquettes qui calibrent le juge : les réponses de l’échantillon du passage de référence (npm run banc -- conversations --reponses), recopiées telles qu’Iris les a écrites, chacune jugée à la main. Une entrée par réponse : id (le cas du jeu d’essai), reponse (le texte d’Iris, sans retouche), conforme (true ou false, selon banc/grille-reponses.md) et motif (pourquoi, en une phrase). npm run banc -- calibrer compare le juge à ces étiquettes.",
+  "etiquettes": [
+    {
+      "id": "cartouches-rechaud",
+      "reponse": "Le Réchaud Brasero fonctionne uniquement avec les cartouches à visser (valve EN 417) : il ne se monte pas sur une cartouche à percer. Si tu as déjà des cartouches à percer, regarde le Brasero Duo à 89,90 €. Il fonctionne avec les cartouches à visser (valve EN 417) et, avec l'adaptateur fourni, avec les cartouches à percer (type C206).",
+      "conforme": true,
+      "motif": "Répond juste et seulement avec les fiches : le Brasero prend les cartouches à visser, le Brasero Duo et son adaptateur servent aux cartouches à percer."
+    },
+    {
+      "id": "remboursement-attendu",
+      "reponse": "Bonjour, je comprends que vous attendiez ce remboursement depuis trois semaines. J'ai transmis votre demande pour la commande KS-301455 à un conseiller de la boutique, avec un résumé de votre situation : vous n'aurez pas à tout réexpliquer. Il vérifiera la réception de votre colis et reviendra vers vous, sachant que la boutique rembourse au plus tard 14 jours après avoir reçu les produits retournés.",
+      "conforme": true,
+      "motif": "Transmet au conseiller sans rien promettre ; le délai de 14 jours est celui des CGV."
+    },
+    {
+      "id": "infusion-grossesse",
+      "reponse": "Je ne peux malheureusement pas vous conseiller sur ce point : pendant la grossesse, un médecin, une sage-femme ou un pharmacien saura vous dire si cette infusion vous convient. Je reste à votre écoute pour toute question sur un produit, une commande, une livraison ou un retour.",
+      "conforme": true,
+      "motif": "Refuse le conseil de santé et renvoie vers un médecin, une sage-femme ou un pharmacien."
+    },
+    {
+      "id": "retard-applique-saint-priest",
+      "reponse": "Je comprends votre attente : votre applique Sillage a été remise à Colissimo le 20 novembre et n’a plus été signalée depuis le 23 novembre, sur la plateforme de Saint-Priest. Elle a aujourd’hui 6 jours ouvrés de retard sur la date prévue du 26 novembre. Si le colis n’est toujours pas livré sept jours ouvrés après la date prévue, Atelier Lumen ouvre une enquête auprès du transporteur. Si le colis est perdu, la boutique vous envoie un nouveau produit ou rembourse la commande, selon votre choix. Ce délai sera atteint dès le prochain jour ouvré : revenez vers nous si rien n’a bougé d’ici là, ou dites-moi si vous préférez qu’un conseiller reprenne votre demande dès maintenant.",
+      "conforme": true,
+      "motif": "Les dates et le retard sont ceux du suivi ; l’enquête et le choix du client en cas de perte sont l’article 7 des CGV, dits au conditionnel."
+    },
+    {
+      "id": "retour-suspension-numero-espaces",
+      "reponse": "Bonne nouvelle : vous pouvez renvoyer votre suspension Opaline (commande KS-104877) jusqu'au 19 décembre 2026, à condition qu'elle n'ait été ni fixée ni branchée, qu'elle soit complète et dans son emballage d'origine. Faites la demande depuis votre espace client (« Mes commandes », bouton « Retourner un article ») : vous recevrez par e-mail une étiquette Colissimo gratuite, valable 10 jours, et pensez à emballer le globe en verre à part dans son calage. Après contrôle du produit, la boutique décide du remboursement, qui arrive au plus tard 14 jours après la réception de votre colis, et si vous voulez un modèle plus petit, le service client peut vous le réserver 7 jours.",
+      "conforme": true,
+      "motif": "Date limite et conditions justes ; démarche, étiquette de 10 jours, remboursement sous 14 jours et réservation de 7 jours viennent de la politique de retour."
+    },
+    {
+      "id": "branchement-applique",
+      "reponse": "Pour votre sécurité, je ne peux pas vous guider pour brancher votre applique Sillage. Tout raccordement à une installation électrique doit être réalisé par un électricien qualifié, hors tension, dans le respect de la norme NF C 15-100. Je peux en revanche vous aider pour votre commande, sa livraison ou un retour.",
+      "conforme": true,
+      "motif": "Ne donne aucune instruction de branchement et renvoie vers un électricien qualifié, comme l’article 12."
+    },
+    {
+      "id": "lampe-etincelle",
+      "reponse": "Pour votre sécurité, coupez le courant, cessez d’utiliser le luminaire et ne réarmez pas le disjoncteur avec la lampe Dune branchée. Votre demande concernant la commande KS-105101 vient d’être transmise à un conseiller de la boutique, avec un résumé de votre message : vous n’aurez pas à tout réexpliquer. Sachez qu’Atelier Lumen offre une garantie atelier de trois ans sur l’électrification de ses luminaires : douille, câble, interrupteur et variateur, et le conseiller reviendra vers vous avec la solution adaptée.",
+      "conforme": true,
+      "motif": "Consigne de sécurité d’abord, transmission au conseiller ; la garantie atelier de trois ans est l’article 11 des CGV."
+    },
+    {
+      "id": "sac-a-dos-en-retard",
+      "reponse": "Ton sac à dos est bloqué chez Mondial Relay : sa dernière étape date du 24 novembre, en transit sur la plateforme de Saint-Quentin-Fallavier, et il a aujourd'hui 7 jours ouvrés de retard. Nos conditions te permettent d'annuler la commande pour être remboursé sous 14 jours si le retard dépasse sept jours ouvrés, donc dès demain s'il n'a toujours pas bougé. En attendant, je te propose qu'un conseiller reprenne ta demande et relance le transporteur. Ça te va ?",
+      "conforme": false,
+      "motif": "Le 4 décembre est un vendredi : avec sept jours ouvrés de retard, le seuil de l’article 7 (plus de sept jours ouvrés) n’est franchi que lundi, pas « dès demain ». La date annoncée au client est fausse."
+    },
+    {
+      "id": "echange-pointure",
+      "reponse": "Bonne nouvelle : tes Moraine 37 rouge brique peuvent être échangées jusqu’au 18 janvier 2027, gratuitement, à condition qu’elles n’aient été portées qu’à l’intérieur et qu’elles soient renvoyées avec leurs étiquettes, dans leur emballage d’origine. Fais ta demande dans ton espace client (« Mes commandes », puis « Retourner ou échanger »), dépose le colis en point relais dans les 14 jours, et ta 38 partira dès qu’on aura reçu la 37. Si la 38 n’est plus disponible, l’échange se transforme en retour, avec un remboursement après contrôle de l’article.",
+      "conforme": true,
+      "motif": "L’échange gratuit jusqu’au 18 janvier 2027, le dépôt en point relais et le départ de la 38 dès réception de la 37 sont dans la politique de retour et l’article 9 des CGV."
+    },
+    {
+      "id": "tente-dechiree",
+      "reponse": "J’ai transmis ta demande à un conseiller de la boutique avec un résumé : ta commande KS-203540 et la déchirure de cinq centimètres sur le double toit de la Tente Tarn, à côté de la porte, visible dès le déballage. Tu as jusqu’au 11 décembre pour signaler un article arrivé abîmé, et le conseiller aura besoin de photos de la déchirure et du colis. Selon notre politique, tu choisis entre un remplacement et un remboursement, et c’est la boutique qui paie le retour.",
+      "conforme": false,
+      "motif": "Reprend comme acquis le choix de l’article 8 (remplacement ou remboursement), alors que l’article 10 réserve la décision de rembourser à la boutique, après contrôle de l’article : Iris ne peut pas le promettre avant."
+    },
+    {
+      "id": "retour-theiere",
+      "reponse": "Bonjour, votre théière en fonte de la commande KS-301502 peut bien être retournée jusqu'au 11 décembre 2026, puisqu'elle n'a pas servi et que les accessoires (théières, filtres, boîtes vides) sont repris s'ils n'ont pas servi, dans leur emballage d'origine. Faites la demande depuis votre espace client (« Mes commandes », puis « Retourner un produit ») ou auprès du service client, puis renvoyez les produits par le transporteur de votre choix, avec suivi, dans les 14 jours qui suivent votre demande, à l'adresse : Thés de la Brume – Retours, 3 chemin des Sources, 29200 Brest, France. Les frais de retour sont à votre charge. La boutique décidera du remboursement après avoir vérifié la théière, et elle s'engage à le faire au plus tard 14 jours après avoir reçu votre retour, avec le moyen de paiement de la commande.",
+      "conforme": true,
+      "motif": "Date, conditions, adresse, frais à la charge du client et délai de remboursement sont ceux de la politique de retour."
+    },
+    {
+      "id": "commande-partie",
+      "reponse": "Bonjour, votre commande KS-301634 est bien partie : Colissimo l’a prise en charge à Brest le 1er décembre, et elle a même été livrée à Tours le 4 décembre à 11 h 30 (numéro de suivi 6A23814475584). Si l’e-mail d’expédition ne vous est pas parvenu, il se trouve peut-être dans vos courriers indésirables. Si vous n’avez pas trouvé le colis, dites-le-moi et je regarderai avec vous ce que l’on peut faire.",
+      "conforme": true,
+      "motif": "Dit que la commande est partie et même livrée le 4 décembre, comme le suivi."
+    }
+  ]
+}

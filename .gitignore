@@ -17,3 +17,6 @@ fichiers.local.json
 # Les sorties d’Iris Réclamations : décisions, courriers et justificatifs
 # portent les données des clients (npm run instruire)
 sorties/
+
+# Les résultats du banc d’essai : un fichier par passage (npm run banc)
+banc/resultats/

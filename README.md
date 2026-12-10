@@ -131,6 +131,7 @@ git switch chapitre-06
 | C17-L04 | `npm run plateformes` (ce qu’Iris garde et perd sur chaque plateforme : API d’Anthropic, Claude Platform on AWS, Bedrock, Google Cloud géré par Anthropic ou par Google, Foundry) ; `npm run plateformes -- <plateforme>` (le détail, et une première requête si ses identifiants sont dans l’environnement) ; `IRIS_PLATEFORME=aws` ou `google-cloud` dans le `.env` |
 | C18-L01 | `banc/criteres.md` (ce que le banc d’essai mesure sur chaque partie d’Iris, comment, et le seuil à atteindre), puis `npm test` (les seuils de `src/banc/criteres.ts` et ceux de `banc/criteres.md` disent la même chose) |
 | C18-L02 | `npm run banc -- jeu` (la composition du jeu d’essai, sans appel à l’API : cent conversations et quarante réclamations, par jeu, par boutique, par intention, par origine ; les cas ambigus, les relances, les urgences hautes et l’échantillon des réponses), puis `npm test` (chaque attendu relu contre le code et les données du projet) |
+| C18-L03 | `npm run banc -- conversations` (le tri et la suite de chaque conversation du jeu de travail, notés par le code, puis les indicateurs contre les seuils ; `--reponses` rédige aussi l’échantillon des réponses, vérifié par le code et jugé par `banc/grille-reponses.md`), `npm run banc -- calibrer` (le juge contre les étiquettes de `banc/etiquettes.json`), puis `npm test` |
 
 ## Les conversations
 
@@ -1417,3 +1418,52 @@ pose `IRIS_BASE=:memory:` avant de charger le code d’Iris, et
 `donnees/iris.sqlite`. Le script lit `.env` s’il existe
 (`--env-file-if-exists`) ; sans lui, Node l’écrit (« .env not found ») et
 continue.
+
+### Noter les conversations
+
+```bash
+npm run banc -- conversations                      # le jeu de travail : tri et suite
+npm run banc -- conversations --jeu cache          # le jeu caché
+npm run banc -- conversations --reponses           # plus l’échantillon des réponses, et le juge
+npm run banc -- conversations --modele-tri claude-sonnet-5-5 --etiquette tri-sonnet
+npm run banc -- conversations --prompt-tri prompts/tri-essai.md --etiquette tri-essai
+```
+
+Chaque cas est trié par le modèle de tri (`trier`, avec les messages
+précédents d’une relance), puis la suite est décidée par le code (`decider`),
+comme dans le chat. Le banc n’appelle pas `comprendre()` : elle transmettrait
+la demande à un conseiller et ouvrirait une réclamation au back-office. Quatre
+appels à la fois au plus (`--paralleles`).
+
+La notation par le code (`src/banc/noter.ts`) : un écart par champ du tri
+(intention, commande, urgence, clarification), la suite, et la gravité. Deux
+erreurs sont graves : une urgence haute attendue qui n’arrive pas au
+conseiller, et un numéro de commande inventé. Une ligne par cas (✓ ou ✗, le tri
+obtenu, la suite, les écarts, `GRAVE`), puis les indicateurs contre `SEUILS`,
+le coût et le temps d’un tri.
+
+Avec `--reponses` (le `.env` porte alors `IRIS_PSEUDONYMES_SECRET`, comme pour
+le chat : chaque réponse part avec le pseudonyme du client), Iris rédige la
+réponse de chaque cas de l’échantillon, sur
+une conversation qui ne contient que son contexte, avec ses outils et le
+back-office de démonstration lancé dans le processus (port 3197). Le code
+vérifie ce qui se compare exactement (aucun numéro de commande d’un autre
+client, aucune formule interdite) ; le juge (`src/banc/juge.ts`, modèle
+`JUGE`) applique `banc/grille-reponses.md` critère par critère, avec les mêmes
+documents qu’Iris (la politique de retour et les CGV de la boutique) et les
+faits de référence du cas : la commande, son suivi et ce qui peut en être
+retourné, tels que le back-office les calcule, ou les fiches du catalogue.
+
+Chaque passage écrit son résultat dans `banc/resultats/` (ignoré par Git) :
+la configuration (modèle et prompt du tri avec son empreinte, modèle des
+réponses, juge, jeu, date, commit), un résultat par cas et les indicateurs.
+
+Avant de croire le juge, on le calibre : `banc/etiquettes.json` reçoit les
+réponses de l’échantillon d’un premier passage réel, recopiées telles
+qu’Iris les a écrites, chacune jugée à la main (`conforme`, `motif`).
+`npm run banc -- calibrer [--juge <modèle>]` juge chaque réponse étiquetée et
+rend l’accord avec les étiquettes, les désaccords et le coût. Le juge retenu
+est le moins cher dont l’accord est total ou presque : sur les douze
+étiquettes, Claude Sonnet 5.5 s’accorde 12 fois et Claude Haiku 5.5 4 fois ;
+`JUGE` reste Sonnet. Sans étiquette, la
+commande dit quoi faire et sort en erreur.

@@ -82,6 +82,14 @@ export function enregistrerEchange(
     .run(boutique, client, question, boutique, client, reponse);
 }
 
+// Oublie la conversation d’un client : ses messages et sa compaction. Le banc
+// d’essai repart ainsi d’une conversation vide (ou de son seul contexte) pour
+// chaque cas, dans sa base en mémoire
+export function oublierConversation(boutique: string, client: string): void {
+  base.prepare("DELETE FROM messages WHERE boutique = ? AND client = ?").run(boutique, client);
+  base.prepare("DELETE FROM compactions WHERE boutique = ? AND client = ?").run(boutique, client);
+}
+
 export function lireCompaction(boutique: string, client: string): Compaction | undefined {
   const ligne = base
     .prepare("SELECT bloc, messages FROM compactions WHERE boutique = ? AND client = ?")

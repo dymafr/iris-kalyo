@@ -39,10 +39,14 @@ export type Tri = z.infer<typeof schemaTri>;
 
 const anthropic = creerClient();
 
-// Le prompt du tri pour une boutique : le gabarit prompts/tri.md rempli
-export function construirePromptTri(boutique: string): string {
+// Le gabarit du prompt du tri. Le banc d’essai en mesure un autre, écrit à côté,
+// avant de le mettre à sa place
+export const PROMPT_TRI = "prompts/tri.md";
+
+// Le prompt du tri pour une boutique : le gabarit rempli
+export function construirePromptTri(boutique: string, fichier: string = PROMPT_TRI): string {
   const { nom, activite, horsPerimetre } = chargerBoutique(boutique);
-  return remplirGabarit(readFileSync("prompts/tri.md", "utf8"), {
+  return remplirGabarit(readFileSync(fichier, "utf8"), {
     nom,
     activite,
     horsPerimetre: horsPerimetre.map((sujet) => `  - ${sujet}`).join("\n"),
@@ -59,6 +63,7 @@ export async function trier(
   contexte: MessageTexte[] = [],
   modele: string = MODELE_TRI,
   utilisateur?: string,
+  promptTri: string = PROMPT_TRI,
 ): Promise<{ tri: Tri; reponse: Anthropic.Message; duree: number }> {
   const conversation = contexte
     .map((precedent) => `${precedent.role === "user" ? "Client" : "Iris"} : ${precedent.content}`)
@@ -73,7 +78,7 @@ export async function trier(
   const reponse = await anthropic.messages.parse({
     model: modele,
     max_tokens: 4000,
-    system: construirePromptTri(boutique),
+    system: construirePromptTri(boutique, promptTri),
     messages: [{ role: "user", content: contenu }],
     ...(utilisateur && { metadata: { user_id: utilisateur } }),
     output_config: { effort: "low", format: zodOutputFormat(schemaTri) },
