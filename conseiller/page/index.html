@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réclamations · Back-office Kalyo Shop</title>
+  <link rel="stylesheet" href="conseiller.css">
+</head>
+<body>
+  <header class="entete">
+    <span class="marque">Kalyo Shop</span>
+    <span class="rubrique">Back-office · Réclamations</span>
+  </header>
+  <main class="ecran">
+    <nav class="liste" aria-label="Dossiers de réclamation">
+      <h1>Dossiers</h1>
+      <ul id="dossiers"></ul>
+    </nav>
+    <section class="dossier" id="dossier" hidden>
+      <div class="colonne">
+        <div class="fiche">
+          <div class="titre">
+            <h2 id="titre"></h2>
+            <span class="pastille" id="statut"></span>
+          </div>
+          <dl class="infos" id="infos"></dl>
+          <blockquote id="message"></blockquote>
+          <p class="pieces" id="pieces"></p>
+          <button class="principal" id="instruire" hidden>Instruire avec Iris Réclamations</button>
+        </div>
+        <div class="resultat" id="resultat" hidden>
+          <article>
+            <h3>Décision</h3>
+            <pre id="decision"></pre>
+          </article>
+          <article>
+            <h3>Courrier au client</h3>
+            <pre id="courrier"></pre>
+          </article>
+          <button class="principal" id="valider">Valider la décision</button>
+          <p class="validee" id="validee" hidden></p>
+        </div>
+      </div>
+      <div class="colonne">
+        <div class="enquete" id="enquete" hidden>
+          <div class="titre">
+            <h3>Enquête en direct</h3>
+            <span class="connexion" id="connexion"></span>
+          </div>
+          <ol id="lignes"></ol>
+        </div>
+      </div>
+    </section>
+    <p class="vide" id="vide">Choisissez un dossier.</p>
+  </main>
+  <script type="module" src="conseiller.js"></script>
+</body>
+</html>

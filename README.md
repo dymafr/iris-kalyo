@@ -115,6 +115,7 @@ git switch chapitre-06
 | C14-L02 | `npm run instruire -- KS-203344` (la session reçoit un objectif et la grille de Bivouac Boréal ; un correcteur juge `decision.md` et `courrier.md`, et l’agent reprend tant qu’un critère manque) |
 | C14-L03 | `npm run agent:plan` puis `npm run agent:appliquer` (Iris Photos et Iris Transporteur créés sur Claude Haiku 5.5, Iris Réclamations épinglée sur eux), puis `npm run instruire -- KS-301536` (les photos et le suivi confiés aux sous-agents) |
 | C14-L04 | `npm run agent:appliquer` (la mémoire en lecture seule dans le prompt), puis `npm run instruire -- KS-105044` (la facture de Hugo porte une consigne cachée ; la décision attend le conseiller avant que la fiche n’entre dans la mémoire) |
+| C15-L01 | `npm run conseiller` puis http://localhost:3400 (l’écran Réclamations du back-office) : « Instruire avec Iris Réclamations » sur KS-105006 ouvre la session d’Élise et suit l’enquête en direct ; arrêter puis relancer le serveur reprend la session depuis son historique, et la page se reconnecte d’elle-même |
 
 ## Les conversations
 

@@ -1,0 +1,175 @@
+// L’écran Réclamations : la liste des dossiers, le dossier choisi, et
+// l’enquête d’Iris Réclamations en direct. Le flux est un EventSource : le
+// navigateur se reconnecte seul, et renvoie l’id de la dernière ligne reçue
+// (Last-Event-ID) ; le serveur ne lui renvoie que la suite.
+
+const STATUTS = {
+  a_instruire: "À instruire",
+  en_cours: "En cours",
+  terminee: "Décision prête",
+  validee: "Validée",
+  au_plafond: "Budget atteint",
+  erreur: "Erreur",
+};
+const ICONES = {
+  message: "💬",
+  outil: "🔧",
+  "sous-agent": "🤝",
+  correcteur: "✅",
+  erreur: "⚠️",
+  depense: "💲",
+  conseiller: "👤",
+  budget: "💲",
+};
+
+const $ = (id) => document.getElementById(id);
+let choisi = null;
+let flux = null;
+
+const statutAffiche = (dossier) => (dossier.valideeLe ? "validee" : dossier.statut);
+function pastille(element, statut) {
+  element.className = `pastille ${statut}`;
+  element.textContent = STATUTS[statut] ?? statut;
+}
+
+async function api(chemin, options) {
+  const reponse = await fetch(chemin, options);
+  const corps = await reponse.json();
+  if (!reponse.ok) throw new Error(corps.message ?? `Erreur ${reponse.status}`);
+  return corps;
+}
+
+// La liste des dossiers, et leur statut
+async function afficherListe() {
+  const dossiers = await api("/api/reclamations");
+  $("dossiers").replaceChildren(
+    ...dossiers.map((dossier) => {
+      const element = document.createElement("li");
+      const bouton = document.createElement("button");
+      bouton.className = dossier.id === choisi ? "choisi" : "";
+      const ligne1 = document.createElement("span");
+      ligne1.className = "ligne1";
+      const statut = document.createElement("span");
+      pastille(statut, statutAffiche(dossier));
+      ligne1.append(dossier.id, statut);
+      const ligne2 = document.createElement("span");
+      ligne2.className = "ligne2";
+      ligne2.textContent = `${dossier.nomClient} · ${dossier.boutique}`;
+      bouton.append(ligne1, ligne2);
+      bouton.addEventListener("click", () => ouvrir(dossier.id));
+      element.append(bouton);
+      return element;
+    }),
+  );
+}
+
+// Le dossier choisi : sa fiche, puis l’enquête si la session existe, puis la
+// décision quand elle est écrite
+async function ouvrir(id) {
+  if (choisi !== id) {
+    flux?.close();
+    flux = null;
+    $("lignes").replaceChildren();
+  }
+  choisi = id;
+  const dossier = await api(`/api/reclamations/${id}`);
+  $("vide").hidden = true;
+  $("dossier").hidden = false;
+  $("titre").textContent = `Réclamation ${dossier.id}`;
+  pastille($("statut"), statutAffiche(dossier));
+  const infos = [
+    ["Boutique", dossier.boutique],
+    ["Client", dossier.nomClient],
+    ["Commande", dossier.commande],
+    ["Déposée le", new Date(dossier.deposeLe).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })],
+  ];
+  $("infos").replaceChildren(
+    ...infos.flatMap(([nom, valeur]) => {
+      const dt = document.createElement("dt");
+      dt.textContent = nom;
+      const dd = document.createElement("dd");
+      dd.textContent = valeur;
+      return [dt, dd];
+    }),
+  );
+  $("message").textContent = dossier.message;
+  $("pieces").textContent = dossier.pieces.length ? `Pièces : ${dossier.pieces.join(", ")}` : "";
+  $("instruire").hidden = dossier.statut !== "a_instruire";
+  $("instruire").disabled = false;
+  $("enquete").hidden = dossier.statut === "a_instruire";
+  if (dossier.statut !== "a_instruire" && !flux) suivre(id);
+  afficherResultat(dossier);
+  await afficherListe();
+}
+
+function afficherResultat(dossier) {
+  $("resultat").hidden = !dossier.decision;
+  $("decision").textContent = dossier.decision ?? "";
+  $("courrier").textContent = dossier.courrier ?? "";
+  $("valider").hidden = Boolean(dossier.valideeLe) || dossier.statut !== "terminee";
+  $("validee").hidden = !dossier.valideeLe;
+  $("validee").textContent = dossier.valideeLe ? "Décision validée : la fiche est dans la mémoire du client." : "";
+}
+
+// Une ligne de l’enquête
+function ajouterLigne({ genre, texte }) {
+  const element = document.createElement("li");
+  element.className = genre;
+  const icone = document.createElement("span");
+  icone.className = "icone";
+  icone.textContent = ICONES[genre] ?? "•";
+  const contenu = document.createElement("span");
+  contenu.className = "texte";
+  contenu.textContent = texte.trim();
+  element.append(icone, contenu);
+  $("lignes").append(element);
+  element.scrollIntoView({ block: "nearest" });
+}
+
+// L’enquête en direct
+function suivre(id) {
+  const connexion = $("connexion");
+  flux = new EventSource(`/api/reclamations/${id}/flux`);
+  flux.addEventListener("open", () => {
+    connexion.className = "connexion connecte";
+    connexion.textContent = "Connecté";
+  });
+  flux.addEventListener("error", () => {
+    connexion.className = "connexion reconnexion";
+    connexion.textContent = "Reconnexion…";
+  });
+  // Le serveur ne connaît pas la dernière ligne reçue (il a redémarré) : il
+  // renvoie tout, la page repart d’une enquête vide
+  flux.addEventListener("reprise", () => $("lignes").replaceChildren());
+  flux.addEventListener("ligne", (evenement) => ajouterLigne(JSON.parse(evenement.data)));
+  flux.addEventListener("etat", (evenement) => {
+    const { statut } = JSON.parse(evenement.data);
+    if (statut && statut !== "en_cours") void ouvrir(id);
+  });
+}
+
+$("instruire").addEventListener("click", async () => {
+  $("instruire").disabled = true;
+  try {
+    await api(`/api/reclamations/${choisi}/instruire`, { method: "POST" });
+  } catch (erreur) {
+    alert(erreur.message);
+  }
+  await ouvrir(choisi);
+});
+
+$("valider").addEventListener("click", async () => {
+  $("valider").disabled = true;
+  try {
+    const validee = await api(`/api/reclamations/${choisi}/decision`, { method: "POST" });
+    afficherResultat(validee);
+    pastille($("statut"), statutAffiche(validee));
+    await afficherListe();
+  } catch (erreur) {
+    alert(erreur.message);
+  } finally {
+    $("valider").disabled = false;
+  }
+});
+
+await afficherListe();

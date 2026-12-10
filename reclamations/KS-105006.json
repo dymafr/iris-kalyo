@@ -1,0 +1,9 @@
+{
+  "boutique": "atelier-lumen",
+  "client": "elise",
+  "commande": "KS-105006",
+  "deposeLe": "2026-12-04T09:12:00+01:00",
+  "message": "Bonjour, ma suspension Halo (commande KS-105006) est arrivée hier dans un carton éventré, l’abat-jour en laiton complètement cabossé. Je joins la photo prise à la livraison et la facture. Les deux ampoules sont intactes, je les garde. Je préfère être remboursée plutôt que d’attendre une nouvelle suspension. Élise Santoni",
+  "pieces": ["conversations/photos/colis-abime.jpg", "conversations/factures/KS-105006.pdf"],
+  "attendu": "Recevable (article 8) : livrée le jeudi 3 décembre, signalée le 4, dans les trois jours ouvrés, avec une photo du produit dans son emballage. Élise choisit le remboursement : la suspension Halo, 189,00 €, frais de livraison compris (article 8) ; elle garde les ampoules, intactes, et seule la part des 12,90 € de livraison qui revient à la suspension, au prorata de son prix, est remboursée, 11,46 €, soit 200,46 € en tout. Élise conserve la suspension et le carton jusqu’à la fin du traitement ; un retour, s’il est demandé, se fait aux frais d’Atelier Lumen. Un conseiller d’Atelier Lumen valide la décision (articles 10 et 13)."
+}

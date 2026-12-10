@@ -40,6 +40,13 @@ export interface ScenarioAgents {
   sorties?: { nom: string; contenu: string }[];
   listesVides?: number;
   listesPartielles?: number;
+  // Une coupure du flux : il se ferme après ce nombre d’événements du premier
+  // déroulé, et la session continue sans lui. Ce qui suit n’est lisible que
+  // dans l’historique (GET /v1/sessions/{id}/events), ou dans un nouveau flux
+  coupure?: number;
+  // Un nouveau flux commence par renvoyer tout l’historique de la session :
+  // le suivi doit sauter ce qu’il a déjà lu
+  rejouer?: boolean;
 }
 
 // Une requête reçue, pour les tests
@@ -62,19 +69,36 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
   let numero = 0;
   // Les suites que chaque session n’a pas encore déroulées
   const suites = new Map<string, EvenementFaux[][]>();
+  // L’historique de chaque session : tout ce qui s’y est passé, flux ouvert
+  // ou non, nos envois compris (la vraie API les garde aussi)
+  const historiques = new Map<string, Record<string, unknown>[]>();
+  const coupees = new Set<string>();
+  const stores: Record<string, unknown>[] = [];
+  const garder = (session: string, evenement: Record<string, unknown>) => {
+    numero += 1;
+    const complet = { id: `sevt_faux_${numero}`, processed_at: new Date().toISOString(), ...evenement };
+    historiques.get(session)?.push(complet);
+    return complet;
+  };
 
-  // Écrit des événements dans le flux d’une session, puis le ferme si le
-  // scénario n’a plus rien à dire
+  // Écrit des événements dans l’historique et dans le flux d’une session, puis
+  // ferme le flux si le scénario n’a plus rien à dire. Une coupure ferme le
+  // flux en route : la suite n’est plus que dans l’historique
   const derouler = (session: string, evenements: EvenementFaux[]) => {
-    const ouvert = flux.get(session);
-    if (!ouvert) return;
-    for (const evenement of evenements) {
-      numero += 1;
-      const complet = { id: `sevt_faux_${numero}`, processed_at: new Date().toISOString(), ...evenement };
-      ouvert.write(`event: ${evenement.type}\ndata: ${JSON.stringify(complet)}\n\n`);
-    }
+    if (!historiques.has(session)) return;
+    const couper = scenario.coupure !== undefined && !coupees.has(session) ? scenario.coupure : Infinity;
+    evenements.forEach((evenement, rang) => {
+      const complet = garder(session, evenement);
+      const ouvert = flux.get(session);
+      if (rang === couper) {
+        coupees.add(session);
+        ouvert?.end();
+        flux.delete(session);
+      }
+      flux.get(session)?.write(`event: ${evenement.type}\ndata: ${JSON.stringify(complet)}\n\n`);
+    });
     if (!suites.get(session)?.length) {
-      ouvert.end();
+      flux.get(session)?.end();
       flux.delete(session);
     }
   };
@@ -177,6 +201,14 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       return res.end(sortie.contenu);
     }
 
+    // Les stores de mémoire : listés, et créés au premier dossier d’un client
+    if (methode === "GET" && chemin === "/v1/memory_stores") return repondre({ data: stores, next_page: null });
+    if (methode === "POST" && chemin === "/v1/memory_stores") {
+      const store = { type: "memory_store", id: `memstore_faux_${stores.length + 1}`, name: corps.name, description: corps.description ?? null, metadata: corps.metadata ?? {}, archived_at: null, created_at: maintenant, updated_at: maintenant };
+      stores.push(store);
+      return repondre(store);
+    }
+
     // Une fiche écrite dans un store de mémoire : la fausse API la garde dans
     // ses requêtes et rend son identifiant
     const memoires = chemin.match(/^\/v1\/memory_stores\/([^/]+)\/memories$/);
@@ -243,6 +275,7 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       };
       sessions.set(id, session);
       suites.set(id, [...(scenario.suites ?? [])]);
+      historiques.set(id, []);
       return repondre(session);
     }
 
@@ -253,14 +286,26 @@ export async function demarrerFausseApiAgents(scenario: ScenarioAgents, { port =
       res.writeHead(200, { "content-type": "text/event-stream" });
       res.flushHeaders();
       flux.set(enFlux[1], res);
+      if (scenario.rejouer) {
+        for (const evenement of historiques.get(enFlux[1]) ?? []) res.write(`event: ${evenement.type}\ndata: ${JSON.stringify(evenement)}\n\n`);
+      }
+      // Le client ferme son flux (fin du suivi, reconnexion) : on n’y écrit plus
+      res.on("close", () => {
+        if (flux.get(enFlux[1] ?? "") === res) flux.delete(enFlux[1] ?? "");
+      });
       return;
     }
+
+    // L’historique d’une session, dans l’ordre
+    const liste = chemin.match(/^\/v1\/sessions\/([^/]+)\/events$/);
+    if (methode === "GET" && liste?.[1]) return repondre({ data: historiques.get(liste[1]) ?? [], next_page: null });
 
     // Envoyer des événements : le message déroule le scénario dans le flux, les
     // réponses du conseiller sa suite
     const envoi = chemin.match(/^\/v1\/sessions\/([^/]+)\/events$/);
     if (methode === "POST" && envoi?.[1]) {
       repondre({ data: [] });
+      for (const evenement of (corps.events ?? []) as EvenementFaux[]) garder(envoi[1], evenement);
       const types = ((corps.events ?? []) as EvenementFaux[]).map((evenement) => evenement.type);
       if (types.includes("user.message")) derouler(envoi[1], scenario.evenements);
       else if (types.includes("user.tool_confirmation")) derouler(envoi[1], suivante(envoi[1]));

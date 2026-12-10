@@ -54,6 +54,7 @@
     "agent:plan": "ant apply --dry-run -v agents environments",
     "agent:appliquer": "ant apply agents environments",
     "instruire": "tsx --env-file=.env src/instruire.ts",
+    "conseiller": "tsx --env-file=.env conseiller/serveur.ts",
     "versions": "tsx --env-file=.env src/versions.ts",
     "coffre": "tsx --env-file=.env src/montrer-coffre.ts",
     "skills": "tsx --env-file=.env src/lister-skills.ts",
