@@ -50,11 +50,14 @@ export function construirePromptTri(boutique: string): string {
 
 // Trie le message d’un client : renvoie le tri, la réponse brute de l’API et la
 // durée de l’appel. Les messages précédents, s’il y en a, servent de contexte.
+// Le pseudonyme du client (src/pseudonyme.ts), quand on le connaît, part dans
+// metadata.user_id.
 export async function trier(
   boutique: string,
   message: string,
   contexte: MessageTexte[] = [],
   modele: string = MODELE_TRI,
+  utilisateur?: string,
 ): Promise<{ tri: Tri; reponse: Anthropic.Message; duree: number }> {
   const conversation = contexte
     .map((precedent) => `${precedent.role === "user" ? "Client" : "Iris"} : ${precedent.content}`)
@@ -71,6 +74,7 @@ export async function trier(
     max_tokens: 4000,
     system: construirePromptTri(boutique),
     messages: [{ role: "user", content: contenu }],
+    ...(utilisateur && { metadata: { user_id: utilisateur } }),
     output_config: { effort: "low", format: zodOutputFormat(schemaTri) },
   });
 

@@ -1,7 +1,8 @@
 import { enregistrerTransmission, lireConversation } from "./conversations.ts";
 import { appelleUneReclamation, ouvrirReclamation } from "./escalade.ts";
+import { pseudonyme } from "./pseudonyme.ts";
 import type { Demande } from "./repondre.ts";
-import { type Tri, trier } from "./tri.ts";
+import { MODELE_TRI, type Tri, trier } from "./tri.ts";
 
 // Les trois suites possibles d’une demande
 export type Suite =
@@ -65,7 +66,7 @@ export async function comprendre(demande: Demande) {
   const { boutique, client, question } = demande;
   // Les derniers messages donnent le contexte d’une relance (« elle arrive quand ? »)
   const contexte = lireConversation(boutique, client).slice(-6);
-  const { tri, reponse, duree } = await trier(boutique, question, contexte);
+  const { tri, reponse, duree } = await trier(boutique, question, contexte, MODELE_TRI, pseudonyme(boutique, client));
   let suite = decider(tri);
 
   // Un conseiller reçoit la demande avec son tri, qui lui sert de résumé. Une

@@ -125,6 +125,7 @@ git switch chapitre-06
 | C16-L04 | `npm run nuit -- deposer 2026-12-10` (les trois réclamations du 10 décembre), puis, après la nuit, `npm run executions` (chaque exécution du déploiement, sa session relue : état, raison du dernier repos, runs, fils en échec, coût ; puis le taux d’erreur des exécutions et des sessions, et les dossiers non couverts par journée), puis `npm run executions -- --en-echec` (les seules exécutions qui n’ont pas créé de session) |
 | C16-L05 | `docker compose up -d` dans `traces/` (Jaeger en local), `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` dans le `.env`, puis `npm run nuit -- lancer` et la trace du service `iris-nuit` sur http://localhost:16686 : le span `nuit.lancer` et, dessous, un span du SDK par requête |
 | C16-L06 | `npm run recapitulatif -- 2026-12-08` (par boutique : les décisions de la nuit à valider, les comptes par motif et par transporteur, l’écart avec la veille, et le texte de Claude vérifié chiffre par chiffre), puis `npm run conseiller` (le bloc « Le récapitulatif du matin » de l’écran Réclamations) et les messages déposés dans `donnees/envois/` |
+| C17-L01 | `IRIS_PSEUDONYMES_SECRET` dans le `.env`, puis `npm run rgpd -- inventaire atelier-lumen essai-rgpd` (tout ce qu’Anthropic et Kalyo gardent du client, et combien de temps), `npm run rgpd -- effacer atelier-lumen essai-rgpd` (à blanc), `npm run rgpd -- effacer atelier-lumen essai-rgpd --confirmer`, puis l’inventaire de nouveau, vide ; `npm run rgpd -- purger` (les sessions archivées depuis plus de 90 jours, à blanc) |
 
 ## Les conversations
 
@@ -1221,3 +1222,41 @@ déposée dans cette file. Une journée sans dossier n’écrit rien. Le récapi
 se trace sous `recapitulatif.preparer`, un span `recapitulatif.boutique` par
 boutique, et l’appel à Claude dessous, avec un ID de conversation par boutique
 et par journée.
+
+## Données, organisation et plateformes
+
+### Données des clients
+
+Chaque requête à l’API Messages qui sert un client (la réponse du chat, son
+tri, la compaction de sa conversation) porte `metadata.user_id` : le
+pseudonyme du client (`src/pseudonyme.ts`), une empreinte HMAC-SHA-256 de la
+boutique et du client, avec `IRIS_PSEUDONYMES_SECRET`, préfixée par `cli_`.
+Anthropic s’en sert pour repérer les abus ; la documentation y demande un
+identifiant opaque, sans nom, e-mail ni téléphone. Sans ce secret,
+`npm run chat`, `npm run serveur` et `npm run rgpd` refusent de démarrer.
+
+`npm run rgpd` (`src/rgpd.ts`, `src/donnees-client.ts`) répond à un client
+qui demande ce qu’on garde de lui, ou son effacement :
+
+- `inventaire <boutique> <client>` liste ce qui porte ses données, et combien
+  de temps Anthropic le garde : ses sessions (métadonnées `boutique` et
+  `client`, archivées comprises), les fichiers téléversés pour ses dossiers
+  qui seraient restés (le registre du back-office garde leurs ID), ses
+  coffres, le store de sa mémoire, et dans la file de nuit les mémoires de ses
+  dossiers avec leurs versions ; puis, chez Kalyo, sa conversation et ses
+  transmissions (`donnees/iris.sqlite`), le registre de ses réclamations, les
+  dossiers que le chat a ouverts pour lui et les sorties d’Iris Réclamations ;
+- `effacer <boutique> <client>` est à blanc : il liste ce qui serait
+  supprimé. Avec `--confirmer`, il supprime les sessions, les fichiers, les
+  coffres, le store du client, les mémoires de ses dossiers dans la file de
+  nuit puis caviarde leurs versions passées, enfin les données locales. Une
+  session qui tourne bloque tout : il faut l’interrompre et attendre son
+  repos. Une ligne entre dans `donnees/effacements.jsonl` : la date, le
+  pseudonyme et les nombres, sans aucune donnée personnelle ;
+- `purger` supprime les sessions archivées depuis plus de 90 jours
+  (`CONSERVATION_SESSIONS_JOURS`), à blanc sans `--confirmer`.
+
+L’effacement ne touche pas la session d’une nuit, qui instruit les dossiers de
+plusieurs clients (`purger` s’en charge), ni les remboursements, écritures de
+paiement de la boutique, ni les dossiers du jeu d’essai du dépôt
+(`reclamations/`) : l’inventaire les montre, avec la raison.

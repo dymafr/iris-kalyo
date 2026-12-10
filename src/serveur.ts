@@ -11,6 +11,7 @@ import { decrireAppel } from "./outils-iris.ts";
 import { LONGUEUR_MAX_MESSAGE, limiteurDeMessages } from "./plafonds.ts";
 import { detailDePanne, estPassagere, messageDePanne } from "./pannes.ts";
 import { lireStatut } from "./escalade.ts";
+import { secretPseudonymes } from "./pseudonyme.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 
 // Le serveur du chat : la page de démonstration d’une boutique avec son widget,
@@ -18,6 +19,9 @@ import { comprendre, decrireSuite } from "./router.ts";
 //   npm run serveur, puis http://localhost:3000 (et npm run kalyo-shop, que les
 //   outils d’Iris appellent)
 const PORT = 3000;
+// Chaque message part chez Anthropic avec le pseudonyme du client
+// (src/pseudonyme.ts) : sans secret, le serveur ne démarre pas
+secretPseudonymes();
 // Une pièce jointe voyage en base64 dans le corps de la requête : on relève la
 // limite de Fastify (1 Mo par défaut) au-dessus de la taille maximale d’un fichier
 const app = Fastify({ logger: true, bodyLimit: 2 * TAILLE_MAX_PIECE });

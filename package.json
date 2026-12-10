@@ -68,6 +68,7 @@
     "skill:appliquer": "ant apply skills/courrier-client",
     "courrier": "tsx --env-file=.env src/rediger-courrier.ts",
     "memoire": "tsx --env-file=.env src/montrer-memoire.ts",
+    "rgpd": "tsx --env-file=.env src/rgpd.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

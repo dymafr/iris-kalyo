@@ -31,6 +31,7 @@ export interface Contexte {
   outils?: Anthropic.Beta.BetaToolUnion[]; // les outils de la conversation, que la requête qui compacte envoie aussi
   historique: MessageTexte[]; // tous les messages enregistrés
   compaction?: Compaction; // la compaction déjà faite, s’il y en a une
+  utilisateur?: string; // le pseudonyme du client (src/pseudonyme.ts), pour metadata.user_id
 }
 
 export interface Preparation {
@@ -56,7 +57,7 @@ export function avecCompaction(
 // appeler d’outil), et le paramètre compaction : l’API résume, sans répondre, et
 // rend le bloc seul.
 async function compacter(
-  { modele, systeme, outils }: Contexte,
+  { modele, systeme, outils, utilisateur }: Contexte,
   bloc: Anthropic.Beta.BetaCompactionBlockParam | undefined,
   messages: MessageTexte[],
 ) {
@@ -67,6 +68,8 @@ async function compacter(
     tools: outils,
     messages: avecCompaction(bloc, messages),
     compaction: { type: "summarize", instructions: CONSIGNES },
+    // La conversation résumée est celle d’un client : son pseudonyme suit
+    ...(utilisateur && { metadata: { user_id: utilisateur } }),
     output_config: { effort: "low" },
     betas: [BETA_COMPACTION],
   });

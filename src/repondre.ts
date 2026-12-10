@@ -15,6 +15,7 @@ import { type Appel, outilsIris } from "./outils-iris.ts";
 import { avecConnecteur, BETA_MCP, connecteurMcp, MCP_KALYO_SHOP_URL, outilsMcpLocaux } from "./outils-mcp.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
+import { pseudonyme } from "./pseudonyme.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
 import { numeroterSources, type Source } from "./sources.ts";
 
@@ -76,6 +77,8 @@ export async function repondreEnDirect(
   // SDK ; avec une adresse publique, le connecteur, et l’API appelle elle-même
   // le serveur : le runner n’exécute plus rien.
   const session = { boutique, client };
+  // Le client, pour Anthropic : un pseudonyme opaque, jamais son nom
+  const utilisateur = pseudonyme(boutique, client);
   const connecteur = avecConnecteur() ? connecteurMcp(session) : undefined;
   const mcpLocal = MCP_KALYO_SHOP_URL && !connecteur ? await outilsMcpLocaux(session, surOutil) : undefined;
   try {
@@ -95,6 +98,7 @@ export async function repondreEnDirect(
         outils: [...outils, ...outilsAnthropic],
         historique: lireConversation(boutique, client),
         compaction: lireCompaction(boutique, client),
+        utilisateur,
       },
       question,
     );
@@ -161,6 +165,9 @@ export async function repondreEnDirect(
           max_tokens: 2000,
           system: systeme,
           messages,
+          // Le pseudonyme du client (src/pseudonyme.ts) : Anthropic s’en sert
+          // pour repérer les abus, sans savoir qui il est
+          metadata: { user_id: utilisateur },
           output_config: { effort: "low" },
           // Le serveur MCP du back-office, et l’ensemble de ses outils, quand
           // l’API l’appelle elle-même

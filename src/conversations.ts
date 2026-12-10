@@ -6,7 +6,9 @@ import type { Tri } from "./tri.ts";
 // Les conversations vivent côté serveur, dans une base SQLite : un fichier dans
 // donnees/, que .gitignore exclut du dépôt (ce sont les messages des clients).
 mkdirSync("donnees", { recursive: true });
-const base = new DatabaseSync("donnees/iris.sqlite");
+// timeout : un autre processus qui écrit (un test, le serveur) fait attendre
+// jusqu’à 5 secondes au lieu d’échouer sur « database is locked »
+const base = new DatabaseSync("donnees/iris.sqlite", { timeout: 5000 });
 
 // Une ligne par message. Une conversation, ce sont les messages d’un client
 // dans une boutique, dans l’ordre où ils ont été écrits.

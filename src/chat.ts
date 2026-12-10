@@ -6,6 +6,7 @@ import { decrireEntree, decrireResultat } from "./outils-anthropic.ts";
 import { decrireBranchement } from "./outils-mcp.ts";
 import { lirePiece } from "./pieces.ts";
 import { LONGUEUR_MAX_MESSAGE } from "./plafonds.ts";
+import { secretPseudonymes } from "./pseudonyme.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
 import type { Source } from "./sources.ts";
@@ -34,6 +35,16 @@ if (question && question.length > LONGUEUR_MAX_MESSAGE) {
 if (!idClient) {
   console.error('Usage : npm run chat -- [--boutique atelier-lumen] --client lea [--piece facture.pdf] ["message du client"]');
   process.exit(1);
+}
+// Un message part chez Anthropic avec le pseudonyme du client : sans secret,
+// on s’arrête avant
+if (question) {
+  try {
+    secretPseudonymes();
+  } catch (erreur) {
+    console.error((erreur as Error).message);
+    process.exit(1);
+  }
 }
 
 // L’historique de ce client dans cette boutique, lu dans la base
