@@ -7,7 +7,7 @@ import { MODELE } from "./repondre.ts";
 
 const { values } = parseArgs({ options: { depuis: { type: "string" } } });
 const lignes = lireDiagnostics(values.depuis);
-const { reponses, parRaison, partLue, manques, surcout } = analyserCache(lignes, MODELE);
+const { reponses, parRaison, partLue, manques, surcout, surcoutUsage } = analyserCache(lignes, MODELE);
 const pourcent = (part: number) => `${Math.round(part * 100)} %`;
 
 console.log(`${reponses} réponse(s) ; ${pourcent(partLue)} des jetons d’entrée du premier tour lus dans le cache\n`);
@@ -17,5 +17,6 @@ for (const [raison, { reponses: nombre, manques: jetons }] of parRaison) {
 }
 if (manques) {
   console.log(`\nJetons que le cache aurait pu fournir : ${manques}`);
-  console.log(`Surcoût au plus (écrits au prix d’une heure au lieu d’être lus) : ${surcout.toFixed(4)} $`);
+  console.log(`Surcoût estimé (diagnostic : ces jetons écrits au prix d’une heure au lieu d’être lus) : ${surcout.toFixed(4)} $`);
+  console.log(`Surcoût d’après usage (jetons écrits au premier tour de ces réponses) : ${surcoutUsage.toFixed(4)} $`);
 }

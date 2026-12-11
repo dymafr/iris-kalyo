@@ -54,10 +54,12 @@ export const MESSAGE_REFUS =
 
 // La consigne de suite, après la question du client, dans le dernier message.
 // Elle était à la fin du prompt système : elle le changeait à chaque escalade,
-// et une requête dont le prompt système change perd tout le cache qui suit,
-// outils, prompt et documents de la boutique (près de 25 000 jetons relus au
-// prix d’une écriture). Le prompt système reste identique d’une réponse à
-// l’autre. Un client ne peut pas faire passer son texte pour une consigne :
+// et un prompt système changé invalide le cache du prompt système et de tout
+// ce qui le suit, documents de la boutique et messages. Les outils, placés
+// avant lui dans le préfixe, ne restent valables que s’ils ont leur propre
+// point de cache, ce qui n’est pas le cas d’Iris : tout était réécrit (près de
+// 25 000 jetons au prix d’une écriture). Le prompt système reste identique
+// d’une réponse à l’autre. Un client ne peut pas faire passer son texte pour une consigne :
 // la balise <suite> est retirée de ce qu’il écrit.
 export function avecConsigne(consigne: string | undefined, messages: Anthropic.MessageParam[]): Anthropic.MessageParam[] {
   const dernier = messages.at(-1);

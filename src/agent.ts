@@ -5,6 +5,7 @@ import type { BetaToolRunnerParams, BetaToolUnion } from "@anthropic-ai/sdk/reso
 import type { Session } from "./back-office.ts";
 import { type EvenementOutil, outilsIris } from "./outils-iris.ts";
 import { creerClient } from "./client.ts";
+import { fileDesReponses, observerLimites } from "./file-attente.ts";
 
 export type { EvenementOutil };
 
@@ -13,7 +14,9 @@ export type { EvenementOutil };
 // à chaque fois. timeout : le délai d’attente d’une requête, 10 minutes par
 // défaut ; pour une réponse en flux, il court jusqu’à ses en-têtes. Un client
 // du chat n’attend pas si longtemps.
-const anthropic = creerClient({ timeout: 30_000 });
+// fetch : chaque réponse passe sous les yeux de la file d’attente du chat
+// (src/file-attente.ts), qui apprend ainsi chaque 429, même réessayé
+const anthropic = creerClient({ timeout: 30_000, fetch: observerLimites(fileDesReponses) });
 
 // Les appels d’outils de MAX_TOURS réponses au plus sont exécutés
 export const MAX_TOURS = 5;

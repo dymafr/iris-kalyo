@@ -81,6 +81,8 @@
     "prechauffer": "tsx --env-file-if-exists=.env src/prechauffer.ts",
     "latence": "tsx --env-file-if-exists=.env src/latence.ts",
     "fil": "tsx --env-file-if-exists=.env src/fil.ts",
+    "charge": "tsx src/charge.ts",
+    "secours": "tsx --env-file-if-exists=.env src/essayer-secours.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

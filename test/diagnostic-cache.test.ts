@@ -36,7 +36,7 @@ test("la raison d’un premier tour : le type, les jetons manqués, ou une compa
   });
 });
 
-test("le bilan : réponses par raison, part lue dans le cache, surcoût au prix d’une écriture d’une heure", () => {
+test("le bilan : réponses par raison, part lue dans le cache, surcoût estimé et surcoût d’après usage", () => {
   enregistrerDiagnostic("atelier-lumen", "lea", [
     reponse("msg_3", { cache_miss_reason: { type: "system_changed", cache_missed_input_tokens: 25000 } }, 0, 25000),
   ]);
@@ -46,7 +46,17 @@ test("le bilan : réponses par raison, part lue dans le cache, surcoût au prix 
   assert.deepEqual(new Map(bilan.parRaison).get("aucune (rien à lire)"), { reponses: 1, manques: 0 });
   // 25 000 jetons écrits à 8 $ au lieu d’être lus à 0,20 $ le million
   assert.equal(bilan.surcout.toFixed(4), "0.1950");
+  assert.equal(bilan.surcoutUsage.toFixed(4), "0.1950");
   assert.equal(bilan.partLue, 0);
+
+  // D’après usage, tous les jetons écrits comptent, au-delà de ceux du diagnostic :
+  // 25 000 + 18 192 jetons manqués, 25 000 + 25 462 écrits
+  enregistrerDiagnostic("atelier-lumen", "yanis", [
+    reponse("msg_4", { cache_miss_reason: { type: "system_changed", cache_missed_input_tokens: 18192 } }, 0, 25462),
+  ]);
+  const ensuite = analyserCache(lireDiagnostics(), "claude-opus-5-5");
+  assert.equal(ensuite.surcout.toFixed(4), "0.3369");
+  assert.equal(ensuite.surcoutUsage.toFixed(4), "0.3936");
 });
 
 test("la consigne de suite ferme le dernier message ; une balise <suite> du client est retirée", () => {

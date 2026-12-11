@@ -30,7 +30,7 @@ export interface MessageFaux {
 // un message (en JSON, ou en flux SSE si la requête le demande). erreurEnCours
 // coupe le flux par un événement error, après le début du message.
 export interface ReponseFausse {
-  erreur?: { statut: number; type: string; message: string };
+  erreur?: { statut: number; type: string; message: string; details?: object };
   message?: MessageFaux;
   erreurEnCours?: { type: string; message: string };
   entetes?: Record<string, string>;
@@ -80,8 +80,8 @@ export async function demarrerFausseApi(
     const requestId = `req_faux_${numero}`;
     if (reponse.erreur) {
       res.writeHead(reponse.erreur.statut, { "content-type": "application/json", "request-id": requestId, ...reponse.entetes });
-      const { type, message } = reponse.erreur;
-      res.end(JSON.stringify({ type: "error", error: { type, message }, request_id: requestId }));
+      const { type, message, details } = reponse.erreur;
+      res.end(JSON.stringify({ type: "error", error: { type, message, ...(details && { details }) }, request_id: requestId }));
       return;
     }
 

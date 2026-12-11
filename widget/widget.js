@@ -174,6 +174,7 @@
       if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
       const lecteur = reponse.body.pipeThrough(new TextDecoderStream()).getReader();
       let tampon = "";
+      let attente = null;
       for (;;) {
         const { value, done } = await lecteur.read();
         if (done) break;
@@ -203,7 +204,18 @@
             liste.insertBefore(ligne, bulle);
           }
           if (evenement === "outil" && donnees.etat === "fin") document.getElementById(donnees.id)?.classList.add("fini");
+          // Le client attend son tour : sa place dans la file, jusqu’au premier mot
+          if (evenement === "attente") {
+            attente ??= liste.insertBefore(Object.assign(document.createElement("div"), { className: "iris-note" }), bulle);
+            attente.textContent = donnees.position === 1 ? "C’est bientôt à vous" : `Vous êtes ${donnees.position}e dans la file d’attente`;
+          }
+          if (evenement !== "attente" && attente) {
+            attente.remove();
+            attente = null;
+          }
           if (evenement === "texte") bulle.append(donnees.texte);
+          // Le service est saturé : le message de secours remplace le texte déjà reçu
+          if (evenement === "secours") bulle.textContent = donnees.message;
           if (evenement === "fin" && donnees.stop_reason === "max_tokens") ajouter("iris-note", "Réponse coupée");
           if (evenement === "sources") citer(bulle, donnees.sources);
           // Une erreur, ou un refus : le message remplace le texte déjà reçu

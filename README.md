@@ -140,6 +140,7 @@ git switch chapitre-06
 | C19-L04 | quelques messages par `npm run chat` (chaque réponse affiche son diagnostic du cache), `npm run bilan-cache` (le bilan : raisons, jetons manqués, surcoût), `npm run prechauffer -- --boutique thes-de-la-brume` (le cache écrit avant le premier client) |
 | C19-L05 | `npm run chat` puis `IRIS_APPEL_PROGRAMMATIQUE=1 npm run chat` sur une question qui demande plusieurs commandes ; `npm run banc -- conversations --reponses --etiquette direct`, puis la même avec `IRIS_APPEL_PROGRAMMATIQUE=1` et `--etiquette programmatique`, et `npm run banc -- comparer direct programmatique` |
 | C19-L06 | `npm run latence` (où passe le temps de trois réponses : tri, premier mot, outils, total, débit, coût), puis `npm run latence -- --vitesse rapide` (les mêmes en fast mode) et `--effort medium` ; `npm run fil` (les fils de messages, mesurés) |
+| C19-L07 | `npm run charge -- --sans-file`, puis `npm run charge` et `npm run charge -- --attente-max 60` (soixante clients en deux secondes contre la fausse API : servis, réponses de secours, 429, attente) ; `npm run secours` (la réponse de secours, une fois, contre la vraie API) |
 
 ## Les conversations
 
@@ -1718,13 +1719,16 @@ et dit, dans `diagnostics.cache_miss_reason`, où elles ont commencé à différ
 les jetons que le cache aurait pu fournir. `previous_message_not_found` et
 `unavailable` ne disent pas que la requête a changé. `src/diagnostic-cache.ts`
 inscrit le diagnostic du premier tour de chaque réponse dans la table `caches`,
-et `npm run bilan-cache` en fait le bilan, avec le surcoût au plus : ces jetons
-écrits au prix d’une heure au lieu d’être lus.
+et `npm run bilan-cache` en fait le bilan, avec deux surcoûts : celui qu’estime
+le diagnostic (ses jetons manqués écrits au prix d’une heure au lieu d’être lus)
+et celui d’après usage (tous les jetons écrits au premier tour de ces réponses).
 
 La consigne de suite décidée par le tri (« cette demande vient d’être transmise
 à un conseiller… ») fermait le prompt système : chaque escalade changeait le
-prompt système, et la réponse perdait tout le cache qui suit, outils, prompt et
-documents de la boutique. Elle ferme désormais le dernier message du client
+prompt système, ce qui invalide le cache du prompt système et de tout ce qui le
+suit (documents de la boutique, messages). Les outils, placés avant, ne restent
+valables que s’ils ont leur propre point de cache : ce n’est pas le cas d’Iris,
+et tout était réécrit. Elle ferme désormais le dernier message du client
 (`avecConsigne`), dans une balise `<suite>` que le client ne peut pas imiter :
 la balise est retirée de son texte.
 
@@ -1789,8 +1793,8 @@ tout son prompt dans le cache, au double du prix. Le débit se mesure sur tout
 le dernier tour, celui qui écrit la réponse, réflexion comprise.
 
 `IRIS_EFFORT` (ou `--effort`) change l’effort des réponses : `low` par défaut,
-`medium` étant le défaut de Claude Opus 5.5. Changer l’effort fait repartir le
-cache de zéro.
+`medium` étant le défaut de Claude Opus 5.5. Changer l’effort peut invalider le
+cache (documentation) : on le garde le même dans une conversation.
 
 `npm run fil` (`src/fil.ts`, `src/fil-de-messages.ts`) essaie les fils de
 messages (bêta `message-threads-2026-08-12`) : l’API garde la conversation, et
@@ -1802,4 +1806,47 @@ au plus) : sur `thread_not_found`, `tourSurLeFil` renvoie toute la
 conversation dans un nouveau fil ; elle le recrée aussi après une réponse
 écrite par un modèle de repli, que le fil ne garde pas. Iris garde son chat
 sans fil.
+
+### Tenir un pic de messages
+
+```bash
+npm run charge -- --sans-file          # 60 clients en 2 s, chacun part aussitôt
+npm run charge                         # les mêmes, derrière la file d’attente
+npm run charge -- --attente-max 60     # personne ne passe en secours : on attend plus longtemps
+```
+
+Au-delà de sa limite par minute, ou d’une hausse trop brusque de l’usage (la
+limite de rampe, `ramp_limit_exceeded`), l’API répond 429 avec un `retry-after`.
+`src/file-attente.ts` met une file devant les réponses du chat
+(`fileDesReponses`, que le serveur utilise) : quatre réponses en cours au départ,
+seize au plus. Chaque client qui attend reçoit sa place (l’événement `attente`,
+que le widget affiche). Le client de la boucle d’Iris passe par
+`observerLimites`, un `fetch` qui signale à la file chaque 429, nouvelles
+tentatives du SDK comprises : la file divise alors sa limite par deux (une fois
+par rafale) et ne laisse rien partir avant le `retry-after`, puis la remonte
+d’un cran par minute sans 429, comme le demande la documentation après une
+limite de rampe.
+
+Au-delà de vingt clients en attente, ou quand l’API refuse encore après les
+nouvelles tentatives, le serveur envoie une réponse de secours
+(`src/secours.ts`, l’événement `secours`) : la demande part au conseiller de la
+boutique, et Claude Haiku 5.5, qui a ses propres limites, en avertit le client
+en deux phrases, sans outil. À un plafond de dépenses (celui du niveau,
+`enforced_spend_limit_reached`, un 429 sans `retry-after`, levé le 1er du mois
+suivant sauf hausse obtenue avant ; ou celui que l’organisation s’est fixé, un
+400), un texte fixe, sans appel à l’API. Une surcharge de l’API (529) garde son
+message d’erreur.
+
+`npm run charge` (`src/charge.ts`) rejoue un pic contre la fausse API, qui
+accepte au plus six requêtes par seconde et répond 429 rampe au-delà : rien
+n’est dépensé, et l’organisation n’est jamais saturée. La vraie limite de
+rampe n’est pas un nombre fixe de requêtes par seconde : la fausse API la
+simplifie ainsi pour rendre l’essai reproductible. Le palier y est de cinq
+secondes au lieu d’une minute, pour un essai court.
+
+`npm run secours -- "Mon message"` envoie une fois la réponse de secours contre
+la vraie API (une requête à Claude Haiku 5.5) ; `--plafond` montre le texte fixe,
+sans appel. `test/serveur-charge.test.ts` fait passer le vrai serveur du chat
+sous la charge, contre la fausse API : la place dans la file, puis la réponse ;
+des 429 jusqu’au bout, la réponse de secours et la transmission au conseiller.
 

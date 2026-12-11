@@ -103,14 +103,18 @@ export function lireDiagnostics(depuis?: string): LigneCache[] {
 }
 
 // Le bilan : par raison, le nombre de réponses et les jetons que le cache
-// aurait pu fournir. Le surcoût estimé est l’écart entre l’écriture dans le
-// cache (que ces jetons ont payée, au prix d’une heure, le plus cher) et la
-// lecture qu’ils auraient coûté.
+// aurait pu fournir. Le surcoût estimé par le diagnostic est l’écart entre
+// l’écriture dans le cache (que ces jetons ont payée, au prix d’une heure, le
+// plus cher) et la lecture qu’ils auraient coûté. Le surcoût d’après usage fait
+// le même calcul sur les jetons réellement écrits au premier tour de ces
+// réponses : le diagnostic ne compte que ce que le cache aurait pu fournir, et
+// l’écriture comprend aussi la suite du prompt.
 export function analyserCache(lignes: LigneCache[], modele: string) {
   const tarif = prixDe(modele);
   const parRaison = new Map<string, { reponses: number; manques: number }>();
   let lus = 0;
   let entree = 0;
+  let ecritsSurManque = 0;
   for (const ligne of lignes) {
     const raison = ligne.raison ?? (ligne.lus > 0 ? "aucune (le cache a servi)" : "aucune (rien à lire)");
     const total = parRaison.get(raison) ?? { reponses: 0, manques: 0 };
@@ -119,6 +123,7 @@ export function analyserCache(lignes: LigneCache[], modele: string) {
     parRaison.set(raison, total);
     lus += ligne.lus;
     entree += ligne.lus + ligne.ecrits + ligne.hors_cache;
+    if (ligne.manques > 0) ecritsSurManque += ligne.ecrits;
   }
   const manques = [...parRaison.values()].reduce((somme, { manques }) => somme + manques, 0);
   return {
@@ -127,5 +132,6 @@ export function analyserCache(lignes: LigneCache[], modele: string) {
     partLue: entree ? lus / entree : 0,
     manques,
     surcout: (manques * (tarif.ecriture1h - tarif.lecture)) / 1_000_000,
+    surcoutUsage: (ecritsSurManque * (tarif.ecriture1h - tarif.lecture)) / 1_000_000,
   };
 }
