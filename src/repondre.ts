@@ -15,6 +15,8 @@ import { type Appel, outilsIris } from "./outils-iris.ts";
 import { avecConnecteur, BETA_MCP, connecteurMcp, MCP_KALYO_SHOP_URL, outilsMcpLocaux } from "./outils-mcp.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
+import { enregistrerCout } from "./couts.ts";
+import { profilDe } from "./profils.ts";
 import { pseudonyme } from "./pseudonyme.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
 import { numeroterSources, type Source } from "./sources.ts";
@@ -79,6 +81,8 @@ export async function repondreEnDirect(
   const session = { boutique, client };
   // Le client, pour Anthropic : un pseudonyme opaque, jamais son nom
   const utilisateur = pseudonyme(boutique, client);
+  // La boutique, pour Anthropic : son profil utilisateur, s’il existe
+  const profil = profilDe(boutique);
   const connecteur = avecConnecteur() ? connecteurMcp(session) : undefined;
   const mcpLocal = MCP_KALYO_SHOP_URL && !connecteur ? await outilsMcpLocaux(session, surOutil) : undefined;
   try {
@@ -99,11 +103,15 @@ export async function repondreEnDirect(
         historique: lireConversation(boutique, client),
         compaction: lireCompaction(boutique, client),
         utilisateur,
+        profil,
       },
       question,
     );
     if (preparation.nouvelleCompaction) {
       enregistrerCompaction(boutique, client, preparation.nouvelleCompaction);
+    }
+    if (preparation.coutCompaction > 0) {
+      enregistrerCout({ boutique, client, poste: "compaction", modele: MODELE, usages: [], cout: preparation.coutCompaction });
     }
 
     // Une question produit : les quelques fiches du catalogue qui y répondent
@@ -168,6 +176,7 @@ export async function repondreEnDirect(
           // Le pseudonyme du client (src/pseudonyme.ts) : Anthropic s’en sert
           // pour repérer les abus, sans savoir qui il est
           metadata: { user_id: utilisateur },
+          ...(profil && { user_profile_id: profil }),
           output_config: { effort: "low" },
           // Le serveur MCP du back-office, et l’ensemble de ses outils, quand
           // l’API l’appelle elle-même
@@ -222,6 +231,9 @@ export async function repondreEnDirect(
       // sans lui
       // Une réponse coupée par max_tokens entre dans l’historique, marquée comme
       // une réponse interrompue
+      // Tous les tours de la réponse entrent au journal des coûts, refus compris :
+      // un refus peut être facturé, on le compte par prudence
+      enregistrerCout({ boutique, client, poste: "reponse", modele: MODELE, usages: tours.map((tour) => tour.usage) });
       if (message.stop_reason !== "refusal") {
         const texte = message.stop_reason === "max_tokens" ? `${texteRecu} […]` : texteRecu;
         enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texte);

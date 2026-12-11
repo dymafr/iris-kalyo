@@ -135,6 +135,7 @@ git switch chapitre-06
 | C18-L04 | `npm run banc -- conversations --repetitions 2` (le même passage deux fois : le bruit), `npm run banc -- conversations --prompt-tri <fichier> --etiquette <nom>` puis `npm run banc -- comparer <a> <b>` (deux passages côte à côte : ce qui change, les indicateurs, les cas gagnés et perdus), puis `npm test` |
 | C18-L05 | `npm run banc -- reclamations --seulement KS-105112,KS-105144` (deux dossiers d’abord), puis `npm run banc -- reclamations` (les vingt-quatre réclamations du jeu de travail, chacune instruite par Iris Réclamations dans une session neuve, comme `npm run instruire`, puis notées : verdict, montant, articles, courrier et correcteur), puis `npm test` |
 | C18-L06 | `npm run banc -- barriere` (le tri et la suite des soixante-dix conversations du jeu de travail contre les planchers de non-régression, un résumé avec la mesure, le plancher et l’objectif, et le code de sortie 1 si un plancher n’est pas tenu) ; en CI, `.github/workflows/banc-d-essai.yml` (à chaque pull request et à chaque push sur une branche `chapitre-*` qui touche Iris : les tests, puis la barrière, avec l’identité fédérée), puis `npm test` |
+| C19-L02 | `npm run profils -- creer` (un profil utilisateur par boutique, gardé dans `donnees/profils.json`), quelques messages par `npm run chat`, puis `npm run couts` (le coût du chat par boutique et par conversation : total, moyenne, médiane, la plus chère, la part du tri et de la réponse) et `npm run couts -- --reclamations` (le coût des réclamations instruites par l’agent géré, relu dans leurs sessions) |
 
 ## Les conversations
 
@@ -1612,3 +1613,48 @@ L’identité est celle d’`identite.yml` : aucune clé d’API, aucun secret, 
 identité fédérée (`id-token: write`). Ses variables sont posées sur la seule
 étape du banc : les tests posent une clé factice, que `creerClient` refuserait
 à côté d’elles.
+
+## Coûts et performances
+
+### Le coût par conversation et par boutique
+
+```bash
+npm run profils -- creer        # un profil utilisateur par boutique (une fois)
+npm run couts                   # le chat : par boutique, par conversation, par poste
+npm run couts -- --depuis 2026-12-11 --reclamations   # et les réclamations, relues chez Anthropic
+```
+
+La Console donne la dépense de l’organisation par jour, par modèle, par espace
+ou par clé. Elle ne sait pas ce qu’est une conversation ni une boutique.
+`src/couts.ts` tient le journal des coûts dans la base d’Iris : une ligne par
+poste de dépense d’un message, sous sa boutique et sa conversation. Le tri
+(Claude Haiku 5.5) s’y inscrit dans `comprendre` ; la réponse, tous ses tours
+additionnés, dans `repondreEnDirect`, refus compris ; la compaction, quand elle a
+lieu. Le coût vient de `usage`, au prix de chaque modèle (`src/cout.ts`).
+
+`npm run couts` range ce journal par conversation (un client dans une boutique),
+puis par boutique : total, moyenne et médiane par conversation, la plus chère, la
+part du tri et de la réponse. La médiane compte : une conversation qui enchaîne
+les outils coûte dix fois les autres et tire la moyenne vers le haut.
+
+Les réclamations n’ont pas besoin de journal : chaque session de l’agent géré
+porte la boutique, le client et la commande dans ses métadonnées, et son coût
+dans `usage.list_cost` (au prix public, en cents, temps d’exécution compris).
+`--reclamations` relit les sessions créées depuis `--depuis`, archivées
+comprises, sans les passages du banc d’essai (`metadata.banc`), qui se paient
+mais pas par une boutique (`src/couts-reclamations.ts`). Les sessions de l’agent
+géré ignorent l’en-tête du profil utilisateur : les réclamations restent
+rattachées à l’organisation.
+
+Un profil utilisateur par boutique (`src/profils.ts`) : pour Anthropic, chaque
+boutique est un client final de Kalyo. Son ID (`uprof_…`) part sur le tri, la
+réponse, le comptage des jetons et la compaction (`user_profile_id`, que le SDK
+transforme en en-tête `anthropic-user-profile-id`). Une restriction pour abus
+pourrait alors toucher cette boutique seule, pas toute l’organisation. Le profil ne
+change ni la facture ni les prix. Les ID ne valent que dans l’organisation qui
+les a créés : ils vivent dans `donnees/profils.json`, hors du dépôt. Sans ce
+fichier, les requêtes partent sans profil, comme avant. La création
+(`POST /v1/user_profiles`) n’est pas idempotente : `npm run profils -- creer`
+relit d’abord les profils de l’organisation et reprend celui dont le
+`reference_id` est déjà celui de la boutique.
+

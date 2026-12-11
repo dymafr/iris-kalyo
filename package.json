@@ -73,6 +73,8 @@
     "identite": "tsx --env-file-if-exists=.env src/identite.ts",
     "plateformes": "tsx --env-file-if-exists=.env src/afficher-plateformes.ts",
     "banc": "tsx --env-file-if-exists=.env src/banc.ts",
+    "couts": "tsx --env-file-if-exists=.env src/afficher-couts.ts",
+    "profils": "tsx --env-file-if-exists=.env src/creer-profils.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

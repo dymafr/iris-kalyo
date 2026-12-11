@@ -1,4 +1,5 @@
 import { enregistrerTransmission, lireConversation } from "./conversations.ts";
+import { enregistrerCout } from "./couts.ts";
 import { appelleUneReclamation, ouvrirReclamation } from "./escalade.ts";
 import { pseudonyme } from "./pseudonyme.ts";
 import type { Demande } from "./repondre.ts";
@@ -67,6 +68,8 @@ export async function comprendre(demande: Demande) {
   // Les derniers messages donnent le contexte d’une relance (« elle arrive quand ? »)
   const contexte = lireConversation(boutique, client).slice(-6);
   const { tri, reponse, duree } = await trier(boutique, question, contexte, MODELE_TRI, pseudonyme(boutique, client));
+  // Le tri entre au journal des coûts, sous sa boutique et sa conversation
+  enregistrerCout({ boutique, client, poste: "tri", modele: MODELE_TRI, usages: [reponse.usage] });
   let suite = decider(tri);
 
   // Un conseiller reçoit la demande avec son tri, qui lui sert de résumé. Une

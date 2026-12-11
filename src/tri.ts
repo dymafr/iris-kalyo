@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { MessageTexte } from "./conversations.ts";
 import { chargerBoutique, remplirGabarit } from "./prompt.ts";
+import { avecProfil } from "./profils.ts";
 import { creerClient } from "./client.ts";
 
 // Trier est une tâche courte et cadrée par un schéma : un modèle rapide et peu
@@ -81,6 +82,8 @@ export async function trier(
     system: construirePromptTri(boutique, promptTri),
     messages: [{ role: "user", content: contenu }],
     ...(utilisateur && { metadata: { user_id: utilisateur } }),
+    // Le profil utilisateur de la boutique, s’il existe (src/profils.ts)
+    ...avecProfil(boutique),
     output_config: { effort: "low", format: zodOutputFormat(schemaTri) },
   });
 

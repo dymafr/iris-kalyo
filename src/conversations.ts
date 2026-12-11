@@ -13,7 +13,7 @@ const fichierBase = process.env.IRIS_BASE ?? "donnees/iris.sqlite";
 if (fichierBase !== ":memory:") mkdirSync(dirname(fichierBase), { recursive: true });
 // timeout : un autre processus qui écrit (un test, le serveur) fait attendre
 // jusqu’à 5 secondes au lieu d’échouer sur « database is locked »
-const base = new DatabaseSync(fichierBase, { timeout: 5000 });
+export const base = new DatabaseSync(fichierBase, { timeout: 5000 });
 
 // Une ligne par message. Une conversation, ce sont les messages d’un client
 // dans une boutique, dans l’ordre où ils ont été écrits.

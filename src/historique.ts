@@ -33,6 +33,7 @@ export interface Contexte {
   historique: MessageTexte[]; // tous les messages enregistrés
   compaction?: Compaction; // la compaction déjà faite, s’il y en a une
   utilisateur?: string; // le pseudonyme du client (src/pseudonyme.ts), pour metadata.user_id
+  profil?: string; // le profil utilisateur de la boutique (src/profils.ts), s’il existe
 }
 
 export interface Preparation {
@@ -58,7 +59,7 @@ export function avecCompaction(
 // appeler d’outil), et le paramètre compaction : l’API résume, sans répondre, et
 // rend le bloc seul.
 async function compacter(
-  { modele, systeme, outils, utilisateur }: Contexte,
+  { modele, systeme, outils, utilisateur, profil }: Contexte,
   bloc: Anthropic.Beta.BetaCompactionBlockParam | undefined,
   messages: MessageTexte[],
 ) {
@@ -71,6 +72,7 @@ async function compacter(
     compaction: { type: "summarize", instructions: CONSIGNES },
     // La conversation résumée est celle d’un client : son pseudonyme suit
     ...(utilisateur && { metadata: { user_id: utilisateur } }),
+    ...(profil && { user_profile_id: profil }),
     output_config: { effort: "low" },
     betas: [BETA_COMPACTION],
   });
@@ -88,13 +90,14 @@ async function compacter(
 // par l’API, et seuls les derniers restent entiers, après le bloc. La limite
 // porte sur le prompt système et la conversation : les outils n’y comptent pas.
 export async function preparerMessages(contexte: Contexte, question: string): Promise<Preparation> {
-  const { modele, systeme, historique, compaction } = contexte;
+  const { modele, systeme, historique, compaction, profil } = contexte;
   const compter = async (bloc: Anthropic.Beta.BetaCompactionBlockParam | undefined, messages: MessageTexte[]) =>
     (
       await anthropic.beta.messages.countTokens({
         model: modele,
         system: systeme,
         messages: avecCompaction(bloc, messages),
+        ...(profil && { user_profile_id: profil }),
         betas: [BETA_COMPACTION],
       })
     ).input_tokens;
