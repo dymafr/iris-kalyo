@@ -63,10 +63,11 @@
     "courrier": "tsx --env-file=.env src/rediger-courrier.ts",
     "memoire": "tsx --env-file=.env src/montrer-memoire.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "identite": "tsx --env-file-if-exists=.env src/identite.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@fastify/static": "^11.0.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/fastify": "^2.0.1",
