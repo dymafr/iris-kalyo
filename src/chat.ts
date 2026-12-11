@@ -107,7 +107,10 @@ const blocs = tours.flatMap((tour) => tour.content);
 const appels = blocs.filter((bloc) => bloc.type === "tool_use" || bloc.type === "mcp_tool_use");
 if (appels.length > 0) console.log(`\n\nOutils appelés (${decrireBranchement()}) :`);
 for (const appel of appels) {
-  console.log(`  ${appel.name} ${JSON.stringify(appel.input)}`);
+  // Un appel venu d’un programme Python (appel programmatique) : son caller
+  // désigne l’exécution de code qui l’a lancé
+  const programme = appel.type === "tool_use" && appel.caller && "tool_id" in appel.caller ? appel.caller.tool_id : undefined;
+  console.log(`  ${appel.name} ${JSON.stringify(appel.input)}${programme ? `, appelé par le programme ${programme}` : ""}`);
   if (appel.type !== "mcp_tool_use") continue;
   const resultat = blocs.find((bloc) => bloc.type === "mcp_tool_result" && bloc.tool_use_id === appel.id);
   if (resultat?.type === "mcp_tool_result") {

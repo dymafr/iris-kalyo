@@ -138,6 +138,7 @@ git switch chapitre-06
 | C19-L02 | `npm run profils -- creer` (un profil utilisateur par boutique, gardé dans `donnees/profils.json`), quelques messages par `npm run chat`, puis `npm run couts` (le coût du chat par boutique et par conversation : total, moyenne, médiane, la plus chère, la part du tri et de la réponse) et `npm run couts -- --reclamations` (le coût des réclamations instruites par l’agent géré, relu dans leurs sessions) |
 | C19-L03 | `npm run mois` (les dix mille conversations simulées de novembre, sans API), `npm run lots -- envoyer --limite 5` (un essai : un lot par boutique), `npm run lots -- suivre`, puis `npm run lots -- envoyer` et, à la fin des lots, `npm run lots -- resultats` (les raisons de contact du mois, par boutique, la part qui demande un conseiller, et le coût du lot à côté de celui des mêmes requêtes une par une) |
 | C19-L04 | quelques messages par `npm run chat` (chaque réponse affiche son diagnostic du cache), `npm run bilan-cache` (le bilan : raisons, jetons manqués, surcoût), `npm run prechauffer -- --boutique thes-de-la-brume` (le cache écrit avant le premier client) |
+| C19-L05 | `npm run chat` puis `IRIS_APPEL_PROGRAMMATIQUE=1 npm run chat` sur une question qui demande plusieurs commandes ; `npm run banc -- conversations --reponses --etiquette direct`, puis la même avec `IRIS_APPEL_PROGRAMMATIQUE=1` et `--etiquette programmatique`, et `npm run banc -- comparer direct programmatique` |
 
 ## Les conversations
 
@@ -1732,4 +1733,31 @@ requête d’une vraie réponse (`requeteReponse`, la même que le chat) avec
 heure posé sur le dernier document, et revient sans rien générer. Le premier
 client de la boutique lit ce cache au lieu de l’écrire. Le préchauffage coûte
 cette écriture ; sans client dans l’heure, elle est perdue.
+
+### L’appel programmatique des outils
+
+```bash
+IRIS_APPEL_PROGRAMMATIQUE=1 npm run chat -- --client lea "…"
+npm run banc -- conversations --reponses --etiquette direct
+IRIS_APPEL_PROGRAMMATIQUE=1 npm run banc -- conversations --reponses --etiquette programmatique
+npm run banc -- comparer direct programmatique
+```
+
+Avec `IRIS_APPEL_PROGRAMMATIQUE=1`, `lister_commandes`, `lire_commande` et
+`verifier_retour` portent `allowed_callers: ["code_execution_20260521"]` : Claude
+les appelle depuis un programme Python, dans le conteneur de l’exécution de code.
+Chaque appel suspend le programme et arrive comme un `tool_use` dont le `caller`
+désigne l’exécution de code ; le runner exécute l’outil, renvoie seulement le
+`tool_result`, et reprend dans le même conteneur. Le résultat va au programme,
+pas dans le contexte de Claude : seule la sortie du programme y entre. Ces trois
+outils perdent `strict`, que l’appel programmatique n’accepte pas (le runner
+valide toujours leur entrée avec le schéma zod), et leur description dit qu’ils
+rendent du JSON. `suivre_commande` reste appelé directement : `web_fetch` ne lit
+que l’adresse d’un résultat de `suivre_commande` présent dans le contexte.
+
+Le gain dépend de la forme des réponses : plusieurs appels dont on ne garde
+qu’une synthèse y gagnent ; un ou deux appels enchaînés, la majorité des
+messages du chat, paient le programme sans rien économiser. Le banc d’essai
+mesure les deux réglages sur le même jeu avant de choisir ; la configuration
+du passage note `appelProgrammatique`.
 

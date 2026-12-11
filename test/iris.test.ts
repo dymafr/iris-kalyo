@@ -73,6 +73,23 @@ describe("les outils d’Iris", () => {
     assert.deepEqual(suivre.parse({ numero_commande: "KS-104823" }), { numero_commande: "KS-104823" });
   });
 
+  test("en appel programmatique : trois outils appelables depuis le code, sans strict ; suivre_commande reste direct", () => {
+    const outils = outilsIris(lea, undefined, true);
+    for (const outil of outils) {
+      assert.ok(outil.type === "custom");
+      if (outil.name === "suivre_commande") {
+        assert.equal(outil.strict, true);
+        assert.equal(outil.allowed_callers, undefined);
+      } else {
+        assert.deepEqual(outil.allowed_callers, ["code_execution_20260521"]);
+        assert.equal(outil.strict, undefined);
+        assert.match(outil.description ?? "", /Rend un objet JSON, en texte\.$/);
+      }
+    }
+    // Sans le réglage, les quatre restent directs et stricts
+    assert.ok(outilsIris(lea, undefined, false).every((outil) => outil.type === "custom" && outil.strict === true && !outil.allowed_callers));
+  });
+
   test("la page de suivi que donne le back-office est sur le seul domaine que web_fetch peut lire", async () => {
     const suivre = outilsIris({ boutique: "atelier-lumen", client: "elise" }).find((outil) => outil.name === "suivre_commande")!;
     const resultat = String(await suivre.run({ numero_commande: "KS-105006" }));
@@ -117,6 +134,35 @@ describe("la boucle d’Iris", () => {
     const resultat = resultatRenvoye(1);
     assert.equal(resultat.is_error, undefined);
     assert.equal(JSON.parse(String(resultat.content)).numero, "KS-104823");
+  });
+
+  test("un appel venu du code : le runner l’exécute, renvoie seulement le résultat, dans le même conteneur", async () => {
+    // L’API suspend le programme de Claude sur l’appel de lister_commandes : le
+    // tool_use porte son caller, la réponse son conteneur
+    reponses = [
+      {
+        message: {
+          content: [
+            { type: "tool_use", id: "toolu_1", name: "lister_commandes", input: {}, caller: { type: "code_execution_20260120", tool_id: "srvtoolu_1" } },
+          ],
+          stop_reason: "tool_use",
+          container: { id: "container_essai", expires_at: "2026-12-11T20:00:00Z" },
+        },
+      },
+      texte("Vos trois commandes sont livrées."),
+    ];
+    const { message } = await boucleAgent(
+      { ...requete("Où en sont toutes mes commandes ?"), tools: [] },
+      lea,
+      { outils: outilsIris(lea, undefined, true) },
+    );
+    assert.equal(message.stop_reason, "end_turn");
+    assert.deepEqual(journalBackOffice, ["GET /boutiques/atelier-lumen/clients/lea/commandes → 200"]);
+    // La requête qui reprend le programme : le conteneur, et rien que des tool_result
+    const reprise = api.requetes[1]!.corps;
+    assert.equal(reprise.container, "container_essai");
+    const derniere = reprise.messages.at(-1) as Anthropic.Beta.BetaMessageParam;
+    assert.ok((derniere.content as Anthropic.Beta.BetaContentBlockParam[]).every((bloc) => bloc.type === "tool_result"));
   });
 
   test("la commande d’un autre client : une erreur, réduite à son code", async () => {

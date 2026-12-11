@@ -1,5 +1,6 @@
 import { enregistrerEchange, oublierConversation } from "../conversations.ts";
 import { calculerCout } from "../cout.ts";
+import { APPEL_PROGRAMMATIQUE } from "../outils-iris.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "../repondre.ts";
 import { decider } from "../router.ts";
 import { MODELE_TRI, PROMPT_TRI, type Tri, trier } from "../tri.ts";
@@ -204,6 +205,7 @@ export async function evaluerConversations({
       empreintePromptTri: empreinte(promptTri),
       reponses,
       modeleReponse: reponses ? MODELE : null,
+      appelProgrammatique: reponses ? APPEL_PROGRAMMATIQUE : null,
       juge: reponses ? juge : null,
       date: new Date().toISOString(),
       commit: commitCourant(),

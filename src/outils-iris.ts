@@ -102,11 +102,42 @@ interface EntreeCommande {
   numero_commande: string;
 }
 
+// L’appel programmatique des outils (IRIS_APPEL_PROGRAMMATIQUE=1) : Claude
+// peut appeler lister_commandes, lire_commande et verifier_retour depuis un
+// programme Python, dans le conteneur de l’exécution de code. Chaque appel
+// suspend le programme ; le runner exécute l’outil et renvoie son résultat au
+// programme, sans qu’il entre dans le contexte de Claude : seule la sortie du
+// programme y entre. Utile quand une réponse enchaîne plusieurs appels (« où en
+// sont toutes mes commandes ? ») ; pour un seul appel, le programme coûte plus
+// qu’il n’économise. On l’active seulement si le banc d’essai le confirme.
+// suivre_commande reste appelé directement : web_fetch ne lit que l’adresse
+// d’un résultat de suivre_commande présent dans le contexte.
+export const APPEL_PROGRAMMATIQUE = process.env.IRIS_APPEL_PROGRAMMATIQUE === "1";
+const OUTILS_PROGRAMMATIQUES = new Set(["lister_commandes", "lire_commande", "verifier_retour"]);
+
+// Les réglages d’un outil selon son appelant. Un outil appelé depuis le code ne
+// peut pas être strict : le runner valide encore son entrée avec le schéma zod
+// avant de l’exécuter. Sa description dit ce qu’il rend : le programme décode
+// le texte du résultat.
+function appelant(nom: keyof typeof DESCRIPTIONS, programmatique: boolean) {
+  if (!programmatique || !OUTILS_PROGRAMMATIQUES.has(nom)) {
+    return { description: DESCRIPTIONS[nom], strict: true };
+  }
+  return {
+    description: `${DESCRIPTIONS[nom]} Rend un objet JSON, en texte.`,
+    allowed_callers: ["code_execution_20260521" as const],
+  };
+}
+
 // Les mêmes outils pour le Tool Runner du SDK : chacun porte sa définition et
 // son exécution, pour la session du client. betaZodTool tire le schéma JSON du
 // schéma zod, et le runner valide l’entrée de chaque appel avec ce même schéma
 // avant d’appeler run. surOutil apprend le début et la fin de chaque appel.
-export function outilsIris(session: Session, surOutil?: (evenement: EvenementOutil) => void): BetaRunnableTool[] {
+export function outilsIris(
+  session: Session,
+  surOutil?: (evenement: EvenementOutil) => void,
+  programmatique = APPEL_PROGRAMMATIQUE,
+): BetaRunnableTool[] {
   const numero = z.object({
     numero_commande: z.string().regex(/^KS-[0-9]{6}$/).describe(DESCRIPTION_NUMERO),
   });
@@ -131,31 +162,27 @@ export function outilsIris(session: Session, surOutil?: (evenement: EvenementOut
   return [
     betaZodTool({
       name: "lister_commandes",
-      description: DESCRIPTIONS.lister_commandes,
+      ...appelant("lister_commandes", programmatique),
       inputSchema: z.object({}),
-      strict: true,
       run: (_entree, contexte) => appeler(contexte, () => backOffice.commandes(session)),
     }),
     betaZodTool({
       name: "lire_commande",
-      description: DESCRIPTIONS.lire_commande,
+      ...appelant("lire_commande", programmatique),
       inputSchema: numero,
-      strict: true,
       run: ({ numero_commande }, contexte) =>
         appeler(contexte, async () => marquerSaisies(await backOffice.commande(session, numero_commande))),
     }),
     betaZodTool({
       name: "suivre_commande",
-      description: DESCRIPTIONS.suivre_commande,
+      ...appelant("suivre_commande", programmatique),
       inputSchema: numero,
-      strict: true,
       run: ({ numero_commande }, contexte) => appeler(contexte, () => backOffice.suivi(session, numero_commande)),
     }),
     betaZodTool({
       name: "verifier_retour",
-      description: DESCRIPTIONS.verifier_retour,
+      ...appelant("verifier_retour", programmatique),
       inputSchema: numero,
-      strict: true,
       run: ({ numero_commande }, contexte) => appeler(contexte, () => backOffice.retour(session, numero_commande)),
     }),
   ];

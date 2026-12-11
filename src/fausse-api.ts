@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net";
 export interface MessageFaux {
   content: (
     | { type: "text"; text: string }
-    | { type: "tool_use"; id: string; name: string; input: object }
+    | { type: "tool_use"; id: string; name: string; input: object; caller?: object }
     | { type: "fallback"; from: { model: string }; to: { model: string }; trigger: object }
     | { type: "mcp_tool_use"; id: string; name: string; server_name: string; input: object }
     | { type: "mcp_tool_result"; tool_use_id: string; is_error: boolean; content: { type: "text"; text: string }[] }
@@ -21,6 +21,9 @@ export interface MessageFaux {
   stop_reason: "end_turn" | "tool_use" | "max_tokens" | "refusal";
   stop_details?: object;
   usage?: object;
+  // Le conteneur de l’exécution de code, quand un programme est suspendu sur
+  // un appel d’outil (appel programmatique)
+  container?: { id: string; expires_at: string };
 }
 
 // Ce que la fausse API répond à une requête : une erreur au format de l’API, ou
@@ -82,7 +85,7 @@ export async function demarrerFausseApi(
       return;
     }
 
-    const { content = [], stop_reason = "end_turn", stop_details = null, usage = {} } = reponse.message ?? {};
+    const { content = [], stop_reason = "end_turn", stop_details = null, usage = {}, container = null } = reponse.message ?? {};
     const message = {
       id: `msg_faux_${numero}`,
       type: "message",
@@ -93,6 +96,7 @@ export async function demarrerFausseApi(
       stop_sequence: null,
       stop_details,
       usage: { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, ...usage },
+      container,
     };
     if (!requete.corps.stream) {
       res.writeHead(200, { "content-type": "application/json", "request-id": requestId, ...reponse.entetes });
@@ -122,7 +126,7 @@ export async function demarrerFausseApi(
     }
     envoyer({
       type: "message_delta",
-      delta: { stop_reason: message.stop_reason, stop_sequence: null, stop_details: message.stop_details },
+      delta: { stop_reason: message.stop_reason, stop_sequence: null, stop_details: message.stop_details, container: message.container },
       usage: message.usage,
     });
     envoyer({ type: "message_stop" });

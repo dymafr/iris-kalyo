@@ -92,7 +92,7 @@ switch (commande) {
         const { configuration } = resultat;
         if (repetitions > 1) console.log(`${rang > 1 ? "\n" : ""}Passage ${rang} sur ${repetitions}`);
         console.log(
-          `Jeu : ${configuration.jeu} · tri : ${configuration.modeleTri}, ${configuration.promptTri} (${configuration.empreintePromptTri})${configuration.reponses ? ` · réponses : ${configuration.modeleReponse}, juge : ${configuration.juge}` : ""}\n`,
+          `Jeu : ${configuration.jeu} · tri : ${configuration.modeleTri}, ${configuration.promptTri} (${configuration.empreintePromptTri})${configuration.reponses ? ` · réponses : ${configuration.modeleReponse}${configuration.appelProgrammatique ? " (appel programmatique)" : ""}, juge : ${configuration.juge}` : ""}\n`,
         );
         for (const cas of resultat.cas) console.log(ligneDuCas(cas));
         const echantillon = resultat.cas.filter(({ reponse }) => reponse);
