@@ -1,33 +1,9 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import type { Boutique } from "./boutiques.ts";
 
-// La configuration d’une boutique, dans boutiques/<slug>.json
-export interface Boutique {
-  nom: string;
-  activite: string;
-  ton: string;
-  tutoiement: boolean;
-  livraison: string;
-  retours: string;
-  horsPerimetre: string[];
-  // Des échanges modèles : un message de client et la réponse attendue d’Iris
-  exemples: { client: string; iris: string }[];
-}
-
-// Les slugs des boutiques, tirés des fichiers de configuration de boutiques/
-// (chaque boutique a aussi un dossier, pour ses documents)
-export function listerBoutiques(): string[] {
-  return readdirSync("boutiques")
-    .filter((fichier) => fichier.endsWith(".json"))
-    .map((fichier) => fichier.replace(".json", ""));
-}
-
-export function chargerBoutique(slug: string): Boutique {
-  const slugs = listerBoutiques();
-  if (!slugs.includes(slug)) {
-    throw new Error(`Boutique inconnue : ${slug}. Boutiques disponibles : ${slugs.join(", ")}`);
-  }
-  return JSON.parse(readFileSync(`boutiques/${slug}.json`, "utf8")) as Boutique;
-}
+// La configuration d’une boutique vit dans src/boutiques.ts (schéma complet,
+// chargement validé) ; ces trois noms restent importables d’ici
+export { type Boutique, chargerBoutique, listerBoutiques } from "./boutiques.ts";
 
 // Remplace chaque {{variable}} du gabarit par sa valeur
 export function remplirGabarit(gabarit: string, variables: Record<string, string>): string {

@@ -1,0 +1,175 @@
+{
+  "retours": {
+    "politique": "Politique de retour de Papeterie Mirabelle, version du 1er novembre 2026",
+    "delai": 30,
+    "conditions": "non utilisé, complet, dans son emballage d’origine",
+    "categories": {
+      "encre": {
+        "conditions": "flacon scellé : une encre dont le flacon a été ouvert n’est pas reprise"
+      },
+      "personnalise": {
+        "exclu": "carnet personnalisé (initiales ou gravure choisies à la commande)"
+      }
+    },
+    "produitAbime": {
+      "delai": 5,
+      "joursOuvres": true,
+      "remboursement": "au choix du client, un article de remplacement ou le remboursement de l’article abîmé, sans renvoi"
+    },
+    "frais": "étiquette Colissimo offerte en France métropolitaine",
+    "remboursement": "au plus tard 14 jours après la réception du retour, avec le moyen de paiement de la commande",
+    "notes": [
+      "Un flacon d’encre arrivé cassé n’est pas renvoyé : il est remplacé ou remboursé sur photo."
+    ]
+  },
+  "commandes": [
+    {
+      "numero": "KS-401102",
+      "client": "ines",
+      "passeeLe": "2026-11-20",
+      "destinataire": "Inès Garnier, 17 rue Charles III, 54000 Nancy",
+      "articles": [
+        {
+          "ref": "PM-CAR-A5L",
+          "nom": "Carnet pointillé A5, couverture en lin",
+          "prix": 24.0,
+          "quantite": 1
+        },
+        {
+          "ref": "PM-ENC-BN50",
+          "nom": "Encre bleu nuit, flacon de 50 ml",
+          "prix": 12.5,
+          "quantite": 1,
+          "categorie": "encre"
+        }
+      ],
+      "livraison": {
+        "mode": "Colissimo, colis suivi",
+        "prix": 4.9
+      },
+      "total": 41.4,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A24015532871",
+        "prevueLe": "2026-11-24",
+        "evenements": [
+          {
+            "le": "2026-11-21T10:05:00+01:00",
+            "lieu": "Nancy (54)",
+            "etape": "Colis remis à Colissimo",
+            "statut": "expediee"
+          },
+          {
+            "le": "2026-11-24T11:40:00+01:00",
+            "lieu": "Nancy (54)",
+            "etape": "Colis livré",
+            "statut": "livree"
+          }
+        ]
+      }
+    },
+    {
+      "numero": "KS-401115",
+      "client": "albane",
+      "passeeLe": "2026-12-02",
+      "destinataire": "Albane Petit, 4 place Saint-Epvre, 54000 Nancy",
+      "articles": [
+        {
+          "ref": "PM-STY-ACM",
+          "nom": "Stylo-plume en acier, plume moyenne",
+          "prix": 38.0,
+          "quantite": 1
+        }
+      ],
+      "livraison": {
+        "mode": "Colissimo, colis suivi",
+        "prix": 4.9
+      },
+      "total": 42.9,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A24018840392",
+        "prevueLe": "2026-12-05",
+        "evenements": [
+          {
+            "le": "2026-12-02T16:20:00+01:00",
+            "lieu": "Nancy (54)",
+            "etape": "Colis remis à Colissimo",
+            "statut": "expediee"
+          },
+          {
+            "le": "2026-12-03T05:45:00+01:00",
+            "lieu": "Champigneulles (54)",
+            "etape": "Colis en cours d’acheminement",
+            "statut": "en_transit"
+          }
+        ]
+      }
+    },
+    {
+      "numero": "KS-401121",
+      "client": "ines",
+      "passeeLe": "2026-11-27",
+      "destinataire": "Inès Garnier, 17 rue Charles III, 54000 Nancy",
+      "articles": [
+        {
+          "ref": "PM-COF-LET",
+          "nom": "Coffret de papier à lettres, 40 feuilles et 20 enveloppes",
+          "prix": 29.0,
+          "quantite": 1
+        },
+        {
+          "ref": "PM-CAR-PERS",
+          "nom": "Carnet A5 personnalisé, initiales dorées",
+          "prix": 32.0,
+          "quantite": 1,
+          "categorie": "personnalise"
+        }
+      ],
+      "livraison": {
+        "mode": "Colissimo, colis suivi",
+        "prix": 0
+      },
+      "total": 61.0,
+      "colis": {
+        "transporteur": "Colissimo",
+        "numeroSuivi": "6A24017106455",
+        "prevueLe": "2026-12-01",
+        "evenements": [
+          {
+            "le": "2026-11-28T09:50:00+01:00",
+            "lieu": "Nancy (54)",
+            "etape": "Colis remis à Colissimo",
+            "statut": "expediee"
+          },
+          {
+            "le": "2026-12-01T12:15:00+01:00",
+            "lieu": "Nancy (54)",
+            "etape": "Colis livré",
+            "statut": "livree"
+          }
+        ]
+      }
+    },
+    {
+      "numero": "KS-401130",
+      "client": "zoe",
+      "passeeLe": "2026-12-03",
+      "destinataire": "Zoé Martin, 22 rue de la Visitation, 54000 Nancy",
+      "articles": [
+        {
+          "ref": "PM-ENC-SET3",
+          "nom": "Trois encres de saison, flacons de 30 ml",
+          "prix": 27.0,
+          "quantite": 1,
+          "categorie": "encre"
+        }
+      ],
+      "livraison": {
+        "mode": "Colissimo, colis suivi",
+        "prix": 4.9
+      },
+      "total": 31.9
+    }
+  ]
+}

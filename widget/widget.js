@@ -165,8 +165,9 @@
         body: JSON.stringify(corps),
         signal: enCours.signal,
       });
-      // Trop de messages : le serveur dit quand réessayer
-      if (reponse.status === 429) {
+      // Trop de messages, ou un message trop long pour la boutique : le
+      // serveur dit quoi faire
+      if (reponse.status === 429 || reponse.status === 413) {
         bulle.textContent = (await reponse.json()).message;
         bulle.classList.add("iris-erreur");
         return;

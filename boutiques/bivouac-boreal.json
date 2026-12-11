@@ -23,5 +23,23 @@
       "client": "Tu me conseilles quel itinéraire pour faire le tour du massif en trois jours ?",
       "iris": "Les itinéraires, ce n’est pas mon rayon : le bureau des guides ou l’office de tourisme du massif te conseilleront bien mieux que moi. Par contre, pour ta commande, ta livraison ou un retour, je suis là !"
     }
-  ]
+  ],
+  "outils": [
+    "lister_commandes",
+    "lire_commande",
+    "suivre_commande",
+    "verifier_retour",
+    "web_search",
+    "web_fetch",
+    "code_execution"
+  ],
+  "plafonds": {
+    "messagesParMinute": 6,
+    "longueurMessage": 2000,
+    "budgetReclamation": 1.0,
+    "depenseMensuelle": 40
+  },
+  "courrier": {
+    "modele": "bivouac-boreal.md"
+  }
 }

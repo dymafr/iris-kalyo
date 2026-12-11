@@ -6,7 +6,7 @@ import { LIMITE_JETONS } from "./historique.ts";
 import { decrireEntree, decrireResultat } from "./outils-anthropic.ts";
 import { decrireBranchement } from "./outils-mcp.ts";
 import { lirePiece } from "./pieces.ts";
-import { LONGUEUR_MAX_MESSAGE } from "./plafonds.ts";
+import { chargerBoutique } from "./boutiques.ts";
 import { secretPseudonymes } from "./pseudonyme.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { comprendre, decrireSuite } from "./router.ts";
@@ -29,8 +29,10 @@ const { values, positionals } = parseArgs({
 });
 const { boutique, client: idClient } = values;
 const question = positionals[0];
-if (question && question.length > LONGUEUR_MAX_MESSAGE) {
-  console.error(`Message trop long : ${question.length} caractères, ${LONGUEUR_MAX_MESSAGE} au plus`);
+// La longueur permise est celle de la boutique, comme sur son site
+const { longueurMessage } = chargerBoutique(boutique).plafonds;
+if (question && question.length > longueurMessage) {
+  console.error(`Message trop long : ${question.length} caractères, ${longueurMessage} au plus`);
   process.exit(1);
 }
 if (!idClient) {

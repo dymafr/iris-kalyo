@@ -5,7 +5,8 @@ import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { trouverCommande } from "../kalyo-shop/base.ts";
 import { AUJOURDHUI } from "../kalyo-shop/dates.ts";
-import { BUDGET_DOSSIER, fermerSession, type Identifiants, lireIdentifiants, ouvrirSession, premierEnvoi } from "../src/agent-gere.ts";
+import { fermerSession, type Identifiants, lireIdentifiants, ouvrirSession, premierEnvoi } from "../src/agent-gere.ts";
+import { budgetDeReclamation } from "../src/boutiques.ts";
 import { objectifDuDossier } from "../src/grille.ts";
 import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "../src/memoire.ts";
 import { apercuRemboursement, executerOutil, REMBOURSER, refusDOffice } from "../src/outils-personnalises.ts";
@@ -205,7 +206,8 @@ export async function creerConseiller({
         const { auPlafond } = await suivreSession(anthropic, {
           session: ouverte.session,
           objectif: true,
-          budget: BUDGET_DOSSIER,
+          // Le plafond de la boutique (boutiques/<slug>.json, bloc plafonds)
+          budget: budgetDeReclamation(chargerBoutique(dossier.boutique)),
           envoyer,
           reprise: !envoyer,
           // Les outils personnalisés tournent ici, dans le back-office
@@ -278,6 +280,7 @@ export async function creerConseiller({
       const objectif = objectifDuDossier(dossier);
       const { session, coffre, fichiers } = await ouvrirSession(anthropic, identifiants(), dossier, {
         secret,
+        budget: budgetDeReclamation(chargerBoutique(dossier.boutique)),
         memoire: store,
         afficher: (texte) => journal(`${id} : ${texte.trim()}`),
       });

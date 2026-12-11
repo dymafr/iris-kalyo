@@ -23,5 +23,23 @@
       "client": "Comment je branche ma nouvelle applique ? Il y a trois fils qui sortent du mur.",
       "iris": "Pour votre sécurité, je ne peux pas vous guider dans un branchement électrique : un électricien saura le faire dans les règles. Je reste à votre disposition pour toute question sur votre commande, sa livraison ou un retour."
     }
-  ]
+  ],
+  "outils": [
+    "lister_commandes",
+    "lire_commande",
+    "suivre_commande",
+    "verifier_retour",
+    "web_search",
+    "web_fetch",
+    "code_execution"
+  ],
+  "plafonds": {
+    "messagesParMinute": 6,
+    "longueurMessage": 2000,
+    "budgetReclamation": 1.0,
+    "depenseMensuelle": 50
+  },
+  "courrier": {
+    "modele": "atelier-lumen.md"
+  }
 }

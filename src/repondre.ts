@@ -11,9 +11,10 @@ import { avecResultats, chercherProduits, type Produit } from "./catalogue.ts";
 import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { avecCompaction, BETA_COMPACTION, type Preparation, preparerMessages } from "./historique.ts";
 import { EXECUTION_CODE, LECTURE_PAGE, RECHERCHE_WEB } from "./outils-anthropic.ts";
-import { type Appel, outilsIris } from "./outils-iris.ts";
+import { APPEL_PROGRAMMATIQUE, type Appel, outilsIris } from "./outils-iris.ts";
 import { avecConnecteur, BETA_MCP, connecteurMcp, MCP_KALYO_SHOP_URL, outilsMcpLocaux } from "./outils-mcp.ts";
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
+import { outilsPermis } from "./boutiques.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { enregistrerCout } from "./couts.ts";
 import { enregistrerDiagnostic, reponsePrecedente } from "./diagnostic-cache.ts";
@@ -199,7 +200,8 @@ export async function repondreEnDirect(
   produits: Produit[];
 }> {
   // Le prompt système de la boutique, le même à chaque réponse
-  const systeme = construirePromptSysteme(chargerBoutique(boutique));
+  const fiche = chargerBoutique(boutique);
+  const systeme = construirePromptSysteme(fiche);
 
   // Les outils du back-office (src/outils-mcp.ts) : sans MCP_KALYO_SHOP_URL,
   // ceux d’Iris ; avec une adresse locale, ceux du serveur MCP, par le client du
@@ -210,15 +212,19 @@ export async function repondreEnDirect(
   const utilisateur = pseudonyme(boutique, client);
   // La boutique, pour Anthropic : son profil utilisateur, s’il existe
   const profil = profilDe(boutique);
-  const connecteur = avecConnecteur() ? connecteurMcp(session) : undefined;
+  const connecteur = avecConnecteur() ? connecteurMcp(session, undefined, fiche.outils) : undefined;
   const mcpLocal = MCP_KALYO_SHOP_URL && !connecteur ? await outilsMcpLocaux(session, surOutil) : undefined;
   try {
-    const outils = connecteur ? [] : (mcpLocal?.outils ?? outilsIris(session, surOutil));
+    // Seuls les outils que la boutique liste (boutiques/<slug>.json, bloc outils)
+    // L’appel programmatique passe par l’exécution de code : une boutique qui
+    // ne la liste pas garde l’appel direct
+    const programmatique = APPEL_PROGRAMMATIQUE && fiche.outils.includes("code_execution");
+    const outils = connecteur ? [] : outilsPermis(fiche, mcpLocal?.outils ?? outilsIris(session, surOutil, programmatique));
     // web_fetch ne lit que l’adresse d’un résultat de suivre_commande, outil
     // exécuté par le code. Avec le connecteur, suivre_commande devient un outil
     // du serveur MCP, dont les résultats ne sont pas une source d’adresse : la
     // lecture de la page du transporteur s’en va.
-    const outilsAnthropic = connecteur ? [RECHERCHE_WEB, EXECUTION_CODE] : OUTILS_ANTHROPIC;
+    const outilsAnthropic = outilsPermis(fiche, connecteur ? [RECHERCHE_WEB, EXECUTION_CODE] : OUTILS_ANTHROPIC);
 
     // Une conversation trop longue est compactée par l’API avant l’envoi. La
     // requête qui compacte n’a pas le serveur MCP : le connecteur y manque.

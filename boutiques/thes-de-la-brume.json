@@ -23,5 +23,23 @@
       "client": "Quelle infusion me conseillez-vous contre l’insomnie ? Je suis enceinte.",
       "iris": "Je ne peux pas vous conseiller sur ce point : un médecin ou une sage-femme saura vous dire ce qui convient pendant votre grossesse. Je reste à votre écoute pour toute question sur une commande, une livraison ou un retour."
     }
-  ]
+  ],
+  "outils": [
+    "lister_commandes",
+    "lire_commande",
+    "suivre_commande",
+    "verifier_retour",
+    "web_search",
+    "web_fetch",
+    "code_execution"
+  ],
+  "plafonds": {
+    "messagesParMinute": 6,
+    "longueurMessage": 2000,
+    "budgetReclamation": 1.0,
+    "depenseMensuelle": 25
+  },
+  "courrier": {
+    "modele": "thes-de-la-brume.md"
+  }
 }

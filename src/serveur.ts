@@ -6,10 +6,10 @@ import Fastify from "fastify";
 import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
 import { type Piece, TAILLE_MAX_PIECE, TYPES_PIECES } from "./pieces.ts";
-import { listerBoutiques } from "./prompt.ts";
+import { chargerBoutique, listerBoutiques } from "./prompt.ts";
 import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "./repondre.ts";
 import { decrireAppel } from "./outils-iris.ts";
-import { LONGUEUR_MAX_MESSAGE, limiteurDeMessages } from "./plafonds.ts";
+import { BORNE_DU_SERVEUR, limiteursParBoutique } from "./plafonds.ts";
 import { detailDePanne, estPassagere, messageDePanne } from "./pannes.ts";
 import { lireStatut } from "./escalade.ts";
 import { secretPseudonymes } from "./pseudonyme.ts";
@@ -47,9 +47,11 @@ const parametres = {
   required: ["boutique", "client"],
 };
 
-// Au plus 6 messages par minute pour un même client d’une boutique. Le client
-// vient ici du navigateur ; un vrai site le tirerait de sa session.
-const limiter = limiteurDeMessages({ max: 6, fenetre: 60_000 });
+// Les plafonds de chaque boutique (boutiques/<slug>.json, bloc plafonds) :
+// tant de messages par minute pour un même client, et une longueur de
+// message. Le client vient ici du navigateur ; un vrai site le tirerait de
+// sa session.
+const limiter = limiteursParBoutique((boutique) => chargerBoutique(boutique).plafonds.messagesParMinute);
 // La file d’attente des réponses (src/file-attente.ts)
 const file = fileDesReponses;
 
@@ -89,7 +91,7 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
       body: {
         type: "object",
         properties: {
-          message: { type: "string", minLength: 1, maxLength: LONGUEUR_MAX_MESSAGE },
+          message: { type: "string", minLength: 1, maxLength: BORNE_DU_SERVEUR },
           // Une photo ou un PDF joint au message, encodé en base64
           piece: {
             type: "object",
@@ -110,8 +112,14 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
     const { boutique, client } = requete.params;
     const { message: question, piece } = requete.body;
 
+    // Un message trop long pour cette boutique : 413, avant tout appel à l’API
+    const { longueurMessage } = chargerBoutique(boutique).plafonds;
+    if (question.length > longueurMessage) {
+      return reponse.code(413).send({ message: `Votre message dépasse ${longueurMessage} caractères. Raccourcissez-le, ou envoyez-le en plusieurs fois.` });
+    }
+
     // Trop de messages : 429, avant tout appel à l’API
-    const rythme = limiter(`${boutique}/${client}`);
+    const rythme = limiter(boutique, client);
     if (!rythme.accepte) {
       requete.log.warn({ boutique, client, reessayerDans: rythme.reessayerDans }, "Trop de messages");
       return reponse

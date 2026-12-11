@@ -6,8 +6,8 @@ description: Rédige et met en page le courrier qu’une boutique Kalyo Shop env
 # Courrier client d’une boutique Kalyo Shop
 
 Chaque boutique a son modèle : `modeles/<boutique>.md`, où `<boutique>` est
-l’identifiant de la boutique (`atelier-lumen`, `bivouac-boreal`,
-`thes-de-la-brume`). Lisez seulement celui de la boutique du courrier.
+l’identifiant de la boutique (`atelier-lumen`, par exemple ; le dossier
+`modeles/` les donne toutes). Lisez seulement celui de la boutique du courrier.
 
 ## Étapes
 

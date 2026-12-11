@@ -4,7 +4,6 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import {
   type AppelEnAttente,
-  BUDGET_DOSSIER,
   dollars,
   type EtatBudget,
   instruire,
@@ -13,6 +12,7 @@ import {
   resumerAppel,
   resumerUsage,
 } from "./agent-gere.ts";
+import { budgetDeReclamation, chargerBoutique } from "./boutiques.ts";
 import { objectifDuDossier } from "./grille.ts";
 import { apercuRemboursement, REMBOURSER } from "./outils-personnalises.ts";
 import { enregistrerFiche, FICHE, ficheDuDossier, memoireDuClient } from "./memoire.ts";
@@ -31,7 +31,7 @@ import { creerClient } from "./client.ts";
 // boutique (boutiques/<slug>/grille.md), jugés par un correcteur séparé.
 // --version épingle la session sur une version de l’agent :
 //   npm run instruire -- KS-104950 --version 1
-// --budget fixe le plafond de la session en dollars (1.00 par défaut) :
+// --budget fixe le plafond de la session en dollars (celui de la boutique par défaut) :
 //   npm run instruire -- KS-104950 --budget 0.05
 // Quand l’agent déclare le serveur MCP du back-office, MCP_KALYO_SHOP_SECRET
 // (dans .env) signe le jeton que la session reçoit par son coffre.
@@ -51,7 +51,8 @@ const Dollars = z
   .regex(/^\d+(\.\d{1,2})?$/, "--budget attend un montant en dollars, comme 0.50")
   .transform((texte) => Math.round(Number(texte) * 100))
   .refine((cents) => cents > 0, "--budget doit dépasser 0");
-const budget = values.budget ? Dollars.parse(values.budget) : BUDGET_DOSSIER;
+// Sans --budget, le plafond de la boutique du dossier (boutiques/<slug>.json)
+const budget = values.budget ? Dollars.parse(values.budget) : budgetDeReclamation(chargerBoutique(dossier.boutique));
 
 // Les réponses du conseiller, ligne à ligne : l’itérateur garde les lignes
 // arrivées avant la question

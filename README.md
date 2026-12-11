@@ -142,6 +142,7 @@ git switch chapitre-06
 | C19-L06 | `npm run latence` (où passe le temps de trois réponses : tri, premier mot, outils, total, débit, coût), puis `npm run latence -- --vitesse rapide` (les mêmes en fast mode) et `--effort medium` ; `npm run fil` (les fils de messages, mesurés) |
 | C19-L07 | `npm run charge -- --sans-file`, puis `npm run charge` et `npm run charge -- --attente-max 60` (soixante clients en deux secondes contre la fausse API : servis, réponses de secours, 429, attente) ; `npm run secours` (la réponse de secours, une fois, contre la vraie API) |
 | C20-L01 | `npm run architecture` (la carte d’Iris : chaque composant, où il tourne, ce qu’il appelle et l’identité qu’il prend), puis `npm run architecture -- --verifier` (chaque composant interrogé sans rien dépenser : agents et déploiement par leur ID, serveur MCP et récepteur sans jeton, workflow de la barrière ; code de sortie 1 si un composant requis manque) |
+| C20-L02 | `npm run boutique -- verifier` (chaque boutique contre son schéma, ses documents, le modèle de son courrier et sa place dans le back-office ; code de sortie 1 si une boutique n’est pas prête), `npm run boutique -- papeterie-mirabelle` (la fiche de la quatrième boutique, ajoutée sans une ligne de code), puis `npm run skill:appliquer` (le modèle de son courrier dans une nouvelle version de la Skill), `npm run televerser` (ses documents dans l’API Files) et `npm run chat -- --boutique papeterie-mirabelle --client albane "…"` |
 
 ## Les conversations
 
@@ -1877,3 +1878,35 @@ pause à la main (`IP_EN_PLUS`, dans le `.env` du VPS, ouvre le filtre à votre
 poste le temps d’un essai). Un composant requis qui manque ou qui est archivé, un
 déploiement en pause sur erreur, ou un VPS qui ne répond pas, donne le code de
 sortie 1.
+
+### Une configuration par boutique
+
+Chaque boutique est un fichier, `boutiques/<slug>.json`, validé au chargement par
+un schéma strict (`src/boutiques.ts`) : un champ inconnu ou mal écrit est refusé,
+pas ignoré. Aux champs du prompt s’ajoutent trois blocs :
+
+- `outils` : les outils proposés au modèle pour cette boutique, parmi ceux
+  d’Iris (`lister_commandes`, `lire_commande`, `suivre_commande`,
+  `verifier_retour`) et ceux d’Anthropic (`web_search`, `web_fetch`,
+  `code_execution`). Un outil absent n’est jamais proposé, ni par le code, ni par
+  le connecteur MCP ;
+- `plafonds` : messages par minute d’un même client, longueur d’un message, budget
+  d’une session d’Iris Réclamations (en dollars), dépense attendue sur un mois ;
+- `courrier` : le modèle de la boutique dans la Skill du courrier client, avec
+  ses mentions obligatoires ; la Skill le cherche sous `<slug>.md`, et
+  `npm run boutique -- verifier` refuse un autre nom.
+
+Les documents (`cgv.md`, `grille.md`, `politique-de-retour.pdf`) gardent leurs
+noms : tout le projet les retrouve par leur nom. Les coffres restent ouverts pour
+chaque dossier de réclamation. Un message plus long que le plafond de la boutique
+reçoit une erreur 413 ; au-delà de `BORNE_DU_SERVEUR` (20 000 caractères), la
+validation de Fastify répond 400.
+
+Une boutique de plus, c’est son fichier, son dossier de documents, le modèle de
+son courrier et sa base dans le back-office (`kalyo-shop/base/<slug>.json`) :
+aucune ligne de code. Puis `npm run boutique -- verifier`, `npm run
+skill:appliquer` (une nouvelle version de la Skill, avec le nouveau modèle) et
+`npm run televerser`. Si un déploiement a été mis en pause depuis le dernier
+passage, `ant apply` refuse le plan : vérifiez que rien d’autre n’a changé, puis
+`ant apply --force skills/courrier-client` (la pause reste). Le jeu d’essai du banc ne couvre que les trois premières
+boutiques : une boutique ajoutée n’y a pas encore de cas.

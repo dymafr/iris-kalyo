@@ -47,6 +47,9 @@ function jeton(session: Session): string {
 export function connecteurMcp(
   session: Session,
   adresse = MCP_KALYO_SHOP_URL!,
+  // Les outils de la boutique (boutiques/<slug>.json, bloc outils) : un outil
+  // que la boutique ne liste pas reste coupé
+  permis: readonly string[] = OUTILS_PERMIS,
 ): {
   mcp_servers: Anthropic.Beta.BetaRequestMCPServerURLDefinition[];
   toolset: Anthropic.Beta.BetaMCPToolset;
@@ -67,7 +70,7 @@ export function connecteurMcp(
       type: "mcp_toolset",
       mcp_server_name: NOM_SERVEUR,
       default_config: { enabled: false },
-      configs: Object.fromEntries(OUTILS_PERMIS.map((nom) => [nom, { enabled: true }])),
+      configs: Object.fromEntries(OUTILS_PERMIS.filter((nom) => permis.includes(nom)).map((nom) => [nom, { enabled: true }])),
     },
   };
 }
