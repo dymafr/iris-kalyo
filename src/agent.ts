@@ -67,8 +67,10 @@ export async function boucleAgent(
       // puis ceux de la requête, simples définitions : ceux d’Anthropic, et
       // l’ensemble d’outils du connecteur MCP (mcp_toolset)
       tools: [...outils, ...(requete.tools ?? [])],
-      // Chaque tour est un flux, qu’on écoute comme au chapitre 7
-      stream: true,
+      // Chaque tour est un flux, qu’on écoute comme au chapitre 7. Sauf une
+      // requête sans sortie (max_tokens à 0, le préchauffage du cache) : l’API
+      // n’accepte pas de flux pour elle.
+      stream: requete.max_tokens !== 0,
       // Le runner passe par défaut par un fil de messages (message threads, en
       // bêta) : le serveur garde la conversation, et chaque tour n’envoie que les
       // nouveaux messages. Iris garde la requête du chapitre 7 : toute la
@@ -82,9 +84,14 @@ export async function boucleAgent(
   );
 
   const tours: Anthropic.Beta.BetaMessage[] = [];
-  for await (const flux of runner) {
-    ecouter?.(flux);
-    const message = await flux.finalMessage();
+  for await (const tour of runner) {
+    let message: Anthropic.Beta.BetaMessage;
+    if ("finalMessage" in tour) {
+      ecouter?.(tour);
+      message = await tour.finalMessage();
+    } else {
+      message = tour;
+    }
     tours.push(message);
 
     // Au-delà du plafond, le code répond lui-même aux appels de ce tour. Dès

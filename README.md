@@ -137,6 +137,7 @@ git switch chapitre-06
 | C18-L06 | `npm run banc -- barriere` (le tri et la suite des soixante-dix conversations du jeu de travail contre les planchers de non-régression, un résumé avec la mesure, le plancher et l’objectif, et le code de sortie 1 si un plancher n’est pas tenu) ; en CI, `.github/workflows/banc-d-essai.yml` (à chaque pull request et à chaque push sur une branche `chapitre-*` qui touche Iris : les tests, puis la barrière, avec l’identité fédérée), puis `npm test` |
 | C19-L02 | `npm run profils -- creer` (un profil utilisateur par boutique, gardé dans `donnees/profils.json`), quelques messages par `npm run chat`, puis `npm run couts` (le coût du chat par boutique et par conversation : total, moyenne, médiane, la plus chère, la part du tri et de la réponse) et `npm run couts -- --reclamations` (le coût des réclamations instruites par l’agent géré, relu dans leurs sessions) |
 | C19-L03 | `npm run mois` (les dix mille conversations simulées de novembre, sans API), `npm run lots -- envoyer --limite 5` (un essai : un lot par boutique), `npm run lots -- suivre`, puis `npm run lots -- envoyer` et, à la fin des lots, `npm run lots -- resultats` (les raisons de contact du mois, par boutique, la part qui demande un conseiller, et le coût du lot à côté de celui des mêmes requêtes une par une) |
+| C19-L04 | quelques messages par `npm run chat` (chaque réponse affiche son diagnostic du cache), `npm run bilan-cache` (le bilan : raisons, jetons manqués, surcoût), `npm run prechauffer -- --boutique thes-de-la-brume` (le cache écrit avant le premier client) |
 
 ## Les conversations
 
@@ -1697,4 +1698,38 @@ conversations) et compte les raisons, par boutique. Une requête en erreur,
 annulée ou expirée n’est pas facturée : elle est comptée à part. Le coût se
 calcule au prix du lot (`calculerCout(…, { lot: true })`) et, à côté, à celui
 des mêmes requêtes une par une.
+
+### Le diagnostic du cache et le préchauffage
+
+```bash
+npm run chat -- --client lea "…"    # chaque réponse affiche son diagnostic du cache
+npm run bilan-cache                 # le bilan des réponses enregistrées
+npm run prechauffer                 # écrit le cache de chaque boutique avant les clients
+```
+
+Le cache ne sert que si le début de la requête est identique, octet pour octet,
+à une requête récente. Chaque réponse d’Iris envoie
+`diagnostics: { previous_message_id }`, l’identifiant de la réponse précédente
+de la conversation (`null` pour la première) : l’API compare les deux requêtes
+et dit, dans `diagnostics.cache_miss_reason`, où elles ont commencé à différer
+(`model_changed`, `system_changed`, `tools_changed`, `messages_changed`), avec
+les jetons que le cache aurait pu fournir. `previous_message_not_found` et
+`unavailable` ne disent pas que la requête a changé. `src/diagnostic-cache.ts`
+inscrit le diagnostic du premier tour de chaque réponse dans la table `caches`,
+et `npm run bilan-cache` en fait le bilan, avec le surcoût au plus : ces jetons
+écrits au prix d’une heure au lieu d’être lus.
+
+La consigne de suite décidée par le tri (« cette demande vient d’être transmise
+à un conseiller… ») fermait le prompt système : chaque escalade changeait le
+prompt système, et la réponse perdait tout le cache qui suit, outils, prompt et
+documents de la boutique. Elle ferme désormais le dernier message du client
+(`avecConsigne`), dans une balise `<suite>` que le client ne peut pas imiter :
+la balise est retirée de son texte.
+
+`npm run prechauffer` (`src/prechauffer.ts`) envoie, pour chaque boutique, la
+requête d’une vraie réponse (`requeteReponse`, la même que le chat) avec
+`max_tokens: 0` : l’API lit le prompt, écrit le cache au point de cache d’une
+heure posé sur le dernier document, et revient sans rien générer. Le premier
+client de la boutique lit ce cache au lieu de l’écrire. Le préchauffage coûte
+cette écriture ; sans client dans l’heure, elle est perdue.
 

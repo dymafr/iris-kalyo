@@ -16,6 +16,7 @@ import { avecConnecteur, BETA_MCP, connecteurMcp, MCP_KALYO_SHOP_URL, outilsMcpL
 import { avecPiece, type Piece, texteAvecPiece } from "./pieces.ts";
 import { chargerBoutique, construirePromptSysteme } from "./prompt.ts";
 import { enregistrerCout } from "./couts.ts";
+import { enregistrerDiagnostic, reponsePrecedente } from "./diagnostic-cache.ts";
 import { profilDe } from "./profils.ts";
 import { pseudonyme } from "./pseudonyme.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
@@ -25,11 +26,113 @@ export const MODELE = "claude-opus-5-5";
 
 // Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web, la lecture
 // de la page de suivi du transporteur, et l’exécution de code
-const OUTILS_ANTHROPIC = [RECHERCHE_WEB, LECTURE_PAGE, EXECUTION_CODE];
+export const OUTILS_ANTHROPIC = [RECHERCHE_WEB, LECTURE_PAGE, EXECUTION_CODE];
 
 // Ce que lit le client quand Claude refuse de répondre
 export const MESSAGE_REFUS =
   "Je ne peux pas répondre à cette demande telle qu’elle est formulée. Reformulez-la, ou demandez à parler à un conseiller de la boutique.";
+
+// La consigne de suite, après la question du client, dans le dernier message.
+// Elle était à la fin du prompt système : elle le changeait à chaque escalade,
+// et une requête dont le prompt système change perd tout le cache qui suit,
+// outils, prompt et documents de la boutique (près de 25 000 jetons relus au
+// prix d’une écriture). Le prompt système reste identique d’une réponse à
+// l’autre. Un client ne peut pas faire passer son texte pour une consigne :
+// la balise <suite> est retirée de ce qu’il écrit.
+export function avecConsigne(consigne: string | undefined, messages: Anthropic.MessageParam[]): Anthropic.MessageParam[] {
+  const dernier = messages.at(-1);
+  if (!consigne || !dernier || dernier.role !== "user") return messages;
+  const blocs: Anthropic.ContentBlockParam[] =
+    typeof dernier.content === "string" ? [{ type: "text", text: dernier.content }] : dernier.content;
+  const nettoyes = blocs.map((bloc) =>
+    bloc.type === "text" ? { ...bloc, text: bloc.text.replaceAll(/<\/?suite>/g, "") } : bloc,
+  );
+  return [
+    ...messages.slice(0, -1),
+    { role: "user", content: [...nettoyes, { type: "text", text: `<suite>\n${consigne}\n</suite>` }] },
+  ];
+}
+
+// La requête d’une réponse d’Iris, sans ses messages : la même pour la
+// réponse en direct et pour le préchauffage du cache (src/prechauffer.ts). Tout
+// ce qui entre dans le prompt (modèle, prompt système, outils, effort, bêtas,
+// nettoyage du contexte) doit y être identique, sinon le préchauffage écrit
+// une entrée de cache que les vraies réponses ne liraient jamais.
+export function requeteReponse({
+  systeme,
+  messages,
+  utilisateur,
+  profil,
+  connecteur,
+  outilsAnthropic,
+  previousMessageId,
+}: {
+  systeme: string;
+  messages: Anthropic.Beta.BetaMessageParam[];
+  utilisateur: string;
+  profil: string | undefined;
+  connecteur: ReturnType<typeof connecteurMcp> | undefined;
+  outilsAnthropic: Anthropic.Beta.BetaToolUnion[];
+  previousMessageId: string | null;
+}) {
+  return {
+    model: MODELE,
+    // Trois phrases suffisent : 2 000 jetons laissent de la marge à la
+    // réflexion, et bornent la sortie d’un tour à 0,04 $
+    max_tokens: 2000,
+    system: systeme,
+    messages,
+    // Le pseudonyme du client (src/pseudonyme.ts) : Anthropic s’en sert
+    // pour repérer les abus, sans savoir qui il est
+    metadata: { user_id: utilisateur },
+    ...(profil && { user_profile_id: profil }),
+    output_config: { effort: "low" },
+    // Le serveur MCP du back-office, et l’ensemble de ses outils, quand
+    // l’API l’appelle elle-même
+    mcp_servers: connecteur?.mcp_servers,
+    tools: connecteur ? [connecteur.toolset, ...outilsAnthropic] : outilsAnthropic,
+    // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
+    // défaut, et none. Les consignes du prompt le guident vers ses outils.
+    // Le cache automatique : l’API place un point de cache sur le dernier
+    // bloc, et le déplace à chaque message. Toute la conversation déjà
+    // envoyée se relit dans le cache, pendant 5 minutes.
+    cache_control: { type: "ephemeral" },
+    // Le diagnostic du cache (src/diagnostic-cache.ts) : l’API compare
+    // cette requête à celle de la réponse précédente de la conversation
+    diagnostics: { previous_message_id: previousMessageId },
+    // Le nettoyage du contexte (bêta), en garde-fou : si une réponse enchaîne
+    // assez d’outils pour dépasser 100 000 jetons en entrée (une réponse qui
+    // lit la page du transporteur et calcule en reste loin, même en
+    // additionnant les requêtes internes de ces outils), l’API retire les plus
+    // anciens résultats d’outils, et n’en garde que les trois derniers. Chaque
+    // nettoyage invalide le cache qui suit : il ne se fait que s’il retire au
+    // moins 5 000 jetons. suivre_commande reste : web_fetch ne lit que
+    // l’adresse que ce résultat donne (sans objet avec le connecteur).
+    context_management: {
+      edits: [
+        {
+          type: "clear_tool_uses_20250919",
+          trigger: { type: "input_tokens", value: 100_000 },
+          keep: { type: "tool_uses", value: 3 },
+          clear_at_least: { type: "input_tokens", value: 5_000 },
+          exclude_tools: connecteur ? undefined : ["suivre_commande"],
+        },
+      ],
+    },
+    // Le repli côté serveur (bêta) : si Claude Opus 5.5 refuse, l’API refait
+    // la requête sur le modèle qu’Anthropic recommande pour ce type de refus,
+    // quand il y en a un. Seul un refus le déclenche, pas une surcharge.
+    // Les autres bêtas : le nettoyage du contexte, la compaction, et le
+    // connecteur MCP.
+    betas: [
+      "server-side-fallback-2026-07-01",
+      "context-management-2025-06-27",
+      BETA_COMPACTION,
+      ...(connecteur ? [BETA_MCP] : []),
+    ],
+    fallbacks: "default",
+  } satisfies Parameters<typeof boucleAgent>[0];
+}
 
 // Un message reçu dans le chat d’une boutique
 export interface Demande {
@@ -69,10 +172,8 @@ export async function repondreEnDirect(
   preparation: Preparation;
   produits: Produit[];
 }> {
-  const consigne = consigneDeSuite(suite);
-  const systeme =
-    construirePromptSysteme(chargerBoutique(boutique)) +
-    (consigne ? `\n\n<suite>\n${consigne}\n</suite>` : "");
+  // Le prompt système de la boutique, le même à chaque réponse
+  const systeme = construirePromptSysteme(chargerBoutique(boutique));
 
   // Les outils du back-office (src/outils-mcp.ts) : sans MCP_KALYO_SHOP_URL,
   // ceux d’Iris ; avec une adresse locale, ceux du serveur MCP, par le client du
@@ -123,9 +224,13 @@ export async function repondreEnDirect(
     // conversation, pas sur eux. Le bloc de compaction, s’il y en a un, passe
     // devant tout : l’API l’exige en premier. Les documents le suivent, et leur
     // cache devient propre à cette conversation.
+    // La consigne de suite décidée par le tri ferme le dernier message
     const messages = avecCompaction(
       preparation.bloc,
-      avecDocuments(blocsDocuments(boutique), avecResultats(produits, avecPiece(piece, preparation.messages))),
+      avecDocuments(
+        blocsDocuments(boutique),
+        avecConsigne(consigneDeSuite(suite), avecResultats(produits, avecPiece(piece, preparation.messages))),
+      ),
     );
 
     // Chaque tour de la boucle a son flux : on y écoute le texte, les citations
@@ -166,60 +271,15 @@ export async function repondreEnDirect(
     try {
       // La boucle rend la dernière réponse et celle de chaque tour, usage compris
       const { message, tours } = await boucleAgent(
-        {
-          model: MODELE,
-          // Trois phrases suffisent : 2 000 jetons laissent de la marge à la
-          // réflexion, et bornent la sortie d’un tour à 0,04 $
-          max_tokens: 2000,
-          system: systeme,
+        requeteReponse({
+          systeme,
           messages,
-          // Le pseudonyme du client (src/pseudonyme.ts) : Anthropic s’en sert
-          // pour repérer les abus, sans savoir qui il est
-          metadata: { user_id: utilisateur },
-          ...(profil && { user_profile_id: profil }),
-          output_config: { effort: "low" },
-          // Le serveur MCP du back-office, et l’ensemble de ses outils, quand
-          // l’API l’appelle elle-même
-          mcp_servers: connecteur?.mcp_servers,
-          tools: connecteur ? [connecteur.toolset, ...outilsAnthropic] : outilsAnthropic,
-          // Pas de tool_choice : Claude Opus 5.5 n’accepte que auto, le choix par
-          // défaut, et none. Les consignes du prompt le guident vers ses outils.
-          // Le cache automatique : l’API place un point de cache sur le dernier
-          // bloc, et le déplace à chaque message. Toute la conversation déjà
-          // envoyée se relit dans le cache, pendant 5 minutes.
-          cache_control: { type: "ephemeral" },
-          // Le nettoyage du contexte (bêta), en garde-fou : si une réponse enchaîne
-          // assez d’outils pour dépasser 100 000 jetons en entrée (une réponse qui
-          // lit la page du transporteur et calcule en reste loin, même en
-          // additionnant les requêtes internes de ces outils), l’API retire les plus
-          // anciens résultats d’outils, et n’en garde que les trois derniers. Chaque
-          // nettoyage invalide le cache qui suit : il ne se fait que s’il retire au
-          // moins 5 000 jetons. suivre_commande reste : web_fetch ne lit que
-          // l’adresse que ce résultat donne (sans objet avec le connecteur).
-          context_management: {
-            edits: [
-              {
-                type: "clear_tool_uses_20250919",
-                trigger: { type: "input_tokens", value: 100_000 },
-                keep: { type: "tool_uses", value: 3 },
-                clear_at_least: { type: "input_tokens", value: 5_000 },
-                exclude_tools: connecteur ? undefined : ["suivre_commande"],
-              },
-            ],
-          },
-          // Le repli côté serveur (bêta) : si Claude Opus 5.5 refuse, l’API refait
-          // la requête sur le modèle qu’Anthropic recommande pour ce type de refus,
-          // quand il y en a un. Seul un refus le déclenche, pas une surcharge.
-          // Les autres bêtas : le nettoyage du contexte, la compaction, et le
-          // connecteur MCP.
-          betas: [
-            "server-side-fallback-2026-07-01",
-            "context-management-2025-06-27",
-            BETA_COMPACTION,
-            ...(connecteur ? [BETA_MCP] : []),
-          ],
-          fallbacks: "default",
-        },
+          utilisateur,
+          profil,
+          connecteur,
+          outilsAnthropic,
+          previousMessageId: reponsePrecedente(boutique, client),
+        }),
         // La session : la boutique et le client, pour les outils
         session,
         // Les outils à exécuter, leurs appels, et le signal qui permet
@@ -234,6 +294,7 @@ export async function repondreEnDirect(
       // Tous les tours de la réponse entrent au journal des coûts, refus compris :
       // un refus peut être facturé, on le compte par prudence
       enregistrerCout({ boutique, client, poste: "reponse", modele: MODELE, usages: tours.map((tour) => tour.usage) });
+      enregistrerDiagnostic(boutique, client, tours);
       if (message.stop_reason !== "refusal") {
         const texte = message.stop_reason === "max_tokens" ? `${texteRecu} […]` : texteRecu;
         enregistrerEchange(boutique, client, texteAvecPiece(question, piece), texte);

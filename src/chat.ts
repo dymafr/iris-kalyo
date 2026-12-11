@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { lireConversation } from "./conversations.ts";
 import { calculerCout } from "./cout.ts";
+import { raisonDe } from "./diagnostic-cache.ts";
 import { LIMITE_JETONS } from "./historique.ts";
 import { decrireEntree, decrireResultat } from "./outils-anthropic.ts";
 import { decrireBranchement } from "./outils-mcp.ts";
@@ -162,6 +163,18 @@ for (const [i, { usage, context_management }] of tours.entries()) {
       console.log(`  Nettoyage du contexte : ${nettoyage.cleared_tool_uses} résultat(s) d’outils retiré(s), ${nettoyage.cleared_input_tokens} jetons`);
     }
   }
+}
+// Le diagnostic du cache du premier tour : où cette requête diffère de celle
+// de la réponse précédente de la conversation (src/diagnostic-cache.ts)
+if (tours[0]) {
+  const { raison, manques, enAttente } = raisonDe(tours[0]);
+  console.log(
+    raison
+      ? `Diagnostic du cache : ${raison}${manques ? `, ${manques} jetons que le cache aurait pu fournir` : ""}`
+      : enAttente
+        ? "Diagnostic du cache : comparaison pas encore finie"
+        : "Diagnostic du cache : aucune différence (ou première réponse de la conversation)",
+  );
 }
 // Les recherches web sont facturées à part, en plus des jetons de leurs résultats
 const recherches = tours.reduce((total, tour) => total + (tour.usage.server_tool_use?.web_search_requests ?? 0), 0);

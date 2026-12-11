@@ -31,6 +31,15 @@ type Compteurs = Pick<Anthropic.Usage, "input_tokens" | "output_tokens"> &
     server_tool_use?: { web_search_requests?: number } | null;
   };
 
+// Les prix d’un modèle, en dollars par million de jetons
+export function prixDe(modele: string) {
+  const prix = PRIX[modele];
+  if (!prix) {
+    throw new Error(`Prix inconnu pour le modèle ${modele}`);
+  }
+  return prix;
+}
+
 // Les remises et majorations qui se cumulent au prix des jetons. Une requête
 // d’un lot (Message Batches) paie la moitié de chaque jeton, cache compris.
 export interface Tarif {
@@ -53,10 +62,7 @@ export function calculerCout(modele: string, usage: Compteurs, tarif: Tarif = {}
       recherches,
     );
   }
-  const prix = PRIX[modele];
-  if (!prix) {
-    throw new Error(`Prix inconnu pour le modèle ${modele}`);
-  }
+  const prix = prixDe(modele);
   // Les jetons écrits dans le cache, selon la durée de vie de leur entrée
   const ecriture1h = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
   const ecriture5m = (usage.cache_creation_input_tokens ?? 0) - ecriture1h;

@@ -77,6 +77,8 @@
     "profils": "tsx --env-file-if-exists=.env src/creer-profils.ts",
     "mois": "tsx src/analyser-mois.ts generer",
     "lots": "tsx --env-file-if-exists=.env src/analyser-mois.ts",
+    "bilan-cache": "tsx --env-file-if-exists=.env src/afficher-cache.ts",
+    "prechauffer": "tsx --env-file-if-exists=.env src/prechauffer.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
