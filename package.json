@@ -79,6 +79,8 @@
     "lots": "tsx --env-file-if-exists=.env src/analyser-mois.ts",
     "bilan-cache": "tsx --env-file-if-exists=.env src/afficher-cache.ts",
     "prechauffer": "tsx --env-file-if-exists=.env src/prechauffer.ts",
+    "latence": "tsx --env-file-if-exists=.env src/latence.ts",
+    "fil": "tsx --env-file-if-exists=.env src/fil.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

@@ -24,6 +24,26 @@ import { numeroterSources, type Source } from "./sources.ts";
 
 export const MODELE = "claude-opus-5-5";
 
+// La vitesse des réponses : IRIS_VITESSE=rapide passe au fast mode, jusqu’à
+// 2,5 fois plus de jetons de sortie par seconde, au double du prix. Le gain
+// porte sur les jetons de sortie, y compris la réflexion et les appels d’outils
+// écrits avant le premier mot ; une requête rapide ne relit pas le cache d’une
+// requête standard. On ne l’active que si npm run latence montre un gain que le
+// client voit.
+export const VITESSE: "standard" | "fast" = process.env.IRIS_VITESSE === "rapide" ? "fast" : "standard";
+
+// L’effort des réponses : low par défaut, des réponses courtes et rapides.
+// IRIS_EFFORT le change (medium est le défaut de Claude Opus 5.5) ; npm run
+// latence -- --effort medium mesure ce qu’il coûte en temps. Changer l’effort
+// de la requête peut invalider le cache (documentation) : on le garde le même
+// dans une conversation.
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+export const EFFORT: (typeof EFFORTS)[number] = (() => {
+  const effort = process.env.IRIS_EFFORT ?? "low";
+  if (!(EFFORTS as readonly string[]).includes(effort)) throw new Error(`IRIS_EFFORT : ${EFFORTS.join(", ")}, pas « ${effort} »`);
+  return effort as (typeof EFFORTS)[number];
+})();
+
 // Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web, la lecture
 // de la page de suivi du transporteur, et l’exécution de code
 export const OUTILS_ANTHROPIC = [RECHERCHE_WEB, LECTURE_PAGE, EXECUTION_CODE];
@@ -66,6 +86,7 @@ export function requeteReponse({
   connecteur,
   outilsAnthropic,
   previousMessageId,
+  vitesse = VITESSE,
 }: {
   systeme: string;
   messages: Anthropic.Beta.BetaMessageParam[];
@@ -74,6 +95,7 @@ export function requeteReponse({
   connecteur: ReturnType<typeof connecteurMcp> | undefined;
   outilsAnthropic: Anthropic.Beta.BetaToolUnion[];
   previousMessageId: string | null;
+  vitesse?: "standard" | "fast";
 }) {
   return {
     model: MODELE,
@@ -86,7 +108,9 @@ export function requeteReponse({
     // pour repérer les abus, sans savoir qui il est
     metadata: { user_id: utilisateur },
     ...(profil && { user_profile_id: profil }),
-    output_config: { effort: "low" },
+    output_config: { effort: EFFORT },
+    // Le fast mode, seulement s’il est choisi : sans speed, la vitesse standard
+    ...(vitesse === "fast" && { speed: "fast" as const }),
     // Le serveur MCP du back-office, et l’ensemble de ses outils, quand
     // l’API l’appelle elle-même
     mcp_servers: connecteur?.mcp_servers,

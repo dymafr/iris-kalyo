@@ -139,6 +139,7 @@ git switch chapitre-06
 | C19-L03 | `npm run mois` (les dix mille conversations simulées de novembre, sans API), `npm run lots -- envoyer --limite 5` (un essai : un lot par boutique), `npm run lots -- suivre`, puis `npm run lots -- envoyer` et, à la fin des lots, `npm run lots -- resultats` (les raisons de contact du mois, par boutique, la part qui demande un conseiller, et le coût du lot à côté de celui des mêmes requêtes une par une) |
 | C19-L04 | quelques messages par `npm run chat` (chaque réponse affiche son diagnostic du cache), `npm run bilan-cache` (le bilan : raisons, jetons manqués, surcoût), `npm run prechauffer -- --boutique thes-de-la-brume` (le cache écrit avant le premier client) |
 | C19-L05 | `npm run chat` puis `IRIS_APPEL_PROGRAMMATIQUE=1 npm run chat` sur une question qui demande plusieurs commandes ; `npm run banc -- conversations --reponses --etiquette direct`, puis la même avec `IRIS_APPEL_PROGRAMMATIQUE=1` et `--etiquette programmatique`, et `npm run banc -- comparer direct programmatique` |
+| C19-L06 | `npm run latence` (où passe le temps de trois réponses : tri, premier mot, outils, total, débit, coût), puis `npm run latence -- --vitesse rapide` (les mêmes en fast mode) et `--effort medium` ; `npm run fil` (les fils de messages, mesurés) |
 
 ## Les conversations
 
@@ -1760,4 +1761,45 @@ qu’une synthèse y gagnent ; un ou deux appels enchaînés, la majorité des
 messages du chat, paient le programme sans rien économiser. Le banc d’essai
 mesure les deux réglages sur le même jeu avant de choisir ; la configuration
 du passage note `appelProgrammatique`.
+
+### La latence
+
+```bash
+npm run latence                      # trois messages, trois chemins : catalogue, outil, conseiller
+npm run latence -- --vitesse rapide  # les mêmes en fast mode
+npm run latence -- --effort medium   # les mêmes, à l’effort medium
+npm run fil -- --sonde               # la requête d’Iris sur un fil : refusée, et pourquoi
+npm run fil                          # une conversation de six tours, sans fil puis avec un fil
+```
+
+`npm run latence` (`src/latence.ts`) mesure, pour trois messages qui prennent
+chacun un chemin d’Iris, le tri, le temps jusqu’au premier mot de la réponse
+(ce que le client attend avant de voir quelque chose), le temps passé dans les
+outils, la durée totale, les jetons de sortie et leur débit, et le coût. Comme
+le banc d’essai, il travaille sur une base en mémoire et sur le back-office de
+démonstration, lancé dans son processus.
+
+`IRIS_VITESSE=rapide` (ou `--vitesse rapide`) envoie les réponses en fast mode
+(`speed: "fast"`) : jusqu’à 2,5 fois plus de jetons de sortie par seconde, au
+double du prix, cache compris (`calculerCout` lit `usage.speed`). Le gain porte
+sur tous les jetons de sortie, y compris la réflexion et les appels d’outils
+écrits avant le premier mot. Une requête rapide ne relit pas le cache écrit
+par une requête standard : la première réponse rapide d’une boutique écrit
+tout son prompt dans le cache, au double du prix. Le débit se mesure sur tout
+le dernier tour, celui qui écrit la réponse, réflexion comprise.
+
+`IRIS_EFFORT` (ou `--effort`) change l’effort des réponses : `low` par défaut,
+`medium` étant le défaut de Claude Opus 5.5. Changer l’effort fait repartir le
+cache de zéro.
+
+`npm run fil` (`src/fil.ts`, `src/fil-de-messages.ts`) essaie les fils de
+messages (bêta `message-threads-2026-08-12`) : l’API garde la conversation, et
+chaque tour n’envoie que ses nouveaux messages. Il montre d’abord que la
+requête d’Iris est refusée sur un fil (le nettoyage du contexte, comme la
+compaction signée, n’y est pas accepté), puis compare une conversation de six
+tours sans fil et avec un fil. Un fil expire (5 minutes à prévoir, une heure
+au plus) : sur `thread_not_found`, `tourSurLeFil` renvoie toute la
+conversation dans un nouveau fil ; elle le recrée aussi après une réponse
+écrite par un modèle de repli, que le fil ne garde pas. Iris garde son chat
+sans fil.
 

@@ -29,7 +29,14 @@ type Compteurs = Pick<Anthropic.Usage, "input_tokens" | "output_tokens"> &
     iterations?: (Compteurs & { type: string; model?: string | null })[] | null;
     // Les appels aux outils d’Anthropic, comptés par la réponse
     server_tool_use?: { web_search_requests?: number } | null;
+    // La vitesse de la réponse : fast (fast mode) coûte le double
+    speed?: "standard" | "fast" | null;
   };
+
+// Le fast mode, relevé le 11/12/2026 sur la page Fast mode : le double des
+// prix standard, sur chaque jeton, cache compris (ses majorations s’appliquent
+// par-dessus). Seuls quelques modèles l’acceptent.
+const MODELES_RAPIDES = new Set(["claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5-5", "claude-opus-5"]);
 
 // Les prix d’un modèle, en dollars par million de jetons
 export function prixDe(modele: string) {
@@ -66,7 +73,9 @@ export function calculerCout(modele: string, usage: Compteurs, tarif: Tarif = {}
   // Les jetons écrits dans le cache, selon la durée de vie de leur entrée
   const ecriture1h = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
   const ecriture5m = (usage.cache_creation_input_tokens ?? 0) - ecriture1h;
-  const facteur = tarif.lot ? 0.5 : 1;
+  // Le lot n’accepte pas le fast mode : les deux ne se cumulent jamais
+  if (usage.speed === "fast" && !MODELES_RAPIDES.has(modele)) throw new Error(`Pas de fast mode pour le modèle ${modele}`);
+  const facteur = tarif.lot ? 0.5 : usage.speed === "fast" ? 2 : 1;
   return (
     ((usage.input_tokens * prix.entree +
       ecriture5m * prix.ecriture5m +
