@@ -83,6 +83,7 @@
     "fil": "tsx --env-file-if-exists=.env src/fil.ts",
     "charge": "tsx src/charge.ts",
     "secours": "tsx --env-file-if-exists=.env src/essayer-secours.ts",
+    "architecture": "tsx --env-file-if-exists=.env src/afficher-architecture.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

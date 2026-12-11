@@ -141,6 +141,7 @@ git switch chapitre-06
 | C19-L05 | `npm run chat` puis `IRIS_APPEL_PROGRAMMATIQUE=1 npm run chat` sur une question qui demande plusieurs commandes ; `npm run banc -- conversations --reponses --etiquette direct`, puis la même avec `IRIS_APPEL_PROGRAMMATIQUE=1` et `--etiquette programmatique`, et `npm run banc -- comparer direct programmatique` |
 | C19-L06 | `npm run latence` (où passe le temps de trois réponses : tri, premier mot, outils, total, débit, coût), puis `npm run latence -- --vitesse rapide` (les mêmes en fast mode) et `--effort medium` ; `npm run fil` (les fils de messages, mesurés) |
 | C19-L07 | `npm run charge -- --sans-file`, puis `npm run charge` et `npm run charge -- --attente-max 60` (soixante clients en deux secondes contre la fausse API : servis, réponses de secours, 429, attente) ; `npm run secours` (la réponse de secours, une fois, contre la vraie API) |
+| C20-L01 | `npm run architecture` (la carte d’Iris : chaque composant, où il tourne, ce qu’il appelle et l’identité qu’il prend), puis `npm run architecture -- --verifier` (chaque composant interrogé sans rien dépenser : agents et déploiement par leur ID, serveur MCP et récepteur sans jeton, workflow de la barrière ; code de sortie 1 si un composant requis manque) |
 
 ## Les conversations
 
@@ -1850,3 +1851,29 @@ sans appel. `test/serveur-charge.test.ts` fait passer le vrai serveur du chat
 sous la charge, contre la fausse API : la place dans la file, puis la réponse ;
 des 429 jusqu’au bout, la réponse de secours et la transmission au conseiller.
 
+## Iris en production
+
+### La carte du produit
+
+Iris est faite de treize composants, nés chacun dans sa leçon : le widget et le
+serveur du chat, le back-office du conseiller, le back-office de Kalyo Shop et
+son serveur MCP sur le VPS, Iris Réclamations et ses deux sous-agents, Iris Nuit
+et Iris Instructeur, le traitement de nuit et son récepteur de webhooks, et la
+barrière qualité en intégration continue.
+
+```bash
+npm run architecture
+npm run architecture -- --verifier
+```
+
+La vérification ne dépense rien : elle lit les agents et le déploiement de nuit
+par leur ID (`claude-lock.json`), envoie une requête sans jeton au serveur MCP et
+au récepteur et cherche le workflow de la barrière et son dernier passage local.
+Un refus 401 (le serveur MCP, sans jeton) ou 400 (le récepteur, sans signature)
+vient du service lui-même : il tourne. Un refus 403 vient de Caddy, qui filtre les
+adresses : depuis un poste, le service derrière lui n’est pas joint, et la ligne
+est seulement signalée, comme un serveur local arrêté ou un déploiement mis en
+pause à la main (`IP_EN_PLUS`, dans le `.env` du VPS, ouvre le filtre à votre
+poste le temps d’un essai). Un composant requis qui manque ou qui est archivé, un
+déploiement en pause sur erreur, ou un VPS qui ne répond pas, donne le code de
+sortie 1.
