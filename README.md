@@ -136,6 +136,7 @@ git switch chapitre-06
 | C18-L05 | `npm run banc -- reclamations --seulement KS-105112,KS-105144` (deux dossiers d’abord), puis `npm run banc -- reclamations` (les vingt-quatre réclamations du jeu de travail, chacune instruite par Iris Réclamations dans une session neuve, comme `npm run instruire`, puis notées : verdict, montant, articles, courrier et correcteur), puis `npm test` |
 | C18-L06 | `npm run banc -- barriere` (le tri et la suite des soixante-dix conversations du jeu de travail contre les planchers de non-régression, un résumé avec la mesure, le plancher et l’objectif, et le code de sortie 1 si un plancher n’est pas tenu) ; en CI, `.github/workflows/banc-d-essai.yml` (à chaque pull request et à chaque push sur une branche `chapitre-*` qui touche Iris : les tests, puis la barrière, avec l’identité fédérée), puis `npm test` |
 | C19-L02 | `npm run profils -- creer` (un profil utilisateur par boutique, gardé dans `donnees/profils.json`), quelques messages par `npm run chat`, puis `npm run couts` (le coût du chat par boutique et par conversation : total, moyenne, médiane, la plus chère, la part du tri et de la réponse) et `npm run couts -- --reclamations` (le coût des réclamations instruites par l’agent géré, relu dans leurs sessions) |
+| C19-L03 | `npm run mois` (les dix mille conversations simulées de novembre, sans API), `npm run lots -- envoyer --limite 5` (un essai : un lot par boutique), `npm run lots -- suivre`, puis `npm run lots -- envoyer` et, à la fin des lots, `npm run lots -- resultats` (les raisons de contact du mois, par boutique, la part qui demande un conseiller, et le coût du lot à côté de celui des mêmes requêtes une par une) |
 
 ## Les conversations
 
@@ -1657,4 +1658,43 @@ fichier, les requêtes partent sans profil, comme avant. La création
 (`POST /v1/user_profiles`) n’est pas idempotente : `npm run profils -- creer`
 relit d’abord les profils de l’organisation et reprend celui dont le
 `reference_id` est déjà celui de la boutique.
+
+### Le bilan du mois en lot
+
+```bash
+npm run mois                          # dix mille conversations de novembre, simulées (sans API)
+npm run lots -- envoyer --limite 5    # un essai : cinq conversations par boutique
+npm run lots -- suivre                # où en est chaque lot
+npm run lots -- envoyer               # le mois entier, un lot par boutique
+npm run lots -- resultats             # les raisons de contact, par boutique, et le coût
+```
+
+Le bilan du mois n’a pas besoin d’une réponse dans la seconde : il se lit le
+lendemain. L’API Message Batches traite des requêtes en arrière-plan, la plupart
+en moins d’une heure (24 heures au plus), pour moitié prix sur chaque jeton, cache
+compris. Un lot porte au plus 100 000 requêtes ou 256 Mo ; ses résultats se
+téléchargent pendant 29 jours.
+
+`npm run mois` (`src/mois.ts`) écrit dix mille conversations simulées pour la
+formation, à partir de gabarits, des produits commandés dans chaque boutique et
+d’une graine fixe : le même fichier à chaque fois, sans appel à l’API, hors du
+dépôt (`conversations/mois/`). Chaque conversation garde le motif qui l’a fait
+écrire.
+
+`src/lots.ts` envoie un lot par boutique : le profil utilisateur de la boutique
+s’applique au lot entier. Chaque requête porte la conversation et son
+identifiant (`custom_id`), Claude Haiku 5.5 et une sortie structurée : la raison
+de contact parmi huit, le besoin d’un conseiller, le produit cité, et pour la
+raison « autre », une précision. Le prompt (`prompts/raisons-de-contact.md`),
+le même pour toutes les requêtes, porte un point de cache d’une heure : un lot
+dure souvent plus que les cinq minutes du cache par défaut, et dans un lot le
+cache se partage au mieux, sans garantie. Les lots envoyés sont notés dans
+`donnees/lots.json`.
+
+`npm run lots -- resultats` lit les résultats de chaque lot terminé (une ligne
+JSON par requête, dans un ordre quelconque : `custom_id` les relie aux
+conversations) et compte les raisons, par boutique. Une requête en erreur,
+annulée ou expirée n’est pas facturée : elle est comptée à part. Le coût se
+calcule au prix du lot (`calculerCout(…, { lot: true })`) et, à côté, à celui
+des mêmes requêtes une par une.
 

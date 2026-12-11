@@ -31,10 +31,16 @@ type Compteurs = Pick<Anthropic.Usage, "input_tokens" | "output_tokens"> &
     server_tool_use?: { web_search_requests?: number } | null;
   };
 
+// Les remises et majorations qui se cumulent au prix des jetons. Une requête
+// d’un lot (Message Batches) paie la moitié de chaque jeton, cache compris.
+export interface Tarif {
+  lot?: boolean;
+}
+
 // Coût d’une requête en dollars. La réflexion du modèle est comptée dans
 // output_tokens, et facturée comme de la sortie. input_tokens ne compte que
 // les jetons lus hors du cache : ceux du cache ont leurs propres compteurs.
-export function calculerCout(modele: string, usage: Compteurs): number {
+export function calculerCout(modele: string, usage: Compteurs, tarif: Tarif = {}): number {
   const recherches = (usage.server_tool_use?.web_search_requests ?? 0) * PRIX_RECHERCHE_WEB;
   // Après un repli, usage.iterations détaille chaque tentative, au prix de son
   // modèle ; l’usage de tête ne compte que la dernière. Une tentative refusée
@@ -43,7 +49,7 @@ export function calculerCout(modele: string, usage: Compteurs): number {
   // le résumé est compté dans usage.iterations, qui se somment de même.
   if (usage.iterations?.some((tentative) => tentative.type === "fallback_message" || tentative.type === "compaction")) {
     return usage.iterations.reduce(
-      (cout, tentative) => cout + calculerCout(tentative.model ?? modele, { ...tentative, iterations: null }),
+      (cout, tentative) => cout + calculerCout(tentative.model ?? modele, { ...tentative, iterations: null }, tarif),
       recherches,
     );
   }
@@ -54,12 +60,14 @@ export function calculerCout(modele: string, usage: Compteurs): number {
   // Les jetons écrits dans le cache, selon la durée de vie de leur entrée
   const ecriture1h = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
   const ecriture5m = (usage.cache_creation_input_tokens ?? 0) - ecriture1h;
+  const facteur = tarif.lot ? 0.5 : 1;
   return (
-    (usage.input_tokens * prix.entree +
+    ((usage.input_tokens * prix.entree +
       ecriture5m * prix.ecriture5m +
       ecriture1h * prix.ecriture1h +
       (usage.cache_read_input_tokens ?? 0) * prix.lecture +
-      usage.output_tokens * prix.sortie) /
+      usage.output_tokens * prix.sortie) *
+      facteur) /
       1_000_000 +
     recherches
   );

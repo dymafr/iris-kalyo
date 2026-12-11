@@ -20,3 +20,6 @@ sorties/
 
 # Les résultats du banc d’essai : un fichier par passage (npm run banc)
 banc/resultats/
+
+# Le mois de conversations simulées : npm run mois le régénère (3 Mo)
+conversations/mois/

@@ -75,6 +75,8 @@
     "banc": "tsx --env-file-if-exists=.env src/banc.ts",
     "couts": "tsx --env-file-if-exists=.env src/afficher-couts.ts",
     "profils": "tsx --env-file-if-exists=.env src/creer-profils.ts",
+    "mois": "tsx src/analyser-mois.ts generer",
+    "lots": "tsx --env-file-if-exists=.env src/analyser-mois.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

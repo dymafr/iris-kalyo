@@ -34,7 +34,7 @@ interface Gammes {
 
 // Un générateur pseudo-aléatoire à graine fixe (mulberry32) : le catalogue
 // généré est le même à chaque lancement
-function generateur(graine: number) {
+export function generateur(graine: number) {
   let etat = graine;
   return () => {
     etat = (etat + 0x6d2b79f5) | 0;
