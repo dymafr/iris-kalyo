@@ -23,3 +23,6 @@ banc/resultats/
 
 # Le mois de conversations simulées : npm run mois le régénère (3 Mo)
 conversations/mois/
+
+# Les factures des boutiques, écrites par npm run facture
+factures/

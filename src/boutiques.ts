@@ -50,6 +50,14 @@ export const schemaBoutique = z.strictObject({
     // obligatoires
     modele: z.string().regex(/^[a-z0-9-]+\.md$/, "un nom de fichier .md, sans dossier"),
   }),
+  // Ce que Kalyo refacture à la boutique (src/facture.ts) : le coût chez
+  // Anthropic, plus une marge en pourcentage, plus un forfait mensuel en
+  // dollars ; à partir du mois où elle est cliente
+  facturation: z.strictObject({
+    debut: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "un mois AAAA-MM"),
+    marge: z.int().min(0).max(100),
+    forfait: z.number().min(0).multipleOf(0.01),
+  }),
 });
 
 export type Boutique = z.infer<typeof schemaBoutique>;

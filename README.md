@@ -143,6 +143,7 @@ git switch chapitre-06
 | C19-L07 | `npm run charge -- --sans-file`, puis `npm run charge` et `npm run charge -- --attente-max 60` (soixante clients en deux secondes contre la fausse API : servis, réponses de secours, 429, attente) ; `npm run secours` (la réponse de secours, une fois, contre la vraie API) |
 | C20-L01 | `npm run architecture` (la carte d’Iris : chaque composant, où il tourne, ce qu’il appelle et l’identité qu’il prend), puis `npm run architecture -- --verifier` (chaque composant interrogé sans rien dépenser : agents et déploiement par leur ID, serveur MCP et récepteur sans jeton, workflow de la barrière ; code de sortie 1 si un composant requis manque) |
 | C20-L02 | `npm run boutique -- verifier` (chaque boutique contre son schéma, ses documents, le modèle de son courrier et sa place dans le back-office ; code de sortie 1 si une boutique n’est pas prête), `npm run boutique -- papeterie-mirabelle` (la fiche de la quatrième boutique, ajoutée sans une ligne de code), puis `npm run skill:appliquer` (le modèle de son courrier dans une nouvelle version de la Skill), `npm run televerser` (ses documents dans l’API Files) et `npm run chat -- --boutique papeterie-mirabelle --client albane "…"` |
+| C20-L03 | `npm run facture -- 2026-11 --simulation` (la facture de chaque boutique pour le mois simulé : chat, réclamations, part de la nuit, marge et forfait de Kalyo, et le rapprochement avec le coût de l’espace de travail), `npm run facture -- 2026-12` (le même code sur les vraies sessions du mois ; sans clé Admin, pas de rapprochement) |
 
 ## Les conversations
 
@@ -1910,3 +1911,34 @@ skill:appliquer` (une nouvelle version de la Skill, avec le nouveau modèle) et
 passage, `ant apply` refuse le plan : vérifiez que rien d’autre n’a changé, puis
 `ant apply --force skills/courrier-client` (la pause reste). Le jeu d’essai du banc ne couvre que les trois premières
 boutiques : une boutique ajoutée n’y a pas encore de cas.
+
+### La facture de chaque boutique
+
+`npm run facture -- <AAAA-MM> [boutique]` (`src/facture.ts`,
+`src/afficher-facture.ts`) refacture à chaque boutique ce qu’elle a coûté chez
+Anthropic dans le mois, en cents entiers :
+
+- le chat : les lignes du journal des coûts (`couts`, dans la base d’Iris) ;
+- les réclamations : les sessions d’Iris Réclamations qui portent la boutique,
+  au coût de chaque session (`usage.list_cost`) ; une session encore en cours
+  ou sans coût n’a pas de coût définitif : elle est signalée, à reprendre à la
+  main le mois suivant. Les sessions du banc d’essai (`metadata.banc`) ne se facturent à
+  personne ;
+- la nuit : le coût des exécutions du traitement de nuit (les sessions de son
+  déploiement), partagé au prorata des dossiers de chaque boutique.
+
+S’y ajoutent la marge et le forfait mensuel de Kalyo (`boutiques/<slug>.json >
+facturation`, valeurs fictives), à partir du mois où la boutique est cliente.
+Les factures s’écrivent aussi dans `factures/<mois>/<slug>.md` (ignoré par Git).
+
+Le rapprochement compare ce qui est attribué aux boutiques au coût de l’espace de
+travail, par l’API Cost Analytics (`ANTHROPIC_ADMIN_KEY` et `IRIS_ESPACE`), au
+prix public (`list_amount`) comme le journal et les sessions ; l’écart est ce qui
+ne revient à personne (banc d’essai, essais).
+
+`--simulation` prend le mois simulé du dépôt, novembre 2026 : le journal du chat
+est tiré d’une graine fixe à partir du mois de `npm run mois`, les sessions et
+les dossiers de nuit viennent de `simulation/2026-11.json`, et une fausse API
+locale sert les sessions et le coût de l’espace (`src/fausse-api-facturation.ts`).
+Les chiffres sont les mêmes à chaque lancement, sans appel à l’API.
+

@@ -1,0 +1,3224 @@
+{
+  "mois": "2026-11",
+  "espace": "wrkspc_simulation_iris",
+  "deploiementNuit": "depl_simulation_nuit",
+  "dossiersDeNuit": {
+    "atelier-lumen": 61,
+    "bivouac-boreal": 47,
+    "thes-de-la-brume": 26
+  },
+  "sessions": [
+    {
+      "id": "sesn_simulation_0009",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-01T09:13:00.000Z",
+      "updated_at": "2026-11-01T09:13:00.000Z",
+      "archived_at": "2026-11-01T09:13:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-388",
+        "commande": "KS-719604"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "25",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0140",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-01T12:39:00.000Z",
+      "updated_at": "2026-11-01T12:39:00.000Z",
+      "archived_at": "2026-11-01T12:39:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "19",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0110",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-01T13:20:00.000Z",
+      "updated_at": "2026-11-01T13:20:00.000Z",
+      "archived_at": "2026-11-01T13:20:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "25",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0041",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-01T13:32:00.000Z",
+      "updated_at": "2026-11-01T13:32:00.000Z",
+      "archived_at": "2026-11-01T13:32:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-537",
+        "commande": "KS-629929"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0003",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-01T17:50:00.000Z",
+      "updated_at": "2026-11-01T17:50:00.000Z",
+      "archived_at": "2026-11-01T17:50:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-178",
+        "commande": "KS-965637"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "51",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0084",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T08:09:00.000Z",
+      "updated_at": "2026-11-02T08:09:00.000Z",
+      "archived_at": "2026-11-02T08:09:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-960",
+        "commande": "KS-189959"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "35",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0060",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T09:14:00.000Z",
+      "updated_at": "2026-11-02T09:14:00.000Z",
+      "archived_at": "2026-11-02T09:14:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-206",
+        "commande": "KS-152680"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "47",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0111",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-02T09:29:00.000Z",
+      "updated_at": "2026-11-02T09:29:00.000Z",
+      "archived_at": "2026-11-02T09:29:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "48",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0096",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T11:27:00.000Z",
+      "updated_at": "2026-11-02T11:27:00.000Z",
+      "archived_at": "2026-11-02T11:27:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "bivouac-boreal",
+        "client": "banc-10",
+        "commande": "KS-508843"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "43",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0103",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T13:43:00.000Z",
+      "updated_at": "2026-11-02T13:43:00.000Z",
+      "archived_at": "2026-11-02T13:43:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-17",
+        "commande": "KS-926359"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "40",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0095",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T14:49:00.000Z",
+      "updated_at": "2026-11-02T14:49:00.000Z",
+      "archived_at": "2026-11-02T14:49:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "atelier-lumen",
+        "client": "banc-9",
+        "commande": "KS-101796"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "47",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0022",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T14:54:00.000Z",
+      "updated_at": "2026-11-02T14:54:00.000Z",
+      "archived_at": "2026-11-02T14:54:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-968",
+        "commande": "KS-509718"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "53",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0013",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T15:04:00.000Z",
+      "updated_at": "2026-11-02T15:04:00.000Z",
+      "archived_at": "2026-11-02T15:04:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-290",
+        "commande": "KS-531423"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0075",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T15:09:00.000Z",
+      "updated_at": "2026-11-02T15:09:00.000Z",
+      "archived_at": "2026-11-02T15:09:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-892",
+        "commande": "KS-963184"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "56",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0032",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-02T16:38:00.000Z",
+      "updated_at": "2026-11-02T16:38:00.000Z",
+      "archived_at": "2026-11-02T16:38:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-124",
+        "commande": "KS-991734"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "56",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0112",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-03T10:30:00.000Z",
+      "updated_at": "2026-11-03T10:30:00.000Z",
+      "archived_at": "2026-11-03T10:30:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "26",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0048",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-03T11:17:00.000Z",
+      "updated_at": "2026-11-03T11:17:00.000Z",
+      "archived_at": "2026-11-03T11:17:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-256",
+        "commande": "KS-137063"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "54",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0021",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-03T13:31:00.000Z",
+      "updated_at": "2026-11-03T13:31:00.000Z",
+      "archived_at": "2026-11-03T13:31:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-172",
+        "commande": "KS-274021"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "35",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0002",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-03T18:09:00.000Z",
+      "updated_at": "2026-11-03T18:09:00.000Z",
+      "archived_at": "2026-11-03T18:09:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-622",
+        "commande": "KS-605488"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "39",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0113",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-04T06:23:00.000Z",
+      "updated_at": "2026-11-04T06:23:00.000Z",
+      "archived_at": "2026-11-04T06:23:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "42",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0024",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-04T11:03:00.000Z",
+      "updated_at": "2026-11-04T11:03:00.000Z",
+      "archived_at": "2026-11-04T11:03:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-938",
+        "commande": "KS-290212"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "12",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0004",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-04T14:40:00.000Z",
+      "updated_at": "2026-11-04T14:40:00.000Z",
+      "archived_at": "2026-11-04T14:40:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-919",
+        "commande": "KS-849481"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "36",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0026",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-04T16:40:00.000Z",
+      "updated_at": "2026-11-04T16:40:00.000Z",
+      "archived_at": "2026-11-04T16:40:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-751",
+        "commande": "KS-729354"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "20",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0114",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-05T13:13:00.000Z",
+      "updated_at": "2026-11-05T13:13:00.000Z",
+      "archived_at": "2026-11-05T13:13:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "40",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0010",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-05T17:16:00.000Z",
+      "updated_at": "2026-11-05T17:16:00.000Z",
+      "archived_at": "2026-11-05T17:16:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-110",
+        "commande": "KS-575814"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "42",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0081",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-05T18:54:00.000Z",
+      "updated_at": "2026-11-05T18:54:00.000Z",
+      "archived_at": "2026-11-05T18:54:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-189",
+        "commande": "KS-680729"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "14",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0115",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-06T07:53:00.000Z",
+      "updated_at": "2026-11-06T07:53:00.000Z",
+      "archived_at": "2026-11-06T07:53:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "28",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0074",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-06T09:32:00.000Z",
+      "updated_at": "2026-11-06T09:32:00.000Z",
+      "archived_at": "2026-11-06T09:32:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-109",
+        "commande": "KS-803621"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "31",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0067",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-06T11:44:00.000Z",
+      "updated_at": "2026-11-06T11:44:00.000Z",
+      "archived_at": "2026-11-06T11:44:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-793",
+        "commande": "KS-193774"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "17",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0017",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-06T17:59:00.000Z",
+      "updated_at": "2026-11-06T17:59:00.000Z",
+      "archived_at": "2026-11-06T17:59:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-272",
+        "commande": "KS-171338"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "42",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0116",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-07T07:25:00.000Z",
+      "updated_at": "2026-11-07T07:25:00.000Z",
+      "archived_at": "2026-11-07T07:25:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "46",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0023",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-07T09:21:00.000Z",
+      "updated_at": "2026-11-07T09:21:00.000Z",
+      "archived_at": "2026-11-07T09:21:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-988",
+        "commande": "KS-323029"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "35",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0008",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-07T12:01:00.000Z",
+      "updated_at": "2026-11-07T12:01:00.000Z",
+      "archived_at": "2026-11-07T12:01:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-678",
+        "commande": "KS-973601"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "14",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0141",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-07T13:38:00.000Z",
+      "updated_at": "2026-11-07T13:38:00.000Z",
+      "archived_at": "2026-11-07T13:38:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "5",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0077",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-07T17:57:00.000Z",
+      "updated_at": "2026-11-07T17:57:00.000Z",
+      "archived_at": "2026-11-07T17:57:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-371",
+        "commande": "KS-479011"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "31",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0117",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-08T06:42:00.000Z",
+      "updated_at": "2026-11-08T06:42:00.000Z",
+      "archived_at": "2026-11-08T06:42:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "44",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0058",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-08T16:03:00.000Z",
+      "updated_at": "2026-11-08T16:03:00.000Z",
+      "archived_at": "2026-11-08T16:03:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-415",
+        "commande": "KS-274274"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "46",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0118",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-09T08:15:00.000Z",
+      "updated_at": "2026-11-09T08:15:00.000Z",
+      "archived_at": "2026-11-09T08:15:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "29",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0070",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-09T11:33:00.000Z",
+      "updated_at": "2026-11-09T11:33:00.000Z",
+      "archived_at": "2026-11-09T11:33:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-717",
+        "commande": "KS-485731"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "34",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0072",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-09T13:17:00.000Z",
+      "updated_at": "2026-11-09T13:17:00.000Z",
+      "archived_at": "2026-11-09T13:17:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-330",
+        "commande": "KS-385781"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "19",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0033",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-09T18:00:00.000Z",
+      "updated_at": "2026-11-09T18:00:00.000Z",
+      "archived_at": "2026-11-09T18:00:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-824",
+        "commande": "KS-577197"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "44",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0019",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-09T18:56:00.000Z",
+      "updated_at": "2026-11-09T18:56:00.000Z",
+      "archived_at": "2026-11-09T18:56:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-671",
+        "commande": "KS-933338"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0119",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-10T10:03:00.000Z",
+      "updated_at": "2026-11-10T10:03:00.000Z",
+      "archived_at": "2026-11-10T10:03:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "43",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0068",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-10T10:13:00.000Z",
+      "updated_at": "2026-11-10T10:13:00.000Z",
+      "archived_at": "2026-11-10T10:13:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-990",
+        "commande": "KS-582355"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "46",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0029",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-10T12:26:00.000Z",
+      "updated_at": "2026-11-10T12:26:00.000Z",
+      "archived_at": "2026-11-10T12:26:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-763",
+        "commande": "KS-304174"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "39",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0064",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-10T12:49:00.000Z",
+      "updated_at": "2026-11-10T12:49:00.000Z",
+      "archived_at": "2026-11-10T12:49:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-262",
+        "commande": "KS-806289"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0078",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-11T06:05:00.000Z",
+      "updated_at": "2026-11-11T06:05:00.000Z",
+      "archived_at": "2026-11-11T06:05:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-837",
+        "commande": "KS-533754"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "15",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0107",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-11T06:20:00.000Z",
+      "updated_at": "2026-11-11T06:20:00.000Z",
+      "archived_at": "2026-11-11T06:20:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "atelier-lumen",
+        "client": "banc-21",
+        "commande": "KS-770140"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "44",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0051",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-11T07:38:00.000Z",
+      "updated_at": "2026-11-11T07:38:00.000Z",
+      "archived_at": "2026-11-11T07:38:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-671",
+        "commande": "KS-287776"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "52",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0120",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-11T13:27:00.000Z",
+      "updated_at": "2026-11-11T13:27:00.000Z",
+      "archived_at": "2026-11-11T13:27:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "35",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0057",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-11T14:08:00.000Z",
+      "updated_at": "2026-11-11T14:08:00.000Z",
+      "archived_at": "2026-11-11T14:08:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-597",
+        "commande": "KS-908246"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "14",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0054",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-12T07:04:00.000Z",
+      "updated_at": "2026-11-12T07:04:00.000Z",
+      "archived_at": "2026-11-12T07:04:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-707",
+        "commande": "KS-609049"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "49",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0044",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-12T08:13:00.000Z",
+      "updated_at": "2026-11-12T08:13:00.000Z",
+      "archived_at": "2026-11-12T08:13:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-598",
+        "commande": "KS-999015"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "16",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0143",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-12T09:51:00.000Z",
+      "updated_at": "2026-11-12T09:51:00.000Z",
+      "archived_at": "2026-11-12T09:51:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "15",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0121",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-12T15:45:00.000Z",
+      "updated_at": "2026-11-12T15:45:00.000Z",
+      "archived_at": "2026-11-12T15:45:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "42",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0046",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-13T08:01:00.000Z",
+      "updated_at": "2026-11-13T08:01:00.000Z",
+      "archived_at": "2026-11-13T08:01:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-329",
+        "commande": "KS-620346"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0087",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-13T09:27:00.000Z",
+      "updated_at": "2026-11-13T09:27:00.000Z",
+      "archived_at": "2026-11-13T09:27:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "bivouac-boreal",
+        "client": "banc-1",
+        "commande": "KS-182130"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "62",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0122",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-13T09:58:00.000Z",
+      "updated_at": "2026-11-13T09:58:00.000Z",
+      "archived_at": "2026-11-13T09:58:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "33",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0086",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-13T10:33:00.000Z",
+      "updated_at": "2026-11-13T10:33:00.000Z",
+      "archived_at": "2026-11-13T10:33:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "atelier-lumen",
+        "client": "banc-0",
+        "commande": "KS-217555"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "47",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0076",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-13T13:41:00.000Z",
+      "updated_at": "2026-11-13T13:41:00.000Z",
+      "archived_at": "2026-11-13T13:41:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-947",
+        "commande": "KS-275055"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "53",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0123",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-14T07:10:00.000Z",
+      "updated_at": "2026-11-14T07:10:00.000Z",
+      "archived_at": "2026-11-14T07:10:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "38",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0038",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-14T14:18:00.000Z",
+      "updated_at": "2026-11-14T14:18:00.000Z",
+      "archived_at": "2026-11-14T14:18:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-954",
+        "commande": "KS-872970"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "31",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0055",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-14T14:33:00.000Z",
+      "updated_at": "2026-11-14T14:33:00.000Z",
+      "archived_at": "2026-11-14T14:33:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-796",
+        "commande": "KS-915958"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "15",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0005",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-15T07:18:00.000Z",
+      "updated_at": "2026-11-15T07:18:00.000Z",
+      "archived_at": "2026-11-15T07:18:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-677",
+        "commande": "KS-998436"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "30",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0124",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-15T07:26:00.000Z",
+      "updated_at": "2026-11-15T07:26:00.000Z",
+      "archived_at": "2026-11-15T07:26:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "36",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0053",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-15T13:33:00.000Z",
+      "updated_at": "2026-11-15T13:33:00.000Z",
+      "archived_at": "2026-11-15T13:33:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-573",
+        "commande": "KS-565600"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "37",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0088",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-15T14:34:00.000Z",
+      "updated_at": "2026-11-15T14:34:00.000Z",
+      "archived_at": "2026-11-15T14:34:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-2",
+        "commande": "KS-628069"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "64",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0016",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-16T06:42:00.000Z",
+      "updated_at": "2026-11-16T06:42:00.000Z",
+      "archived_at": "2026-11-16T06:42:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-739",
+        "commande": "KS-639102"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "27",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0015",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-16T11:34:00.000Z",
+      "updated_at": "2026-11-16T11:34:00.000Z",
+      "archived_at": "2026-11-16T11:34:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-697",
+        "commande": "KS-697182"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "20",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0027",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-16T13:59:00.000Z",
+      "updated_at": "2026-11-16T13:59:00.000Z",
+      "archived_at": "2026-11-16T13:59:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-397",
+        "commande": "KS-771598"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "34",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0092",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-16T14:31:00.000Z",
+      "updated_at": "2026-11-16T14:31:00.000Z",
+      "archived_at": "2026-11-16T14:31:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "atelier-lumen",
+        "client": "banc-6",
+        "commande": "KS-564558"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "59",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0125",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-16T15:50:00.000Z",
+      "updated_at": "2026-11-16T15:50:00.000Z",
+      "archived_at": "2026-11-16T15:50:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "44",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0056",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-16T18:57:00.000Z",
+      "updated_at": "2026-11-16T18:57:00.000Z",
+      "archived_at": "2026-11-16T18:57:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-377",
+        "commande": "KS-219422"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "50",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0126",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-17T06:39:00.000Z",
+      "updated_at": "2026-11-17T06:39:00.000Z",
+      "archived_at": "2026-11-17T06:39:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0105",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-17T14:14:00.000Z",
+      "updated_at": "2026-11-17T14:14:00.000Z",
+      "archived_at": "2026-11-17T14:14:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "bivouac-boreal",
+        "client": "banc-19",
+        "commande": "KS-553608"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "36",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0101",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-17T18:37:00.000Z",
+      "updated_at": "2026-11-17T18:37:00.000Z",
+      "archived_at": "2026-11-17T18:37:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "atelier-lumen",
+        "client": "banc-15",
+        "commande": "KS-731795"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "36",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0127",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-18T10:40:00.000Z",
+      "updated_at": "2026-11-18T10:40:00.000Z",
+      "archived_at": "2026-11-18T10:40:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "32",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0082",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-18T18:17:00.000Z",
+      "updated_at": "2026-11-18T18:17:00.000Z",
+      "archived_at": "2026-11-18T18:17:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-183",
+        "commande": "KS-121965"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "50",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0031",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-18T18:45:00.000Z",
+      "updated_at": "2026-11-18T18:45:00.000Z",
+      "archived_at": "2026-11-18T18:45:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-849",
+        "commande": "KS-378094"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "17",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0099",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-19T06:26:00.000Z",
+      "updated_at": "2026-11-19T06:26:00.000Z",
+      "archived_at": "2026-11-19T06:26:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "bivouac-boreal",
+        "client": "banc-13",
+        "commande": "KS-225177"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "66",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0079",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-19T09:56:00.000Z",
+      "updated_at": "2026-11-19T09:56:00.000Z",
+      "archived_at": "2026-11-19T09:56:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-974",
+        "commande": "KS-466660"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "57",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0128",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-19T10:48:00.000Z",
+      "updated_at": "2026-11-19T10:48:00.000Z",
+      "archived_at": "2026-11-19T10:48:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "36",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0091",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-19T12:20:00.000Z",
+      "updated_at": "2026-11-19T12:20:00.000Z",
+      "archived_at": "2026-11-19T12:20:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-5",
+        "commande": "KS-649667"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "57",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0047",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-19T12:56:00.000Z",
+      "updated_at": "2026-11-19T12:56:00.000Z",
+      "archived_at": "2026-11-19T12:56:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-176",
+        "commande": "KS-153934"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "14",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0018",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-19T15:40:00.000Z",
+      "updated_at": "2026-11-19T15:40:00.000Z",
+      "archived_at": "2026-11-19T15:40:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-106",
+        "commande": "KS-796028"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "38",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0028",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-20T09:28:00.000Z",
+      "updated_at": "2026-11-20T09:28:00.000Z",
+      "archived_at": "2026-11-20T09:28:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-460",
+        "commande": "KS-880205"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "27",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0129",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-20T13:11:00.000Z",
+      "updated_at": "2026-11-20T13:11:00.000Z",
+      "archived_at": "2026-11-20T13:11:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "46",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0030",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-20T13:14:00.000Z",
+      "updated_at": "2026-11-20T13:14:00.000Z",
+      "archived_at": "2026-11-20T13:14:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-181",
+        "commande": "KS-761752"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "38",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0039",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-20T13:28:00.000Z",
+      "updated_at": "2026-11-20T13:28:00.000Z",
+      "archived_at": "2026-11-20T13:28:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-883",
+        "commande": "KS-524287"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "38",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0035",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-20T14:28:00.000Z",
+      "updated_at": "2026-11-20T14:28:00.000Z",
+      "archived_at": "2026-11-20T14:28:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-862",
+        "commande": "KS-152610"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "47",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0037",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-20T18:25:00.000Z",
+      "updated_at": "2026-11-20T18:25:00.000Z",
+      "archived_at": "2026-11-20T18:25:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-833",
+        "commande": "KS-761840"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "58",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0130",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-21T08:10:00.000Z",
+      "updated_at": "2026-11-21T08:10:00.000Z",
+      "archived_at": "2026-11-21T08:10:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "49",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0089",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-21T09:24:00.000Z",
+      "updated_at": "2026-11-21T09:24:00.000Z",
+      "archived_at": "2026-11-21T09:24:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "atelier-lumen",
+        "client": "banc-3",
+        "commande": "KS-263821"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "50",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0014",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-21T11:05:00.000Z",
+      "updated_at": "2026-11-21T11:05:00.000Z",
+      "archived_at": "2026-11-21T11:05:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-937",
+        "commande": "KS-432743"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "34",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0098",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-21T15:24:00.000Z",
+      "updated_at": "2026-11-21T15:24:00.000Z",
+      "archived_at": "2026-11-21T15:24:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "atelier-lumen",
+        "client": "banc-12",
+        "commande": "KS-332264"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "40",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0073",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-22T07:09:00.000Z",
+      "updated_at": "2026-11-22T07:09:00.000Z",
+      "archived_at": "2026-11-22T07:09:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-386",
+        "commande": "KS-851113"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "37",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0131",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-22T12:53:00.000Z",
+      "updated_at": "2026-11-22T12:53:00.000Z",
+      "archived_at": "2026-11-22T12:53:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "25",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0094",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-22T15:57:00.000Z",
+      "updated_at": "2026-11-22T15:57:00.000Z",
+      "archived_at": "2026-11-22T15:57:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-8",
+        "commande": "KS-835038"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "34",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0106",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-22T16:15:00.000Z",
+      "updated_at": "2026-11-22T16:15:00.000Z",
+      "archived_at": "2026-11-22T16:15:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-20",
+        "commande": "KS-409833"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "37",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0069",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-22T16:54:00.000Z",
+      "updated_at": "2026-11-22T16:54:00.000Z",
+      "archived_at": "2026-11-22T16:54:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-147",
+        "commande": "KS-716182"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "54",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0012",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-22T17:52:00.000Z",
+      "updated_at": "2026-11-22T17:52:00.000Z",
+      "archived_at": "2026-11-22T17:52:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-874",
+        "commande": "KS-876487"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "27",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0011",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-23T09:59:00.000Z",
+      "updated_at": "2026-11-23T09:59:00.000Z",
+      "archived_at": "2026-11-23T09:59:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-666",
+        "commande": "KS-452018"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "23",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0144",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-23T17:17:00.000Z",
+      "updated_at": "2026-11-23T17:17:00.000Z",
+      "archived_at": "2026-11-23T17:17:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "18",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0132",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-23T18:10:00.000Z",
+      "updated_at": "2026-11-23T18:10:00.000Z",
+      "archived_at": "2026-11-23T18:10:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "40",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0025",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-23T18:20:00.000Z",
+      "updated_at": "2026-11-23T18:20:00.000Z",
+      "archived_at": "2026-11-23T18:20:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-302",
+        "commande": "KS-773482"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "22",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0093",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-24T06:36:00.000Z",
+      "updated_at": "2026-11-24T06:36:00.000Z",
+      "archived_at": "2026-11-24T06:36:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "bivouac-boreal",
+        "client": "banc-7",
+        "commande": "KS-968332"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "59",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0050",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-24T12:00:00.000Z",
+      "updated_at": "2026-11-24T12:00:00.000Z",
+      "archived_at": "2026-11-24T12:00:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-927",
+        "commande": "KS-140344"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "39",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0007",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-24T13:04:00.000Z",
+      "updated_at": "2026-11-24T13:04:00.000Z",
+      "archived_at": "2026-11-24T13:04:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-963",
+        "commande": "KS-749583"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "48",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0052",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-24T13:07:00.000Z",
+      "updated_at": "2026-11-24T13:07:00.000Z",
+      "archived_at": "2026-11-24T13:07:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-151",
+        "commande": "KS-528214"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "13",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0133",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-24T14:22:00.000Z",
+      "updated_at": "2026-11-24T14:22:00.000Z",
+      "archived_at": "2026-11-24T14:22:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "33",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0042",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-24T16:42:00.000Z",
+      "updated_at": "2026-11-24T16:42:00.000Z",
+      "archived_at": "2026-11-24T16:42:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-584",
+        "commande": "KS-439940"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "46",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0001",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T11:41:00.000Z",
+      "updated_at": "2026-11-25T11:41:00.000Z",
+      "archived_at": "2026-11-25T11:41:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-293",
+        "commande": "KS-217379"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "15",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0108",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T11:45:00.000Z",
+      "updated_at": "2026-11-25T11:45:00.000Z",
+      "archived_at": "2026-11-25T11:45:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "bivouac-boreal",
+        "client": "banc-22",
+        "commande": "KS-337921"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "39",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0020",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T12:09:00.000Z",
+      "updated_at": "2026-11-25T12:09:00.000Z",
+      "archived_at": "2026-11-25T12:09:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-133",
+        "commande": "KS-712754"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "27",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0061",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T14:59:00.000Z",
+      "updated_at": "2026-11-25T14:59:00.000Z",
+      "archived_at": "2026-11-25T14:59:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-503",
+        "commande": "KS-143913"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "36",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0134",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-25T15:33:00.000Z",
+      "updated_at": "2026-11-25T15:33:00.000Z",
+      "archived_at": "2026-11-25T15:33:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "37",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0040",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T17:39:00.000Z",
+      "updated_at": "2026-11-25T17:39:00.000Z",
+      "archived_at": "2026-11-25T17:39:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-166",
+        "commande": "KS-822497"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "50",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0006",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T17:41:00.000Z",
+      "updated_at": "2026-11-25T17:41:00.000Z",
+      "archived_at": "2026-11-25T17:41:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-280",
+        "commande": "KS-886249"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "34",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0142",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T18:13:00.000Z",
+      "updated_at": "2026-11-25T18:13:00.000Z",
+      "archived_at": "2026-11-25T18:13:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "19",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0104",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-25T18:15:00.000Z",
+      "updated_at": "2026-11-25T18:15:00.000Z",
+      "archived_at": "2026-11-25T18:15:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "atelier-lumen",
+        "client": "banc-18",
+        "commande": "KS-198209"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0135",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-26T10:39:00.000Z",
+      "updated_at": "2026-11-26T10:39:00.000Z",
+      "archived_at": "2026-11-26T10:39:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "48",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0136",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-27T07:26:00.000Z",
+      "updated_at": "2026-11-27T07:26:00.000Z",
+      "archived_at": "2026-11-27T07:26:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "30",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0071",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-27T13:26:00.000Z",
+      "updated_at": "2026-11-27T13:26:00.000Z",
+      "archived_at": "2026-11-27T13:26:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-691",
+        "commande": "KS-663339"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "35",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0097",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-27T17:15:00.000Z",
+      "updated_at": "2026-11-27T17:15:00.000Z",
+      "archived_at": "2026-11-27T17:15:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-11",
+        "commande": "KS-623422"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "35",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0145",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-27T17:37:00.000Z",
+      "updated_at": "2026-11-27T17:37:00.000Z",
+      "archived_at": "2026-11-27T17:37:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "10",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0059",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-27T18:25:00.000Z",
+      "updated_at": "2026-11-27T18:25:00.000Z",
+      "archived_at": "2026-11-27T18:25:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-545",
+        "commande": "KS-103323"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "14",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0036",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-28T08:53:00.000Z",
+      "updated_at": "2026-11-28T08:53:00.000Z",
+      "archived_at": "2026-11-28T08:53:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-471",
+        "commande": "KS-475266"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "58",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0043",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-28T14:16:00.000Z",
+      "updated_at": "2026-11-28T14:16:00.000Z",
+      "archived_at": "2026-11-28T14:16:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-630",
+        "commande": "KS-690980"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "50",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0062",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-28T15:08:00.000Z",
+      "updated_at": "2026-11-28T15:08:00.000Z",
+      "archived_at": "2026-11-28T15:08:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-719",
+        "commande": "KS-567707"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "28",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0066",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-28T17:05:00.000Z",
+      "updated_at": "2026-11-28T17:05:00.000Z",
+      "archived_at": "2026-11-28T17:05:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-656",
+        "commande": "KS-298225"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "21",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0137",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-28T17:49:00.000Z",
+      "updated_at": "2026-11-28T17:49:00.000Z",
+      "archived_at": "2026-11-28T17:49:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0138",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-29T07:23:00.000Z",
+      "updated_at": "2026-11-29T07:23:00.000Z",
+      "archived_at": "2026-11-29T07:23:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "38",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0034",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-29T07:43:00.000Z",
+      "updated_at": "2026-11-29T07:43:00.000Z",
+      "archived_at": "2026-11-29T07:43:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-813",
+        "commande": "KS-177562"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "43",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0045",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-29T10:07:00.000Z",
+      "updated_at": "2026-11-29T10:07:00.000Z",
+      "archived_at": "2026-11-29T10:07:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-281",
+        "commande": "KS-961152"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "40",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0109",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-29T12:36:00.000Z",
+      "updated_at": "2026-11-29T12:36:00.000Z",
+      "archived_at": "2026-11-29T12:36:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-23",
+        "commande": "KS-926661"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "38",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0083",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-29T13:20:00.000Z",
+      "updated_at": "2026-11-29T13:20:00.000Z",
+      "archived_at": "2026-11-29T13:20:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-291",
+        "commande": "KS-268943"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "42",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0065",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-29T15:10:00.000Z",
+      "updated_at": "2026-11-29T15:10:00.000Z",
+      "archived_at": "2026-11-29T15:10:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-429",
+        "commande": "KS-668766"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "27",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0049",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-29T16:02:00.000Z",
+      "updated_at": "2026-11-29T16:02:00.000Z",
+      "archived_at": "2026-11-29T16:02:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-676",
+        "commande": "KS-987846"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "52",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0063",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-30T06:29:00.000Z",
+      "updated_at": "2026-11-30T06:29:00.000Z",
+      "archived_at": "2026-11-30T06:29:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "bivouac-boreal",
+        "client": "client-315",
+        "commande": "KS-646438"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "12",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0139",
+      "type": "session",
+      "agent": {
+        "name": "Iris Nuit"
+      },
+      "created_at": "2026-11-30T06:33:00.000Z",
+      "updated_at": "2026-11-30T06:33:00.000Z",
+      "archived_at": "2026-11-30T06:33:00.000Z",
+      "status": "idle",
+      "metadata": {},
+      "deployment_id": "depl_simulation_nuit",
+      "usage": {
+        "list_cost": {
+          "amount": "38",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0085",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-30T10:40:00.000Z",
+      "updated_at": "2026-11-30T10:40:00.000Z",
+      "archived_at": null,
+      "status": "running",
+      "metadata": {
+        "boutique": "atelier-lumen",
+        "client": "client-417",
+        "commande": "KS-418220"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": null
+      }
+    },
+    {
+      "id": "sesn_simulation_0102",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-30T13:00:00.000Z",
+      "updated_at": "2026-11-30T13:00:00.000Z",
+      "archived_at": "2026-11-30T13:00:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-3",
+        "boutique": "bivouac-boreal",
+        "client": "banc-16",
+        "commande": "KS-442571"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "41",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0080",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-30T13:09:00.000Z",
+      "updated_at": "2026-11-30T13:09:00.000Z",
+      "archived_at": "2026-11-30T13:09:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "boutique": "thes-de-la-brume",
+        "client": "client-246",
+        "commande": "KS-529155"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "13",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0090",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-30T16:03:00.000Z",
+      "updated_at": "2026-11-30T16:03:00.000Z",
+      "archived_at": "2026-11-30T16:03:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-1",
+        "boutique": "bivouac-boreal",
+        "client": "banc-4",
+        "commande": "KS-416833"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "39",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "sesn_simulation_0100",
+      "type": "session",
+      "agent": {
+        "name": "Iris Réclamations"
+      },
+      "created_at": "2026-11-30T17:03:00.000Z",
+      "updated_at": "2026-11-30T17:03:00.000Z",
+      "archived_at": "2026-11-30T17:03:00.000Z",
+      "status": "idle",
+      "metadata": {
+        "banc": "passage-2",
+        "boutique": "thes-de-la-brume",
+        "client": "banc-14",
+        "commande": "KS-500116"
+      },
+      "deployment_id": null,
+      "usage": {
+        "list_cost": {
+          "amount": "44",
+          "currency": "USD"
+        }
+      }
+    }
+  ]
+}

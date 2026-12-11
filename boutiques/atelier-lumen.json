@@ -41,5 +41,10 @@
   },
   "courrier": {
     "modele": "atelier-lumen.md"
+  },
+  "facturation": {
+    "debut": "2026-03",
+    "marge": 30,
+    "forfait": 49
   }
 }

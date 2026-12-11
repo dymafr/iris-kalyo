@@ -85,6 +85,7 @@
     "secours": "tsx --env-file-if-exists=.env src/essayer-secours.ts",
     "architecture": "tsx --env-file-if-exists=.env src/afficher-architecture.ts",
     "boutique": "tsx src/boutique.ts",
+    "facture": "tsx --env-file-if-exists=.env src/afficher-facture.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

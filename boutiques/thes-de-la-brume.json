@@ -41,5 +41,10 @@
   },
   "courrier": {
     "modele": "thes-de-la-brume.md"
+  },
+  "facturation": {
+    "debut": "2026-09",
+    "marge": 25,
+    "forfait": 29
   }
 }

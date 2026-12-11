@@ -41,5 +41,10 @@
   },
   "courrier": {
     "modele": "bivouac-boreal.md"
+  },
+  "facturation": {
+    "debut": "2026-05",
+    "marge": 30,
+    "forfait": 49
   }
 }

@@ -38,5 +38,10 @@
   },
   "courrier": {
     "modele": "papeterie-mirabelle.md"
+  },
+  "facturation": {
+    "debut": "2026-12",
+    "marge": 25,
+    "forfait": 29
   }
 }

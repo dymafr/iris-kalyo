@@ -40,4 +40,6 @@ if (!commande || commande === "verifier") {
   console.log(`  plafonds : ${plafonds.messagesParMinute} messages par minute, ${plafonds.longueurMessage} caractères par message`);
   console.log(`             réclamation : ${euros(plafonds.budgetReclamation)} par session ; dépense attendue : ${euros(plafonds.depenseMensuelle)} par mois`);
   console.log(`  courrier : skills/courrier-client/modeles/${boutique.courrier.modele}`);
+  const { debut, marge, forfait } = boutique.facturation;
+  console.log(`  facturation : depuis ${debut}, marge de ${marge} %, forfait de ${euros(forfait)} par mois`);
 }
