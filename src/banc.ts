@@ -10,6 +10,8 @@ import { parseArgs } from "node:util";
 //   npm run banc -- reclamations       les réclamations du 8 décembre, instruites par Iris Réclamations
 //       [--jeu travail|cache|tout] [--version <n>] [--paralleles 4] [--etiquette <nom>]
 //       [--seulement KS-…,KS-…]
+//   npm run banc -- barriere           la barrière qualité de la CI : tri et suite, contre les planchers
+//       [--paralleles 4]                 code de sortie 1 si un plancher n’est pas tenu
 //
 // Le banc ne touche à rien de ce que servent les vrais clients. Ces variables
 // se posent avant tout import du code d’Iris, qui les lit au chargement de
@@ -144,6 +146,12 @@ switch (commande) {
     break;
   }
 
+  case "barriere": {
+    const { passerLaBarriere } = await import("./banc/barriere.ts");
+    process.exitCode = await passerLaBarriere({ jeu, paralleles, surAvancement: avancement });
+    break;
+  }
+
   case "comparer": {
     const [a, b] = fichiers;
     if (!a || !b) {
@@ -166,6 +174,7 @@ switch (commande) {
         "  calibrer        le juge contre les étiquettes de banc/etiquettes.json",
         "  comparer <a> <b>   deux résultats côte à côte, par leur chemin ou leur étiquette",
         "  reclamations    les réclamations du 8 décembre, instruites par Iris Réclamations et notées (--seulement KS-…,KS-… : quelques dossiers)",
+        "  barriere        la barrière qualité de la CI : tri et suite du jeu de travail contre les planchers, résumé, code de sortie 1 si un plancher n’est pas tenu",
       ].join("\n"),
     );
     if (commande !== "aide") process.exitCode = 1;

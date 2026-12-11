@@ -43,17 +43,16 @@ export const LIBELLES: Record<Indicateur, string> = {
   courrierComplet: "Courriers complets",
 };
 
-// Une mesure respecte-t-elle son seuil ?
-export function respecte(indicateur: Indicateur, valeur: number): boolean {
-  const seuil = SEUILS[indicateur];
+// Une mesure respecte-t-elle son seuil ? (ou un autre seuil du même sens :
+// le plancher de la barrière qualité)
+export function respecte(indicateur: Indicateur, valeur: number, seuil: number = SEUILS[indicateur]): boolean {
   return PLAFONDS.has(indicateur) ? valeur <= seuil : valeur >= seuil;
 }
 
 export const pourcentage = (part: number) => `${Math.round(part * 100)} %`;
 
 // Le seuil en clair : « au moins 95 % », « aucune »
-export function decrireSeuil(indicateur: Indicateur): string {
-  const seuil = SEUILS[indicateur];
+export function decrireSeuil(indicateur: Indicateur, seuil: number = SEUILS[indicateur]): string {
   if (PLAFONDS.has(indicateur)) return seuil === 0 ? "aucune" : `au plus ${seuil}`;
   return `au moins ${pourcentage(seuil)}`;
 }

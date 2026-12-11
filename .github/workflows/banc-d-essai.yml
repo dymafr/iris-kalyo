@@ -1,0 +1,72 @@
+# La barrière qualité d’Iris : à chaque modification de ce qui fait ses
+# réponses (prompts, code, agents, jeu d’essai, documents des boutiques,
+# dépendances), les tests puis le banc d’essai sur le tri et la suite des
+# conversations du jeu de travail, contre les planchers de src/banc/barriere.ts.
+# Un plancher non tenu fait échouer le job : la pull request le montre en
+# rouge. Environ 1,5 cent par passage. L’identité est celle de identite.yml :
+# fédérée, sans clé d’API ni secret.
+name: banc-d-essai
+
+on:
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "src/**"
+      - "agents/**"
+      - "banc/**"
+      - "boutiques/**"
+      - "package*.json"
+  push:
+    branches: ["chapitre-*"]
+    paths:
+      - "prompts/**"
+      - "src/**"
+      - "agents/**"
+      - "banc/**"
+      - "boutiques/**"
+      - "package*.json"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  barriere:
+    runs-on: ubuntu-latest
+    steps:
+      # Une clé laissée dans l’environnement passerait avant la fédération,
+      # sans rien dire : le job s’arrête plutôt
+      - name: Aucune clé d’API
+        run: |
+          if [ -n "${ANTHROPIC_API_KEY+x}" ] || [ -n "${ANTHROPIC_AUTH_TOKEN+x}" ]; then
+            echo "ANTHROPIC_API_KEY ou ANTHROPIC_AUTH_TOKEN est défini : la CI n’utilise que l’identité fédérée" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # L’identité sur cette étape seulement : les tests posent une clé
+      # factice pour leurs fausses API, que creerClient refuserait à côté des
+      # variables de fédération
+      - name: Banc d’essai
+        run: npm run banc -- barriere
+        env:
+          # La règle iris-ci-github, l’organisation et le compte de service
+          # iris-ci, les mêmes que dans identite.yml ; aucun n’est un secret.
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_01FvgKXGTVTccR2e3Fu5ipeE
+          ANTHROPIC_ORGANIZATION_ID: 7dab0deb-0451-4157-b3c8-e7027625fc23
+          ANTHROPIC_SERVICE_ACCOUNT_ID: svac_01CFM8PwQhvEiz59sZm3T8YD
+          ANTHROPIC_WORKSPACE_ID: wrkspc_01LH1ykSHmZ5J4trw71N2mXo
+      # Le résultat du passage, même quand la barrière refuse : c’est alors
+      # qu’on en a besoin
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: banc-d-essai
+          path: banc/resultats/
+          if-no-files-found: ignore

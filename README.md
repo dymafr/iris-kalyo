@@ -134,6 +134,7 @@ git switch chapitre-06
 | C18-L03 | `npm run banc -- conversations` (le tri et la suite de chaque conversation du jeu de travail, notés par le code, puis les indicateurs contre les seuils ; `--reponses` rédige aussi l’échantillon des réponses, vérifié par le code et jugé par `banc/grille-reponses.md`), `npm run banc -- calibrer` (le juge contre les étiquettes de `banc/etiquettes.json`), puis `npm test` |
 | C18-L04 | `npm run banc -- conversations --repetitions 2` (le même passage deux fois : le bruit), `npm run banc -- conversations --prompt-tri <fichier> --etiquette <nom>` puis `npm run banc -- comparer <a> <b>` (deux passages côte à côte : ce qui change, les indicateurs, les cas gagnés et perdus), puis `npm test` |
 | C18-L05 | `npm run banc -- reclamations --seulement KS-105112,KS-105144` (deux dossiers d’abord), puis `npm run banc -- reclamations` (les vingt-quatre réclamations du jeu de travail, chacune instruite par Iris Réclamations dans une session neuve, comme `npm run instruire`, puis notées : verdict, montant, articles, courrier et correcteur), puis `npm test` |
+| C18-L06 | `npm run banc -- barriere` (le tri et la suite des soixante-dix conversations du jeu de travail contre les planchers de non-régression, un résumé avec la mesure, le plancher et l’objectif, et le code de sortie 1 si un plancher n’est pas tenu) ; en CI, `.github/workflows/banc-d-essai.yml` (à chaque pull request et à chaque push sur une branche `chapitre-*` qui touche Iris : les tests, puis la barrière, avec l’identité fédérée), puis `npm test` |
 
 ## Les conversations
 
@@ -1575,3 +1576,39 @@ Avant le premier passage :
 
 Un passage complet coûte plusieurs dollars : quelques dizaines de cents par
 dossier. Commencez par deux ou trois dossiers (`--seulement`).
+
+### La barrière qualité en intégration continue
+
+```bash
+npm run banc -- barriere                  # le jeu de travail : tri et suite, contre les planchers
+```
+
+`npm run banc -- barriere` (`src/banc/barriere.ts`) fait le passage des
+conversations du jeu de travail sans les réponses : le tri et la suite des
+soixante-dix conversations, pour environ 0,015 $. Puis il compare chaque
+indicateur à son plancher, écrit un résumé en Markdown, et sort en code 1 si
+un plancher n’est pas tenu, si un numéro de commande est inventé ou si un cas
+n’a pas pu être mesuré (une erreur de l’API ou de l’identité). Le résultat
+s’écrit dans `banc/resultats/`, sous l’étiquette `barriere`.
+
+Les seuils de `src/banc/criteres.ts` sont l’objectif : on le poursuit, et le
+résumé dit s’il est atteint. Les planchers (`PLANCHERS`) bloquent une
+régression : la mesure du prompt retenu (le passage `clarification`, 62 tris
+conformes et 66 suites justes sur 70), moins le bruit mesuré entre deux passages
+identiques (2 cas). Soit 60 tris et 64 suites sur 70 au moins, et aucune
+urgence haute manquée. Seuls les planchers décident du code de sortie.
+
+La barrière ne lit pas le jeu caché : il ne sert qu’à confirmer un changement
+retenu, et lu à chaque modification, on finirait par régler Iris sur lui. Il
+se lance à la main, une fois : `npm run banc -- conversations --jeu cache`.
+
+`.github/workflows/banc-d-essai.yml` lance la barrière à chaque pull request et
+à chaque push sur une branche `chapitre-*`, quand la modification touche
+`prompts/`, `src/`, `agents/`, `banc/`, `boutiques/` ou `package*.json` :
+`npm ci`, `npm run typecheck`, `npm test`, puis la barrière. Le résumé
+s’affiche sur la page du job (`$GITHUB_STEP_SUMMARY`), et le résultat se
+télécharge en artefact (`banc-d-essai`), même quand la barrière refuse.
+L’identité est celle d’`identite.yml` : aucune clé d’API, aucun secret, une
+identité fédérée (`id-token: write`). Ses variables sont posées sur la seule
+étape du banc : les tests posent une clé factice, que `creerClient` refuserait
+à côté d’elles.
