@@ -87,6 +87,7 @@
     "boutique": "tsx src/boutique.ts",
     "facture": "tsx --env-file-if-exists=.env src/afficher-facture.ts",
     "alertes": "tsx --env-file-if-exists=.env src/afficher-alertes.ts",
+    "production": "tsx --env-file-if-exists=.env src/afficher-production.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

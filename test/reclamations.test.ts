@@ -418,7 +418,7 @@ describe("les ID écrits par ant apply", () => {
     return chemin;
   };
 
-  it("se lisent dans claude-lock.json", () => {
+  it("se lisent dans claude-lock.json, avec la version de l’agent", () => {
     const verrou = ecrire("claude-lock.json", {
       version: 1,
       resources: {
@@ -426,7 +426,7 @@ describe("les ID écrits par ant apply", () => {
         [FICHIER_ENVIRONNEMENT]: { kind: "environment", id: "env_011" },
       },
     });
-    assert.deepEqual(lireIdentifiants(verrou), { agent: "agent_011", environnement: "env_011" });
+    assert.deepEqual(lireIdentifiants(verrou), { agent: "agent_011", environnement: "env_011", version: 3 });
   });
 
   it("manquent tant qu’ant apply n’a pas tourné", () => {

@@ -145,6 +145,7 @@ git switch chapitre-06
 | C20-L02 | `npm run boutique -- verifier` (chaque boutique contre son schéma, ses documents, le modèle de son courrier et sa place dans le back-office ; code de sortie 1 si une boutique n’est pas prête), `npm run boutique -- papeterie-mirabelle` (la fiche de la quatrième boutique, ajoutée sans une ligne de code), puis `npm run skill:appliquer` (le modèle de son courrier dans une nouvelle version de la Skill), `npm run televerser` (ses documents dans l’API Files) et `npm run chat -- --boutique papeterie-mirabelle --client albane "…"` |
 | C20-L03 | `npm run facture -- 2026-11 --simulation` (la facture de chaque boutique pour le mois simulé : chat, réclamations, part de la nuit, marge et forfait de Kalyo, et le rapprochement avec le coût de l’espace de travail), `npm run facture -- 2026-12` (le même code sur les vraies sessions du mois ; sans clé Admin, pas de rapprochement) |
 | C20-L04 | `npm run alertes -- 2026-11 --simulation` (le tableau de bord du mois simulé : conversations, coût par conversation et son évolution sur 7 jours, réclamations, dépense et projection de chaque boutique, état des nuits ; les alertes déposées dans `donnees/envois/`), `npm run conseiller -- --simulation` puis l’onglet Tableau de bord, et `npm run alertes` (le mois en cours, sur les vraies données) |
+| C20-L05 | dans la Console, l’espace de travail `iris-production` (limite de dépense, notification par e-mail, limites de débit d’Opus 5.5 et de Haiku 5.5) et le compte de service `iris-production` ; `npm run production -- avant --simulation` (la liste de contrôle avant le déploiement : boutiques, version épinglée, nuit, barrière, débits ; code de sortie 1 s’il reste un point à corriger), puis sur le VPS `./remplacer-cle.sh iris < fichier` et `docker compose exec iris npm run production -- en-ligne` (la clé, son espace, ses ressources) |
 
 ## Les conversations
 
@@ -1978,3 +1979,38 @@ le projet n’en planifie aucune.
 Le conseiller sert le même tableau (`GET /api/tableau-de-bord?mois=AAAA-MM`) dans
 son onglet Tableau de bord ; `npm run conseiller -- --simulation` le montre sur
 le mois simulé, avec un bandeau qui le dit.
+
+### La mise en production
+
+Le chat d’Iris tourne en production dans son propre espace de travail,
+`iris-production`, séparé de celui du développement : sa limite de dépense
+mensuelle, ses limites de débit par modèle (Claude Opus 5.5 et Claude Haiku 5.5)
+et ses ressources (fichiers, lots, Skills, cache des prompts) ne se partagent
+pas. Sa clé appartient au compte de service `iris-production`, porte sur cet
+espace seul et expire au bout de 30 jours ; elle se remplace par
+`deploiement/remplacer-cle.sh iris < fichier`, sans couper les autres services.
+
+`npm run production` (`src/production.ts`, `src/afficher-production.ts`) relit
+la liste de contrôle en deux temps, et sort en code 1 s’il reste un point à
+corriger :
+
+- `avant [--simulation]`, sur le poste, avant de déployer : plafonds des
+  boutiques, version de l’agent épinglée dans `claude-lock.json`, plafond du
+  traitement de nuit, passage de la barrière sur le commit déployé, puis les
+  limites de débit propres à l’espace (API Admin, `ANTHROPIC_ADMIN_KEY` et
+  `IRIS_ESPACE_PRODUCTION`) ; la limite de dépense se vérifie à la main dans la
+  Console ;
+- `en-ligne`, dans le conteneur d’Iris : aucune clé Admin, l’espace de la clé
+  (`IRIS_ESPACE_ATTENDU`), les documents téléversés et les profils des
+  boutiques, relus avec la clé de production ; le type de la clé se vérifie à
+  la main.
+
+Sur le VPS, le service `iris` de `deploiement/compose.yaml` sert le chat derrière
+Caddy, sur `IRIS_HOTE`, pour les seules adresses de `IP_EN_PLUS`. Le dépôt garde
+ces valeurs en variables (`deploiement/.env.example`) ; le Caddyfile en service
+peut les écrire en clair, pour ajouter le site par un `caddy reload` sans recréer
+Caddy ni couper le serveur MCP.
+
+Le back-office du conseiller reste interne, sur le réseau de Kalyo : il n’est pas
+sur le VPS. En production, une réclamation que le chat ne peut pas lui confier
+reste transmise au conseiller, sans dossier (`src/escalade.ts`).

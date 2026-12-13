@@ -2,7 +2,9 @@
 # dans ce dossier, docker compose down pour tout arrêter. Un fichier .env, à
 # côté (jamais commité, modèle dans .env.example), donne MCP_KALYO_SHOP_HOTE,
 # MCP_KALYO_SHOP_SECRET et, si besoin, IP_EN_PLUS ; pour le récepteur des
-# webhooks, ANTHROPIC_API_KEY, ANTHROPIC_WEBHOOK_SIGNING_KEY et DEPLOIEMENT_NUIT.
+# webhooks, ANTHROPIC_API_KEY, ANTHROPIC_WEBHOOK_SIGNING_KEY et DEPLOIEMENT_NUIT ;
+# pour le chat d’Iris, IRIS_HOTE, IRIS_ANTHROPIC_API_KEY, IRIS_ESPACE_PRODUCTION
+# et IRIS_PSEUDONYMES_SECRET.
 name: mcp-kalyo-shop
 services:
   # Le seul service exposé : HTTPS sur le nom public, et le filtre des adresses IP
@@ -14,6 +16,7 @@ services:
       - "443:443"
     environment:
       MCP_KALYO_SHOP_HOTE: ${MCP_KALYO_SHOP_HOTE:?le nom public du serveur MCP}
+      IRIS_HOTE: ${IRIS_HOTE:?le nom public du chat d’Iris}
       IP_EN_PLUS: ${IP_EN_PLUS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -65,6 +68,31 @@ services:
     volumes:
       - recepteur:/app/donnees
 
+  # Le chat d’Iris en ligne : le serveur, son widget et sa page de
+  # démonstration. Aucun port publié : Caddy le sert sur IRIS_HOTE. Sa clé est
+  # celle du compte de service de l’espace de production (iris-production),
+  # que remplacer-cle.sh iris change sans coupure ; l’espace où elle mène est
+  # vérifié par npm run production -- en-ligne. Ses conversations sont
+  # gardées dans un volume
+  iris:
+    build:
+      context: ..
+      dockerfile: deploiement/Dockerfile
+    restart: unless-stopped
+    command: ["./node_modules/.bin/tsx", "src/serveur.ts"]
+    environment:
+      ANTHROPIC_API_KEY: ${IRIS_ANTHROPIC_API_KEY:?la clé du compte de service de l’espace de production}
+      IRIS_ESPACE_ATTENDU: ${IRIS_ESPACE_PRODUCTION:?l’ID de l’espace de production, wrkspc_…}
+      IRIS_PSEUDONYMES_SECRET: ${IRIS_PSEUDONYMES_SECRET:?le secret des pseudonymes des clients}
+      MCP_KALYO_SHOP_SECRET: ${MCP_KALYO_SHOP_SECRET:?le secret partagé avec le serveur d’Iris}
+      # Le serveur MCP par son nom public : l’API le joint par le connecteur MCP
+      MCP_KALYO_SHOP_URL: https://${MCP_KALYO_SHOP_HOTE}/mcp
+      KALYO_SHOP_URL: http://kalyo-shop:3100
+      HOTE: 0.0.0.0
+    volumes:
+      - iris:/app/donnees
+
 volumes:
   caddy:
   recepteur:
+  iris:

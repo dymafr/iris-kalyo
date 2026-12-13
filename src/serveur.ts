@@ -252,6 +252,8 @@ app.post<Conversation & { Body: { message: string; piece?: Piece } }>(
 );
 
 // Lancé par npm run serveur, il écoute ; importé par un test, il attend
-// qu’on le démarre sur le port de son choix
+// qu’on le démarre sur le port de son choix. L’adresse d’écoute : celle par
+// défaut de Fastify sur un poste ; 0.0.0.0 dans un conteneur, pour que Caddy
+// le joigne (HOTE dans deploiement/compose.yaml)
 export { app };
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await app.listen({ port: PORT });
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await app.listen({ port: PORT, host: process.env.HOTE });

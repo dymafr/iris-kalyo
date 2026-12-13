@@ -36,9 +36,9 @@ const fenetre = fenetreDuMois(mois);
 // Analytics (clé Admin) : une seule ligne, sans regroupement. Au prix public
 // (list_amount), comme le journal et les sessions : on compare ce qui est
 // comparable ; amount, lui, est après les remises de Kalyo
-async function coutDeLEspace(admin: Anthropic, espace: string, { debut, fin }: Fenetre) {
+async function coutDeLEspace(admin: Anthropic, espaces: string[], { debut, fin }: Fenetre) {
   let cents = 0;
-  for await (const ligne of admin.beta.organization.analytics.cost.list({ starting_at: debut, ending_at: fin, workspace_ids: [espace] })) {
+  for await (const ligne of admin.beta.organization.analytics.cost.list({ starting_at: debut, ending_at: fin, workspace_ids: espaces })) {
     // au prix public, en centimes : « 41280.000000 » vaut 412,80 $
     cents += Number(ligne.cost.list_amount);
   }
@@ -82,13 +82,13 @@ try {
   rangee(`Banc d’essai : ${banc.length} session(s)`, coutDe(banc));
   rangee(`Autres sessions (essais, sondes) : ${autres.length}`, coutDe(autres));
   if (admin && !seule) {
-    const { attribueCents, espaceCents, ecartCents } = rapprocher(factures, await coutDeLEspace(admin.client, admin.espace, fenetre));
-    console.log(`\nRapprochement avec l’espace de travail ${admin.espace}${simulation ? " (fausse API Cost Analytics)" : ""}`);
+    const { attribueCents, espaceCents, ecartCents } = rapprocher(factures, await coutDeLEspace(admin.client, admin.espaces, fenetre));
+    console.log(`\nRapprochement avec ${admin.espaces.length > 1 ? "les espaces de travail" : "l’espace de travail"} ${admin.espaces.join(", ")}${simulation ? " (fausse API Cost Analytics)" : ""}`);
     rangee("Coût attribué aux boutiques", attribueCents);
     rangee("Coût de l’espace (API Cost Analytics)", espaceCents);
     rangee("Écart : attribué à aucune boutique", ecartCents);
   } else if (!seule) {
-    console.log("\nRapprochement : l’API Cost Analytics demande une clé Admin (ANTHROPIC_ADMIN_KEY) et l’espace (IRIS_ESPACE)");
+    console.log("\nRapprochement : l’API Cost Analytics demande une clé Admin (ANTHROPIC_ADMIN_KEY) et les espaces d’Iris (IRIS_ESPACE, séparés par des virgules)");
   }
   console.log(`\nFactures écrites dans ${dossier}/`);
 } finally {

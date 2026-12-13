@@ -14,3 +14,12 @@
 	# Le reste va au serveur MCP, sur le réseau privé de Compose
 	reverse_proxy mcp-kalyo-shop:3300
 }
+
+# Le chat d’Iris, sur son propre nom : la page de démonstration et son
+# widget. Le temps des essais, seules les adresses de IP_EN_PLUS passent ;
+# IP_EN_PLUS vide, personne. Un vrai site laisserait passer ses clients
+{$IRIS_HOTE} {
+	@ailleurs not remote_ip {$IP_EN_PLUS}
+	respond @ailleurs 403
+	reverse_proxy iris:3000
+}

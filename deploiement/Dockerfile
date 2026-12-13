@@ -15,6 +15,9 @@ COPY mcp-kalyo-shop ./mcp-kalyo-shop
 # Le récepteur des webhooks, et le prompt du récapitulatif du matin
 COPY conseiller ./conseiller
 COPY prompts ./prompts
+# Le chat d’Iris : sa page et son widget, les boutiques et leurs documents
+COPY widget ./widget
+COPY boutiques ./boutiques
 # Son registre SQLite s’écrit dans donnees/, monté en volume
 RUN mkdir donnees && chown node:node donnees
 

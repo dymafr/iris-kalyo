@@ -288,7 +288,11 @@ export async function creerConseiller({
       // La mémoire du client et l’objectif, comme npm run instruire
       const { store } = await memoireDuClient(anthropic, dossier);
       const objectif = objectifDuDossier(dossier);
-      const { session, coffre, fichiers } = await ouvrirSession(anthropic, identifiants(), dossier, {
+      // L’agent épinglé sur la version du verrou : un ant apply sur le poste
+      // ne change pas la production tant qu’on ne la redéploie pas
+      const ids = identifiants();
+      const { session, coffre, fichiers } = await ouvrirSession(anthropic, ids, dossier, {
+        version: ids.version,
         secret,
         budget: budgetDeReclamation(chargerBoutique(dossier.boutique)),
         memoire: store,

@@ -43,12 +43,15 @@ export const SERVEUR_MCP = "kalyo-shop";
 export interface Identifiants {
   agent: string;
   environnement: string;
+  // La version de l’agent qu’ant apply a publiée : la production s’y épingle
+  version?: number;
 }
 
-// claude-lock.json vient d’ant apply : on n’en lit que les deux ID
+// claude-lock.json vient d’ant apply : on n’en lit que les deux ID, et la
+// version de l’agent
 const Verrou = z.object({
   resources: z.object({
-    [FICHIER_AGENT]: z.object({ id: z.string() }),
+    [FICHIER_AGENT]: z.object({ id: z.string(), version: z.coerce.number().int().positive().optional() }),
     [FICHIER_ENVIRONNEMENT]: z.object({ id: z.string() }),
   }),
 });
@@ -67,6 +70,7 @@ export function lireIdentifiants(verrou = "claude-lock.json"): Identifiants {
   return {
     agent: lu.data.resources[FICHIER_AGENT].id,
     environnement: lu.data.resources[FICHIER_ENVIRONNEMENT].id,
+    version: lu.data.resources[FICHIER_AGENT].version,
   };
 }
 

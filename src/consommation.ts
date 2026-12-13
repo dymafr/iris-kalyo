@@ -17,7 +17,7 @@ export interface MoisCharge {
   // Le client qui a lu les sessions, pour d’autres lectures du même mois
   client: Anthropic;
   // De quoi lire le coût de l’espace de travail (clé Admin), s’il y en a
-  admin: { client: Anthropic; espace: string } | null;
+  admin: { client: Anthropic; espaces: string[] } | null;
   fermer: () => Promise<void>;
 }
 
@@ -68,14 +68,16 @@ export async function chargerMois(mois: string, simulation: boolean): Promise<Mo
     const simulee = await (simule ??= preparerSimulation());
     if (simulee.mois !== mois) throw new Error(`Le mois simulé est ${simulee.mois}, pas ${mois}`);
     client = simulee.client;
-    admin = { client, espace: simulee.espace };
+    admin = { client, espaces: [simulee.espace] };
     fermer = simulee.fermer;
     consommation = { mois, chat: [], sessions: [], deploiementNuit: simulee.deploiementNuit, dossiersDeNuit: simulee.dossiersDeNuit };
   } else {
     client = creerClient();
     const cleAdmin = process.env.ANTHROPIC_ADMIN_KEY;
-    const espace = process.env.IRIS_ESPACE;
-    if (cleAdmin && espace) admin = { client: new Anthropic({ apiKey: cleAdmin }), espace };
+    // Les espaces d’Iris, séparés par des virgules : celui des agents et celui
+    // du chat en production
+    const espaces = (process.env.IRIS_ESPACE ?? "").split(",").map((espace) => espace.trim()).filter(Boolean);
+    if (cleAdmin && espaces.length) admin = { client: new Anthropic({ apiKey: cleAdmin }), espaces };
     // Les dossiers que la nuit a instruits : ceux déposés depuis l’espace client
     // dans le mois, jour de Paris (src/file-de-nuit.ts)
     const { chargerDossier, listerDossiers } = await import("./reclamations.ts");
