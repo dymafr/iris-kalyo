@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tableau de bord · Back-office Kalyo Shop</title>
+  <link rel="stylesheet" href="conseiller.css">
+</head>
+<body>
+  <header class="entete">
+    <span class="marque">Kalyo Shop</span>
+    <nav class="onglets" aria-label="Écrans du back-office">
+      <a href="/">Réclamations</a>
+      <a href="/tableau-de-bord.html" aria-current="page">Tableau de bord</a>
+    </nav>
+  </header>
+  <main class="tableau">
+    <p class="simulation" id="simulation" hidden>Mois simulé pour la formation : journal du chat tiré d’une graine fixe, sessions servies par une fausse API locale.</p>
+    <div class="titre">
+      <h1 id="mois">Tableau de bord</h1>
+      <span class="periode" id="periode"></span>
+    </div>
+    <section class="alertes" id="alertes" aria-live="polite"></section>
+    <table class="indicateurs">
+      <thead>
+        <tr>
+          <th scope="col">Boutique</th>
+          <th scope="col" class="nombre">Conversations</th>
+          <th scope="col" class="nombre">Coût par conversation</th>
+          <th scope="col" class="nombre">Sur 7 jours</th>
+          <th scope="col" class="nombre">Réclamations</th>
+          <th scope="col" class="nombre">Coût par réclamation</th>
+          <th scope="col">Dépense du mois</th>
+          <th scope="col" class="nombre">Projection</th>
+        </tr>
+      </thead>
+      <tbody id="boutiques"></tbody>
+    </table>
+    <p class="nuit" id="nuit"></p>
+  </main>
+  <script type="module" src="tableau-de-bord.js"></script>
+</body>
+</html>

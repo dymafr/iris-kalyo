@@ -90,7 +90,7 @@ export function sessionsSimulees(graine = GRAINE): Simulation {
       agent: { name: agent },
       created_at: cree,
       updated_at: cree,
-      archived_at: cents === null ? null : cree,
+      archived_at: null,
       status: cents === null ? "running" : "idle",
       metadata,
       deployment_id,
@@ -113,6 +113,9 @@ export function sessionsSimulees(graine = GRAINE): Simulation {
   }
   // Une nuit par jour, de 0,25 à 0,50 $
   for (let jour = 1; jour <= 30; jour++) session(jour, "Iris Nuit", entre(25, 50), {}, "depl_simulation_nuit");
+  // La nuit du 17 a échoué : sa session s’est terminée sur une erreur, son coût reste dû
+  const nuitEnEchec = sessions.find((s) => s.deployment_id === "depl_simulation_nuit" && s.created_at.startsWith("2026-11-17"));
+  if (nuitEnEchec) nuitEnEchec.status = "terminated";
   // Des essais : des sessions lancées depuis la Console, sans boutique
   for (let i = 0; i < 6; i++) session(entre(1, 30), "Iris Réclamations", entre(5, 40), {});
   sessions.sort((a, b) => a.created_at.localeCompare(b.created_at));

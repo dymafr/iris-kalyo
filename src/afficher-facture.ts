@@ -1,14 +1,11 @@
 import "./base-du-mois.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import type { BetaManagedAgentsSession } from "@anthropic-ai/sdk/resources/beta/sessions/sessions";
 import { chargerBoutique, listerBoutiques } from "./boutiques.ts";
-import { creerClient } from "./client.ts";
-import { base } from "./conversations.ts";
-import { lireCouts } from "./couts.ts";
+import { chargerMois } from "./consommation.ts";
 import { coutSession } from "./couts-reclamations.ts";
-import { type Consommation, dansLeMois, enCents, type Facture, factureEnMarkdown, facturer, fenetreDuMois, type Fenetre, montant, rangerSessions, rapprocher } from "./facture.ts";
-import { jourAParis, lireIdentifiantsNuit } from "./file-de-nuit.ts";
+import { enCents, type Facture, factureEnMarkdown, facturer, fenetreDuMois, type Fenetre, montant, rangerSessions, rapprocher } from "./facture.ts";
 
 // La facture de chaque boutique pour un mois, et le rapprochement avec le
 // coût de l’espace de travail :
@@ -35,15 +32,6 @@ if (!mois) throw new Error("npm run facture -- <AAAA-MM> [boutique] [--simulatio
 const fenetre = fenetreDuMois(mois);
 
 
-// Les sessions créées dans le mois, toutes : réclamations, banc, nuits, essais
-async function sessionsDuMois(client: Anthropic, { debut, fin }: Fenetre) {
-  const sessions: BetaManagedAgentsSession[] = [];
-  for await (const session of client.beta.sessions.list({ include_archived: true, "created_at[gte]": debut, "created_at[lt]": fin })) {
-    sessions.push(session);
-  }
-  return sessions;
-}
-
 // Le coût de l’espace de travail sur le mois, en cents, par l’API Cost
 // Analytics (clé Admin) : une seule ligne, sans regroupement. Au prix public
 // (list_amount), comme le journal et les sessions : on compare ce qui est
@@ -57,50 +45,9 @@ async function coutDeLEspace(admin: Anthropic, espace: string, { debut, fin }: F
   return Math.round(cents);
 }
 
-let consommation: Consommation;
-let client: Anthropic;
-let admin: { client: Anthropic; espace: string } | undefined;
-let fermer = async () => {};
-
-if (simulation) {
-  const { journalSimule, lireSimulation } = await import("./simulation-facturation.ts");
-  const { demarrerFausseApiFacturation } = await import("./fausse-api-facturation.ts");
-  const donnees = lireSimulation();
-  if (donnees.mois !== mois) throw new Error(`Le mois simulé est ${donnees.mois}, pas ${mois}`);
-  // Le journal simulé, écrit dans la base comme le chat l’écrirait
-  const journal = journalSimule();
-  const inserer = base.prepare(
-    "INSERT INTO couts (quand, boutique, client, poste, modele, requetes, entree, ecriture, lecture, sortie, cout) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  );
-  base.exec("BEGIN");
-  for (const l of journal) inserer.run(l.quand, l.boutique, l.client, l.poste, l.modele, l.requetes, l.entree, l.ecriture, l.lecture, l.sortie, l.cout);
-  base.exec("COMMIT");
-  const api = await demarrerFausseApiFacturation(donnees, journal.reduce((total, l) => total + l.cout, 0), journal.reduce((total, l) => total + l.requetes, 0));
-  fermer = api.fermer;
-  client = new Anthropic({ apiKey: "cle-factice", baseURL: api.url });
-  admin = { client, espace: donnees.espace };
-  consommation = { mois, chat: [], sessions: [], deploiementNuit: donnees.deploiementNuit, dossiersDeNuit: donnees.dossiersDeNuit };
-} else {
-  client = creerClient();
-  const cleAdmin = process.env.ANTHROPIC_ADMIN_KEY;
-  const espace = process.env.IRIS_ESPACE;
-  if (cleAdmin && espace) admin = { client: new Anthropic({ apiKey: cleAdmin }), espace };
-  // Les dossiers que la nuit a instruits : ceux déposés depuis l’espace client
-  // dans le mois, jour de Paris (src/file-de-nuit.ts)
-  const { chargerDossier, listerDossiers } = await import("./reclamations.ts");
-  const dossiersDeNuit: Record<string, number> = {};
-  for (const dossier of listerDossiers().map(chargerDossier)) {
-    if (dossier.origine || dossier.id !== dossier.commande || jourAParis(dossier.deposeLe).slice(0, 7) !== mois) continue;
-    dossiersDeNuit[dossier.boutique] = (dossiersDeNuit[dossier.boutique] ?? 0) + 1;
-  }
-  consommation = { mois, chat: [], sessions: [], deploiementNuit: lireIdentifiantsNuit().deploiement, dossiersDeNuit };
-}
+const { consommation, admin, fermer } = await chargerMois(mois, simulation);
 
 try {
-  // Le même code pour les deux : le journal, puis les sessions par l’API
-  consommation.chat = lireCouts(fenetre.debut.slice(0, 10)).filter((ligne) => dansLeMois(ligne.quand, fenetre));
-  consommation.sessions = await sessionsDuMois(client, fenetre);
-
   // Une boutique se facture à partir du mois où elle est cliente
   const boutiques = (seule ? [seule] : listerBoutiques())
     .map((slug) => ({ slug, ...chargerBoutique(slug) }))

@@ -224,3 +224,31 @@ blockquote {
 .recapitulatif .resume { margin: 0; font-size: 16px; }
 .recapitulatif .tendances { display: block; list-style: disc; margin: 0; padding-left: 20px; font-size: 16px; color: var(--discret); }
 .recapitulatif .a-valider { max-height: 240px; overflow-y: auto; }
+
+/* Les écrans du back-office */
+.onglets { display: flex; gap: 8px; margin-left: 24px; }
+.onglets a { padding: 4px 12px; color: #fff; opacity: 0.8; text-decoration: none; border-radius: 8px; }
+.onglets a[aria-current="page"] { opacity: 1; background: rgb(255 255 255 / 0.16); }
+
+/* L’écran Tableau de bord */
+.tableau { flex: 1; display: flex; flex-direction: column; gap: 24px; padding: 24px 32px; overflow-y: auto; }
+.tableau .titre { display: flex; align-items: baseline; gap: 16px; }
+.tableau h1 { font-size: 26px; }
+.tableau .periode { color: var(--discret); }
+.simulation { margin: 0; padding: 10px 16px; color: var(--attente); background: #fff1dc; border-radius: 10px; }
+.alertes { display: flex; flex-direction: column; gap: 8px; }
+.alertes p { margin: 0; padding: 12px 16px; background: var(--carte); border: 1px solid var(--bordure); border-left: 6px solid var(--attente); border-radius: 10px; }
+.alertes p.alerte-depense, .alertes p.alerte-nuit { border-left-color: var(--erreur); }
+.alertes p.aucune { border-left-color: var(--ok); }
+.indicateurs { width: 100%; border-collapse: collapse; background: var(--carte); border: 1px solid var(--bordure); border-radius: 12px; overflow: hidden; }
+.indicateurs th, .indicateurs td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--bordure); }
+.indicateurs thead th { font-size: 16px; font-weight: 600; color: var(--discret); background: var(--fond); }
+.indicateurs .nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.indicateurs thead th.nombre { text-align: right; }
+.indicateurs .hausse { color: var(--erreur); font-weight: 600; }
+.jauge { display: flex; flex-direction: column; gap: 6px; min-width: 260px; font-variant-numeric: tabular-nums; }
+.jauge .fond { display: block; height: 10px; background: var(--accent-clair); border-radius: 999px; overflow: hidden; }
+.jauge .barre { display: block; height: 100%; background: var(--ok); }
+.jauge .barre.proche { background: var(--attente); }
+.jauge .barre.depassee { background: var(--erreur); }
+.tableau .nuit { margin: 0; color: var(--discret); }

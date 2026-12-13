@@ -39,6 +39,8 @@ export interface OptionsConseiller {
   remboursements?: Remboursements;
   // Où lire les récapitulatifs du matin (npm run recapitulatif)
   recapitulatifs?: string;
+  // Le tableau de bord d’un mois et ses alertes (src/tableau-du-mois.ts)
+  tableau?: (mois?: string) => Promise<object>;
   journal?: (ligne: string) => void;
 }
 
@@ -132,6 +134,7 @@ export async function creerConseiller({
   sorties = "sorties",
   remboursements = ouvrirRemboursements(),
   recapitulatifs = join("donnees", "recapitulatifs"),
+  tableau,
   journal = (ligne: string) => console.log(ligne),
 }: OptionsConseiller) {
   const app = Fastify();
@@ -257,6 +260,13 @@ export async function creerConseiller({
     if (!dernier) return reponse.code(204).send();
     return JSON.parse(readFileSync(join(recapitulatifs, dernier), "utf8"));
   });
+
+  // Le tableau de bord du mois : écran Tableau de bord
+  app.get<{ Querystring: { mois?: string } }>(
+    "/api/tableau-de-bord",
+    { schema: { querystring: { type: "object", properties: { mois: { type: "string", pattern: "^\\d{4}-\\d{2}$" } } } } },
+    async (requete, reponse) => (tableau ? tableau(requete.query.mois) : reponse.code(404).send({ message: "tableau de bord absent" })),
+  );
 
   // Les dossiers de réclamation, et leur état
   app.get("/api/reclamations", async () => listerDossiers().map((id) => resume(chargerDossier(id))));

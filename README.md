@@ -144,6 +144,7 @@ git switch chapitre-06
 | C20-L01 | `npm run architecture` (la carte d’Iris : chaque composant, où il tourne, ce qu’il appelle et l’identité qu’il prend), puis `npm run architecture -- --verifier` (chaque composant interrogé sans rien dépenser : agents et déploiement par leur ID, serveur MCP et récepteur sans jeton, workflow de la barrière ; code de sortie 1 si un composant requis manque) |
 | C20-L02 | `npm run boutique -- verifier` (chaque boutique contre son schéma, ses documents, le modèle de son courrier et sa place dans le back-office ; code de sortie 1 si une boutique n’est pas prête), `npm run boutique -- papeterie-mirabelle` (la fiche de la quatrième boutique, ajoutée sans une ligne de code), puis `npm run skill:appliquer` (le modèle de son courrier dans une nouvelle version de la Skill), `npm run televerser` (ses documents dans l’API Files) et `npm run chat -- --boutique papeterie-mirabelle --client albane "…"` |
 | C20-L03 | `npm run facture -- 2026-11 --simulation` (la facture de chaque boutique pour le mois simulé : chat, réclamations, part de la nuit, marge et forfait de Kalyo, et le rapprochement avec le coût de l’espace de travail), `npm run facture -- 2026-12` (le même code sur les vraies sessions du mois ; sans clé Admin, pas de rapprochement) |
+| C20-L04 | `npm run alertes -- 2026-11 --simulation` (le tableau de bord du mois simulé : conversations, coût par conversation et son évolution sur 7 jours, réclamations, dépense et projection de chaque boutique, état des nuits ; les alertes déposées dans `donnees/envois/`), `npm run conseiller -- --simulation` puis l’onglet Tableau de bord, et `npm run alertes` (le mois en cours, sur les vraies données) |
 
 ## Les conversations
 
@@ -1942,3 +1943,38 @@ les dossiers de nuit viennent de `simulation/2026-11.json`, et une fausse API
 locale sert les sessions et le coût de l’espace (`src/fausse-api-facturation.ts`).
 Les chiffres sont les mêmes à chaque lancement, sans appel à l’API.
 
+### Le tableau de bord et les alertes
+
+`npm run alertes -- [AAAA-MM] [--simulation]` (`src/tableau-de-bord.ts`,
+`src/alertes.ts`, `src/afficher-alertes.ts`) relit la consommation du mois (la
+même que la facture, `src/consommation.ts`) et donne pour chaque boutique :
+
+- les conversations du mois et leur coût moyen ; son évolution compare les
+  7 derniers jours aux 7 précédents, si chaque semaine compte au moins
+  20 conversations ;
+- les réclamations, pour 100 conversations, et leur coût moyen (sessions au coût
+  définitif seulement) ;
+- la dépense du mois, la dépense attendue (`boutiques/<slug>.json > plafonds >
+  depenseMensuelle`) et la projection à la fin du mois, au rythme des jours
+  écoulés ;
+- et pour le traitement de nuit, comptés comme `npm run executions`
+  (`src/nuits-du-mois.ts`) : les exécutions du déploiement et celles qui n’ont
+  pas créé de session, puis les sessions et celles en échec (`bilanSession` :
+  terminée, ou au repos pour une autre raison que la fin de son travail ; une
+  session archivée après avoir fini son travail n’est pas un échec).
+
+Les alertes (`SEUILS`) : dépense au-delà de l’attendu, sinon projection à partir
+de 80 % ; coût par conversation en hausse de plus de 25 % sur 7 jours ; une
+exécution ou une session de nuit en échec. L’équipe d’exploitation de Kalyo
+reçoit un message par boutique concernée, et un pour la nuit, déposés dans
+`donnees/envois/<mois>-alertes-<boutique>.eml` (ignoré par Git), jamais envoyés :
+le service d’envoi de Kalyo, hors du projet, reprend chaque fichier nouveau ou
+modifié. Un lancement réécrit le message du mois de chaque boutique : tant
+qu’une alerte dure, l’équipe reçoit au plus un message par boutique à chaque
+lancement, avec toutes ses alertes. La commande sort en code 1 s’il y a des
+alertes : une tâche planifiée (cron, par exemple chaque matin) peut la lancer ;
+le projet n’en planifie aucune.
+
+Le conseiller sert le même tableau (`GET /api/tableau-de-bord?mois=AAAA-MM`) dans
+son onglet Tableau de bord ; `npm run conseiller -- --simulation` le montre sur
+le mois simulé, avec un bandeau qui le dit.

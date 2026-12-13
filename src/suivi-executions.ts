@@ -18,6 +18,8 @@ export interface BilanSession {
   // Le coût de la session, en cents, au prix public
   cout: number | null;
   enEchec: boolean;
+  // Archivée : une session archivée est terminated, elle aussi
+  archivee: boolean;
 }
 
 // Un fil a échoué quand son dernier repos dit que son tour n’a pas abouti
@@ -45,7 +47,7 @@ export function bilanSession(session: BetaManagedAgentsSession, evenements: Beta
   // repos pour une autre raison que la fin de son travail, si
   const enEchec = session.status === "terminated" || (session.status === "idle" && raison !== "end_turn");
   const cout = session.usage.list_cost ? Number(session.usage.list_cost.amount) : null;
-  return { session: session.id, statut: session.status, raison, runs: [...runs.values()], filsEnEchec, cout, enEchec };
+  return { session: session.id, statut: session.status, raison, runs: [...runs.values()], filsEnEchec, cout, enEchec, archivee: Boolean(session.archived_at) };
 }
 
 const STATUTS: Record<string, string> = { idle: "au repos", running: "en cours", rescheduling: "en reprise", terminated: "terminée" };

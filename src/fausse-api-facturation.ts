@@ -3,7 +3,9 @@ import type { AddressInfo } from "node:net";
 import type { Simulation } from "./simulation-facturation.ts";
 
 // Une fausse API, servie en local, pour le mois de facturation simulé : la
-// liste des sessions (GET /v1/sessions, filtrée par date de création) et le
+// liste des sessions (GET /v1/sessions, filtrée par date de création), une
+// session et ses événements, les exécutions du déploiement de nuit (GET
+// /v1/deployment_runs : une par nuit, chacune avec sa session) et le
 // coût de l’espace de travail (GET /v1/organizations/analytics/cost), aux
 // formes que rend l’API et que lit le SDK. Le coût de l’espace est la somme
 // de tout ce que le mois a consommé : le chat, et toutes les sessions, banc
@@ -29,6 +31,40 @@ export async function demarrerFausseApiFacturation(simulation: Simulation, coutC
       const avant = parametres.get("created_at[lt]") ?? "9999";
       const data = simulation.sessions.filter((session) => session.created_at >= depuis && session.created_at < avant);
       return repondre({ data, next_page: null, prev_page: null });
+    }
+
+    // Les exécutions de nuit : une par session du déploiement, à la même heure
+    if (adresse.pathname === "/v1/deployment_runs") {
+      const depuis = parametres.get("created_at[gte]") ?? "";
+      const avant = parametres.get("created_at[lt]") ?? "9999";
+      const data = simulation.sessions
+        .filter((session) => session.deployment_id && session.deployment_id === parametres.get("deployment_id"))
+        .filter((session) => session.created_at >= depuis && session.created_at < avant)
+        .map((session) => ({
+          type: "deployment_run",
+          id: session.id.replace("sesn_", "drun_"),
+          deployment_id: session.deployment_id,
+          agent: { type: "agent", id: "agent_simulation_nuit", version: 1 },
+          created_at: session.created_at,
+          error: null,
+          session_id: session.id,
+          trigger_context: { type: "schedule", scheduled_at: session.created_at },
+        }));
+      return repondre({ data, next_page: null });
+    }
+
+    // Une session, puis ses événements : une session au repos a fini son
+    // travail (end_turn) ; une session terminée s’est arrêtée sur une erreur
+    const surSession = adresse.pathname.match(/^\/v1\/sessions\/([^/]+)(\/events)?$/);
+    const session = surSession && simulation.sessions.find(({ id }) => id === surSession[1]);
+    if (surSession && !session) return repondre({ type: "error", error: { type: "not_found_error", message: surSession[1] } }, 404);
+    if (session && !surSession?.[2]) return repondre(session);
+    if (session) {
+      const fin =
+        session.status === "terminated"
+          ? { type: "session.status_terminated", id: `sevt_${session.id}`, processed_at: session.updated_at }
+          : { type: "session.status_idle", id: `sevt_${session.id}`, processed_at: session.updated_at, stop_reason: { type: "end_turn" } };
+      return repondre({ data: session.status === "running" ? [] : [fin], next_page: null });
     }
 
     if (adresse.pathname === "/v1/organizations/analytics/cost") {
