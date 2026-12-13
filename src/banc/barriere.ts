@@ -91,7 +91,7 @@ export function resumeDeLaBarriere(resultat: ResultatConversations, verdict: Ver
   const lignes = [
     `## Banc d’essai : barrière ${verdict.franchie ? "franchie" : "refusée"}`,
     "",
-    `Jeu : ${configuration.jeu} (${mesures.cas} conversations) · tri : \`${configuration.modeleTri}\`, \`${configuration.promptTri}\` (${configuration.empreintePromptTri})${configuration.commit ? ` · commit ${configuration.commit}` : ""}`,
+    `Jeu : ${configuration.jeu} (${mesures.cas} conversations) · tri : \`${configuration.modeleTri}\` en effort ${configuration.effortTri ?? "low"}, \`${configuration.promptTri}\` (${configuration.empreintePromptTri})${configuration.commit ? ` · commit ${configuration.commit}` : ""}`,
     "",
     "Le plancher bloque une régression ; l’objectif se poursuit.",
     "",

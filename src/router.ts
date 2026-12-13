@@ -91,5 +91,5 @@ export function consigneDeSuite(suite: Suite): string | undefined {
     return `Une réclamation vient d’être ouverte pour ce client, dossier ${suite.dossier} : elle est instruite, puis un conseiller de la boutique la tranche et lui écrit. Dis-le au client avec ce numéro de dossier, sans annoncer de décision ni de délai, et sans lui redemander ce qu’il a déjà donné.`;
   }
   if (suite.type !== "conseiller") return undefined;
-  return "Cette demande vient d’être transmise à un conseiller de la boutique, avec un résumé. Dis-le au client, sans lui redemander ce qu’il a déjà donné.";
+  return "Cette demande vient d’être transmise à un conseiller de la boutique, avec un résumé. Dis-le au client, sans lui redemander ce qu’il a déjà donné, et sans annoncer ce que le conseiller décidera ou proposera.";
 }

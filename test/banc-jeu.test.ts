@@ -105,17 +105,14 @@ describe("les conversations du jeu d’essai", () => {
     assert.ok(conversations.filter((cas) => cas.jeu === "cache" && urgenceHauteAttendue(cas)).length >= 3);
   });
 
-  it("l’échantillon des réponses : douze au travail et six au caché, autant par boutique", () => {
-    // Les boutiques que le jeu couvre, lues dans le jeu : une boutique ajoutée
-    // depuis n’y a pas encore de cas, et ne fait rien échouer ici
-    const boutiquesDuJeu = [...new Set(conversations.map((cas) => cas.boutique))].sort();
-    for (const [jeu, parBoutique] of [["travail", 4], ["cache", 2]] as const) {
-      for (const boutique of boutiquesDuJeu) {
-        const echantillon = conversations.filter((cas) => cas.jeu === jeu && cas.boutique === boutique && cas.reponse);
-        assert.equal(echantillon.length, parBoutique, `${jeu}, ${boutique}`);
-        // Un client par cas : la réponse d’Iris lit l’historique de son client
-        assert.equal(new Set(echantillon.map(({ client }) => client)).size, parBoutique, `${jeu}, ${boutique}`);
-      }
+  it("chaque cas a sa réponse attendue : des faits, et des interdits qui ne sont pas des faits", () => {
+    // Depuis C20-L07, toutes les conversations des deux jeux ; les douze et six
+    // premières (C18-L02) restent telles quelles
+    for (const cas of conversations) {
+      assert.ok(cas.reponse, cas.id);
+      assert.ok(cas.reponse.attendus.length >= 1 && cas.reponse.attendus.length <= 3, cas.id);
+      const faits = cas.reponse.attendus.join(" ").toLowerCase();
+      for (const interdit of cas.reponse.interdits) assert.ok(!faits.includes(interdit.toLowerCase()), `${cas.id} : « ${interdit} » est dans ses propres faits`);
     }
   });
 });

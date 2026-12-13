@@ -124,14 +124,18 @@ function indexer(boutique: string) {
 
 // Une recherche locale, sans API : chaque fiche reçoit un point par mot de la
 // question qu’elle contient, deux s’il figure dans son nom. Rend les meilleures.
-export function chercherProduits(boutique: string, question: string, nombre = 5): Produit[] {
+// Une relance (« Et il marche avec les cartouches à percer ? ») ne nomme pas le
+// produit : le dernier échange de la conversation, passé en contexte, compte
+// aussi, pour moitié (C20-L07). Les messages plus anciens n’entrent pas.
+export function chercherProduits(boutique: string, question: string, nombre = 5, contexte = ""): Produit[] {
   const recherches = [...new Set(mots(question))];
+  const duContexte = [...new Set(mots(contexte))];
+  const points = (mot: string, dansLeNom: Set<string>, dansLaFiche: Set<string>) => (dansLeNom.has(mot) ? 2 : dansLaFiche.has(mot) ? 1 : 0);
   return indexer(boutique)
     .map(({ produit, dansLeNom, dansLaFiche }) => {
-      const score = recherches.reduce(
-        (total, mot) => total + (dansLeNom.has(mot) ? 2 : dansLaFiche.has(mot) ? 1 : 0),
-        0,
-      );
+      const score =
+        recherches.reduce((total, mot) => total + points(mot, dansLeNom, dansLaFiche), 0) +
+        duContexte.reduce((total, mot) => total + points(mot, dansLeNom, dansLaFiche) / 2, 0);
       return { produit, score };
     })
     .filter(({ score }) => score > 0)
@@ -139,6 +143,14 @@ export function chercherProduits(boutique: string, question: string, nombre = 5)
     .slice(0, nombre)
     .map(({ produit }) => produit);
 }
+
+// Le contexte d’une recherche : le dernier échange de la conversation, la
+// question du client et la réponse d’Iris qui précèdent la nouvelle question
+export const dernierEchange = (precedents: { content: string }[]): string =>
+  precedents
+    .slice(-2)
+    .map(({ content }) => content)
+    .join("\n");
 
 // Une fiche en bloc search_result : sa source (l’adresse de la fiche), son
 // titre, et son texte en blocs, le plus petit passage que Claude puisse citer

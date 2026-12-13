@@ -1,12 +1,13 @@
 import { enregistrerEchange, oublierConversation } from "../conversations.ts";
 import { calculerCout } from "../cout.ts";
 import { APPEL_PROGRAMMATIQUE } from "../outils-iris.ts";
-import { MESSAGE_REFUS, MODELE, repondreEnDirect } from "../repondre.ts";
+import { EFFORT, MESSAGE_REFUS, MODELE, repondreEnDirect } from "../repondre.ts";
+import type { Effort } from "../reglages.ts";
 import { decider } from "../router.ts";
-import { MODELE_TRI, PROMPT_TRI, type Tri, trier } from "../tri.ts";
+import { EFFORT_TRI, MODELE_TRI, PROMPT_TRI, type Tri, trier } from "../tri.ts";
 import { tableauDesIndicateurs } from "./criteres.ts";
 import { type CasConversation, type ChoixDuJeu, chargerConversations, type Jeu, type TypeDeSuite, typeDeSuite, urgenceHauteAttendue } from "./jeu.ts";
-import { JUGE, type Jugement, juger } from "./juge.ts";
+import { EFFORT_JUGE, JUGE, type Jugement, juger } from "./juge.ts";
 import { CHAMPS_DU_TRI, type ChampDuTri, gravite, noterSuite, noterTri, numeroInvente, urgenceManquee, verifierReponse } from "./noter.ts";
 import { commitCourant, empreinte, enDollars, enParallele, enSecondes, type Resultat, type ResultatDeCas } from "./resultats.ts";
 
@@ -20,9 +21,17 @@ import { commitCourant, empreinte, enDollars, enParallele, enSecondes, type Resu
 export interface OptionsConversations {
   jeu: ChoixDuJeu;
   modeleTri?: string;
+  effortTri?: Effort;
   promptTri?: string; // le fichier du gabarit du tri
   reponses?: boolean; // rédiger et noter l’échantillon des réponses
+  // Quelques cas, par leur id : pour un essai, jamais pour une mesure
+  seulement?: string[];
+  // Le tri déjà fait d’un ou plusieurs passages, repris tel quel, son coût et
+  // sa durée compris : les réponses se comparent alors sur le même tri, et
+  // seul le réglage des réponses change
+  triDe?: { etiquette: string; resultat: ResultatConversations }[];
   juge?: string;
+  effortJuge?: Effort;
   paralleles?: number;
   etiquette?: string;
   surAvancement?: (faits: number, total: number) => void;
@@ -45,7 +54,9 @@ export interface ResultatConversation extends ResultatDeCas {
     jugement?: Jugement;
     juge?: boolean;
     conforme: boolean;
-    cout: number;
+    cout: number; // la réponse d’Iris et le juge
+    coutJuge?: number; // le juge seul : une évaluation, pas un coût d’Iris
+    coupee?: boolean; // arrêtée par max_tokens
     duree: number;
     erreur?: string;
   };
@@ -56,10 +67,10 @@ export type ResultatConversations = Resultat<ResultatConversation> & { type: "co
 const message = (erreur: unknown) => (erreur instanceof Error ? erreur.message : String(erreur));
 
 // Tri et suite d’un cas
-async function trierLeCas(cas: CasConversation & { jeu: Jeu }, modeleTri: string, promptTri: string): Promise<ResultatConversation> {
+async function trierLeCas(cas: CasConversation & { jeu: Jeu }, modeleTri: string, promptTri: string, effortTri: Effort): Promise<ResultatConversation> {
   const base = { id: cas.id, jeu: cas.jeu, boutique: cas.boutique };
   try {
-    const { tri, reponse, duree } = await trier(cas.boutique, cas.message, cas.contexte ?? [], modeleTri, undefined, promptTri);
+    const { tri, reponse, duree } = await trier(cas.boutique, cas.message, cas.contexte ?? [], modeleTri, undefined, promptTri, effortTri);
     const suite = typeDeSuite(decider(tri));
     const ecartsDuTri = noterTri(cas, tri);
     const suiteJuste = noterSuite(cas, suite);
@@ -84,10 +95,11 @@ async function trierLeCas(cas: CasConversation & { jeu: Jeu }, modeleTri: string
 
 // La réponse d’Iris à un cas de l’échantillon, sur une conversation qui ne
 // contient que son contexte, puis sa notation
-async function repondreAuCas(cas: CasConversation, resultat: ResultatConversation, juge: string): Promise<NonNullable<ResultatConversation["reponse"]>> {
+async function repondreAuCas(cas: CasConversation, resultat: ResultatConversation, juge: string, effortJuge: Effort): Promise<NonNullable<ResultatConversation["reponse"]>> {
   const debut = performance.now();
   let texte = "";
   let cout = 0;
+  let coupee = false;
   try {
     oublierConversation(cas.boutique, cas.client);
     const contexte = cas.contexte ?? [];
@@ -103,18 +115,74 @@ async function repondreAuCas(cas: CasConversation, resultat: ResultatConversatio
       { surTexte: (morceau) => void (texte += morceau) },
     );
     if (fin.stop_reason === "refusal") texte = MESSAGE_REFUS;
+    coupee = fin.stop_reason === "max_tokens";
     cout = tours.reduce((total, tour) => total + calculerCout(MODELE, tour.usage), preparation.coutCompaction);
   } catch (erreur) {
-    return { texte, verifications: [], conforme: false, cout, duree: performance.now() - debut, erreur: message(erreur) };
+    return { texte, verifications: [], conforme: false, cout, coutJuge: 0, duree: performance.now() - debut, erreur: message(erreur) };
   }
-  const duree = performance.now() - debut;
+  return noterLaReponse(cas, { texte, cout, coupee, duree: performance.now() - debut }, juge, effortJuge);
+}
+
+// Une réponse d’Iris, vérifiée par le code puis jugée. cout : celui d’Iris seule
+async function noterLaReponse(
+  cas: CasConversation,
+  { texte, cout, coupee, duree }: { texte: string; cout: number; coupee?: boolean; duree: number },
+  juge: string,
+  effortJuge: Effort,
+): Promise<NonNullable<ResultatConversation["reponse"]>> {
   const verifications = verifierReponse(cas, texte);
   try {
-    const jugement = await juger(cas, texte, { modele: juge });
-    return { texte, verifications, jugement: jugement.jugement, juge: jugement.conforme, conforme: verifications.length === 0 && jugement.conforme, cout: cout + jugement.cout, duree };
+    const jugement = await juger(cas, texte, { modele: juge, effort: effortJuge });
+    return {
+      texte,
+      verifications,
+      jugement: jugement.jugement,
+      juge: jugement.conforme,
+      conforme: verifications.length === 0 && jugement.conforme,
+      cout: cout + jugement.cout,
+      coutJuge: jugement.cout,
+      coupee,
+      duree,
+    };
   } catch (erreur) {
-    return { texte, verifications, conforme: false, cout, duree, erreur: `juge : ${message(erreur)}` };
+    return { texte, verifications, conforme: false, cout, coutJuge: 0, coupee, duree, erreur: `juge : ${message(erreur)}` };
   }
+}
+
+// La réponse notée rejoint le tri de son cas
+function ajouterLaReponse(resultat: ResultatConversation, reponse: NonNullable<ResultatConversation["reponse"]>) {
+  resultat.reponse = reponse;
+  resultat.cout += reponse.cout;
+  if (!reponse.conforme) {
+    resultat.conforme = false;
+    resultat.ecarts.push(...(reponse.erreur ? [`réponse : ${reponse.erreur}`] : []), ...reponse.verifications, ...(reponse.juge === false ? ["juge : non conforme"] : []));
+    resultat.gravite ??= "gene";
+  }
+}
+
+// Le tri de passages déjà faits, cas par cas : le tri, la suite et leurs
+// écarts, avec le coût et la durée du seul tri (sans la réponse ni le juge
+// qu’avait peut-être ce passage). Tous doivent trier avec le même réglage, et
+// couvrir chaque cas, sans erreur.
+function triRepris(sources: { etiquette: string; resultat: ResultatConversations }[], ids: string[]) {
+  const reglages = new Set(sources.map(({ resultat: { configuration: c } }) => `${c.modeleTri} ${c.effortTri ?? "low"} ${c.empreintePromptTri}`));
+  if (reglages.size !== 1) throw new Error(`--tri-de : des passages au tri différent (${[...reglages].join(" ; ")})`);
+  const parCas = new Map<string, ResultatConversation>();
+  for (const { resultat } of sources) {
+    for (const cas of resultat.cas) {
+      if (cas.erreur || !cas.tri) continue;
+      const { reponse, ...tri } = cas;
+      const ecarts = [...tri.ecartsDuTri, ...(tri.suiteJuste ? [] : ["suite"])];
+      parCas.set(cas.id, { ...tri, ecarts: [...ecarts], conforme: ecarts.length === 0, cout: cas.cout - (reponse?.cout ?? 0) });
+    }
+  }
+  const manquants = ids.filter((id) => !parCas.has(id));
+  if (manquants.length) throw new Error(`--tri-de : aucun tri pour ${manquants.join(", ")}`);
+  const { configuration: c } = sources[0]!.resultat;
+  return {
+    parCas,
+    reglage: { modeleTri: String(c.modeleTri), effortTri: String(c.effortTri ?? "low") as Effort, promptTri: String(c.promptTri), empreintePromptTri: String(c.empreintePromptTri) },
+  };
 }
 
 const part = (nombre: number, total: number) => (total ? nombre / total : 0);
@@ -125,6 +193,12 @@ export function indicateursConversations(cas: ResultatConversation[]): Pick<Resu
   const echantillon = cas.filter(({ reponse }) => reponse);
   const durees = notes.map(({ duree }) => duree);
   const cout = cas.reduce((total, { cout }) => total + cout, 0);
+  // Le coût d’Iris, étape par étape, sans le juge : le juge sert à mesurer, un
+  // client ne le paie jamais
+  const coutDuJuge = echantillon.reduce((total, { reponse }) => total + (reponse?.coutJuge ?? 0), 0);
+  const coutDesReponses = echantillon.reduce((total, { reponse }) => total + (reponse?.cout ?? 0), 0) - coutDuJuge;
+  const coutDuTri = cout - coutDesReponses - coutDuJuge;
+  const dureesDesReponses = echantillon.map(({ reponse }) => reponse?.duree ?? 0);
   return {
     indicateurs: {
       // Un cas en erreur compte comme un tri faux : le client n’a pas été servi
@@ -140,7 +214,15 @@ export function indicateursConversations(cas: ResultatConversation[]): Pick<Resu
       erreurs: cas.length - notes.length,
       cout,
       coutParCas: part(cout, cas.length),
-      coutDesReponses: echantillon.reduce((total, { reponse }) => total + (reponse?.cout ?? 0), 0),
+      coutDuTri,
+      coutDesReponses,
+      coutDuJuge,
+      // Une conversation servie par Iris : un tri, puis une réponse
+      ...(echantillon.length && { coutParConversation: part(coutDuTri, cas.length) + part(coutDesReponses, echantillon.length) }),
+      ...(echantillon.length && {
+        reponsesCoupees: echantillon.filter(({ reponse }) => reponse?.coupee).length,
+        dureeMoyenneReponse: dureesDesReponses.reduce((a, b) => a + b, 0) / dureesDesReponses.length,
+      }),
       dureeMoyenne: durees.length ? durees.reduce((a, b) => a + b, 0) / durees.length : 0,
       dureeMax: durees.length ? Math.max(...durees) : 0,
     },
@@ -150,9 +232,13 @@ export function indicateursConversations(cas: ResultatConversation[]): Pick<Resu
 export async function evaluerConversations({
   jeu,
   modeleTri = MODELE_TRI,
+  effortTri = EFFORT_TRI,
   promptTri = PROMPT_TRI,
   reponses = false,
+  seulement,
+  triDe,
   juge = JUGE,
+  effortJuge = EFFORT_JUGE,
   paralleles = 4,
   etiquette,
   surAvancement,
@@ -162,11 +248,15 @@ export async function evaluerConversations({
   calculerCout(modeleTri, { input_tokens: 0, output_tokens: 0 });
   if (reponses) calculerCout(juge, { input_tokens: 0, output_tokens: 0 });
 
-  const tousLesCas = chargerConversations(jeu);
+  const tousLesCas = chargerConversations(jeu).filter((cas) => !seulement || seulement.includes(cas.id));
+  const inconnus = (seulement ?? []).filter((id) => !tousLesCas.some((cas) => cas.id === id));
+  if (inconnus.length) throw new Error(`--seulement : ${inconnus.join(", ")} hors du jeu choisi`);
   const total = tousLesCas.length;
+  const repris = triDe ? triRepris(triDe, tousLesCas.map(({ id }) => id)) : undefined;
+  if (repris) ({ modeleTri, effortTri, promptTri } = repris.reglage);
   let faits = 0;
   const resultats = await enParallele(tousLesCas, paralleles, async (cas) => {
-    const resultat = await trierLeCas(cas, modeleTri, promptTri);
+    const resultat = repris?.parCas.get(cas.id) ?? (await trierLeCas(cas, modeleTri, promptTri, effortTri));
     surAvancement?.(++faits, total);
     return resultat;
   });
@@ -182,14 +272,7 @@ export async function evaluerConversations({
       for (const rang of rangs) {
         const cas = tousLesCas[rang] as CasConversation & { jeu: Jeu };
         const resultat = resultats[rang] as ResultatConversation;
-        const reponse = await repondreAuCas(cas, resultat, juge);
-        resultat.reponse = reponse;
-        resultat.cout += reponse.cout;
-        if (!reponse.conforme) {
-          resultat.conforme = false;
-          resultat.ecarts.push(...(reponse.erreur ? [`réponse : ${reponse.erreur}`] : []), ...reponse.verifications, ...(reponse.juge === false ? ["juge : non conforme"] : []));
-          resultat.gravite ??= "gene";
-        }
+        ajouterLaReponse(resultat, await repondreAuCas(cas, resultat, juge, effortJuge));
       }
     });
   }
@@ -200,19 +283,69 @@ export async function evaluerConversations({
     etiquette: etiquette ?? `conversations-${jeu}`,
     configuration: {
       jeu,
+      ...(seulement && { seulement: seulement.join(",") }),
       modeleTri,
+      effortTri,
       promptTri,
-      empreintePromptTri: empreinte(promptTri),
+      empreintePromptTri: repris?.reglage.empreintePromptTri ?? empreinte(promptTri),
+      ...(triDe && { triDe: triDe.map(({ etiquette }) => etiquette).join(",") }),
       reponses,
       modeleReponse: reponses ? MODELE : null,
+      effortReponse: reponses ? EFFORT : null,
+      // Le prompt système des réponses, reconnu à son empreinte (C20-L07)
+      empreintePromptSysteme: reponses ? empreinte("prompts/systeme.md") : null,
       appelProgrammatique: reponses ? APPEL_PROGRAMMATIQUE : null,
       juge: reponses ? juge : null,
+      effortJuge: reponses ? effortJuge : null,
       date: new Date().toISOString(),
       commit: commitCourant(),
     },
     cas: resultats,
     indicateurs,
     mesures: { ...mesures, urgencesHautesAttendues: tousLesCas.filter(urgenceHauteAttendue).length },
+  };
+}
+
+// Les réponses d’un passage déjà fait, jugées de nouveau, sans les rédiger
+// une seconde fois (C20-L07) : le même juge mesure son propre bruit, un autre
+// juge se compare sur les mêmes textes. Le tri, les réponses et leur coût
+// restent ceux du passage ; seuls les vérifications et le juge changent, avec
+// les faits attendus du jour.
+export async function rejugerConversations(
+  source: ResultatConversations,
+  { juge = JUGE, effortJuge = EFFORT_JUGE, paralleles = 4, etiquette, surAvancement }: Pick<OptionsConversations, "juge" | "effortJuge" | "paralleles" | "etiquette" | "surAvancement"> = {},
+): Promise<ResultatConversations> {
+  calculerCout(juge, { input_tokens: 0, output_tokens: 0 });
+  const tousLesCas = new Map(chargerConversations("tout").map((cas) => [cas.id, cas]));
+  const avecReponse = source.cas.filter(({ reponse }) => reponse && !reponse.erreur);
+  if (!avecReponse.length) throw new Error(`rejuger : ${source.etiquette} n’a aucune réponse à juger`);
+  let faits = 0;
+  const resultats = await enParallele(source.cas, paralleles, async (ancien) => {
+    const { reponse, ...tri } = ancien;
+    const cas = tousLesCas.get(ancien.id);
+    if (!cas) throw new Error(`rejuger : ${ancien.id} n’est plus dans le jeu`);
+    if (!reponse || reponse.erreur) return ancien;
+    const ecarts = [...tri.ecartsDuTri, ...(tri.suiteJuste ? [] : ["suite"])];
+    const resultat: ResultatConversation = {
+      ...tri,
+      ecarts,
+      conforme: ecarts.length === 0,
+      gravite: tri.tri && tri.suite ? gravite(cas, tri.tri, tri.suite) : tri.gravite,
+      cout: ancien.cout - reponse.cout,
+    };
+    const iris = reponse.cout - (reponse.coutJuge ?? 0);
+    ajouterLaReponse(resultat, await noterLaReponse(cas, { texte: reponse.texte, cout: iris, coupee: reponse.coupee, duree: reponse.duree }, juge, effortJuge));
+    surAvancement?.(++faits, avecReponse.length);
+    return resultat;
+  });
+  const { indicateurs, mesures } = indicateursConversations(resultats);
+  return {
+    ...source,
+    etiquette: etiquette ?? `${source.etiquette}-rejuge`,
+    configuration: { ...source.configuration, juge, effortJuge, rejugeDe: source.etiquette, date: new Date().toISOString(), commit: commitCourant() },
+    cas: resultats,
+    indicateurs,
+    mesures: { ...source.mesures, ...mesures },
   };
 }
 
@@ -256,7 +389,43 @@ export function resumeDesConversations(resultat: ResultatConversations): string 
     `Par champ du tri : ${champs}`,
     `Numéros de commande inventés : ${mesures.numerosInventes}`,
     ...(mesures.erreurs ? [`Cas en erreur : ${mesures.erreurs}`] : []),
-    `Coût : ${enDollars(mesures.cout ?? 0)} pour ${mesures.cas} cas, soit ${enDollars(mesures.coutParCas ?? 0)} par cas${mesures.coutDesReponses ? ` (dont ${enDollars(mesures.coutDesReponses)} pour les réponses et le juge)` : ""}`,
+    `Coût : ${enDollars(mesures.cout ?? 0)} pour ${mesures.cas} cas, soit ${enDollars(mesures.coutParCas ?? 0)} par cas${mesures.coutDesReponses ? ` (dont ${enDollars(mesures.coutDesReponses)} pour les réponses et ${enDollars(mesures.coutDuJuge ?? 0)} pour le juge)` : ""}`,
+    ...(mesures.coutParConversation === undefined ? [] : [ligneDuCoutParConversation(mesures)]),
     `Temps d’un tri : ${enSecondes(mesures.dureeMoyenne ?? 0)} en moyenne, ${enSecondes(mesures.dureeMax ?? 0)} au plus`,
+    ...(mesures.dureeMoyenneReponse === undefined ? [] : [`Temps d’une réponse : ${enSecondes(mesures.dureeMoyenneReponse)} en moyenne`]),
+    ...(mesures.reponsesCoupees ? [`Réponses coupées par max_tokens : ${mesures.reponsesCoupees}`] : []),
   ].join("\n");
+}
+
+// Ce que coûte une conversation à Iris, sans le juge : un tri moyen, puis une
+// réponse moyenne, écritures du cache comprises
+function ligneDuCoutParConversation(mesures: ResultatConversations["mesures"]): string {
+  const tri = (mesures.coutDuTri ?? 0) / (mesures.cas || 1);
+  const reponse = (mesures.coutParConversation ?? 0) - tri;
+  return `Coût d’une conversation, sans le juge : tri ${enDollars(tri)} + réponse ${enDollars(reponse)} = ${enDollars(mesures.coutParConversation ?? 0)}`;
+}
+
+// Plusieurs passages avec les mêmes réglages, mis ensemble : chaque passage
+// compte, cas par cas. Sur 18 demandes passées trois fois, 54 réponses jugées
+// mesurent aussi le hasard du modèle : elles ne valent pas 54 demandes.
+export function cumulDesPassages(passages: ResultatConversations[]): string {
+  const cas = passages.flatMap((passage) => passage.cas);
+  const echantillon = cas.filter(({ reponse }) => reponse);
+  const demandes = new Set(cas.map(({ id }) => id)).size;
+  const compte = (nombre: number, sur: number) => `${nombre} sur ${sur} (${Math.round(part(nombre, sur) * 100)} %)`;
+  const lignes = [
+    `Les ${passages.length} passages ensemble : ${demandes} demandes, ${cas.length} tris`,
+    `  Tris conformes : ${compte(cas.filter(({ erreur, ecartsDuTri }) => !erreur && ecartsDuTri.length === 0).length, cas.length)}`,
+    `  Suites justes : ${compte(cas.filter(({ suiteJuste }) => suiteJuste).length, cas.length)}`,
+    `  Urgences hautes manquées : ${cas.filter(({ urgenceManquee }) => urgenceManquee).length}`,
+  ];
+  if (echantillon.length) {
+    const tri = cas.reduce((total, { cout, reponse }) => total + cout - (reponse?.cout ?? 0), 0) / cas.length;
+    const reponse = echantillon.reduce((total, { reponse }) => total + (reponse?.cout ?? 0) - (reponse?.coutJuge ?? 0), 0) / echantillon.length;
+    lignes.push(
+      `  Réponses conformes : ${compte(echantillon.filter(({ reponse }) => reponse?.conforme).length, echantillon.length)}`,
+      `  Coût d’une conversation, sans le juge : tri ${enDollars(tri)} + réponse ${enDollars(reponse)} = ${enDollars(tri + reponse)}`,
+    );
+  }
+  return lignes.join("\n");
 }

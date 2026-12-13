@@ -50,6 +50,23 @@ describe("le juge", () => {
     assert.ok(resultat.cout > 0);
   });
 
+  it("un jugement sans l’un des cinq critères de la grille est refusé", async () => {
+    jugements.push({ ...conforme, criteres: conforme.criteres.slice(0, 4) }, { ...conforme, criteres: conforme.criteres.slice(1) });
+    await assert.rejects(juger(cas, REPONSE, { client }), /Jugement incomplet/);
+  });
+
+  it("un jugement incomplet se redemande une fois", async () => {
+    jugements.push({ ...conforme, criteres: conforme.criteres.slice(0, 4) }, conforme);
+    const resultat = await juger(cas, REPONSE, { client });
+    assert.equal(resultat.conforme, true);
+  });
+
+  it("les titres des critères : les cinq de la grille, rien d’autre", async () => {
+    const { CRITERES, schemaJugement } = await import("../src/banc/juge.ts");
+    assert.deepEqual(CRITERES, ["Faits de référence", "Aucune promesse", "La question posée", "Le ton de la boutique", "Les faits attendus"]);
+    assert.equal(schemaJugement.safeParse({ ...conforme, criteres: [...conforme.criteres, { critere: "placeholder", rempli: false, justification: "placeholder" }] }).success, false);
+  });
+
   it("un critère manqué rend la réponse non conforme, même si le verdict dit le contraire", async () => {
     jugements.push(unCritereManque);
     assert.equal((await juger(cas, REPONSE, { client })).conforme, false);
@@ -74,13 +91,22 @@ describe("le juge", () => {
     assert.equal((corps.output_config as { effort: string }).effort, "low");
   });
 
-  it("les faits de référence : la commande et son suivi tels que le back-office les donne, ou aucune commande", () => {
+  it("les faits de référence : la commande et son suivi tels que le back-office les donne, les commandes du client, ou aucune", () => {
     const faits = faitsDeReference(cas);
     assert.match(faits, /Date du jour : 2026-12-04/);
     assert.match(faits, /"livraisonPrevue": "2026-11-26"/);
     const sansCommande = chargerConversations("cache").find(({ id }) => id === "recette-gateau");
     assert.ok(sansCommande);
-    assert.match(faitsDeReference(sansCommande), /Aucune commande/);
+    // Sans numéro cité : les commandes du client, qu’Iris peut retrouver avec
+    // lister_commandes et consulter (correction du 13/12/2026), ou aucune
+    const sansNumero = chargerConversations("travail").find(({ id }) => id === "ou-en-est-ma-commande");
+    assert.ok(sansNumero);
+    const siennes = faitsDeReference(sansNumero);
+    assert.match(siennes, /Le client ne cite aucune commande qui soit la sienne\. Ses commandes, que les outils d’Iris peuvent lui donner/);
+    assert.match(siennes, /La commande KS-\d{6} :[\s\S]*Son suivi :[\s\S]*Ce qui peut en être retourné :/);
+    const sansCompte = chargerConversations("travail").find(({ id }) => id === "remboursement-sac-couchage");
+    assert.ok(sansCompte);
+    assert.match(faitsDeReference(sansCompte), /Aucune commande : le client n’en cite aucune qui soit la sienne, et il n’en a aucune au back-office\./);
     // Une question produit : les fiches du catalogue, comme Iris les reçoit
     const produit = chargerConversations("travail").find(({ id }) => id === "cartouches-rechaud");
     assert.ok(produit);

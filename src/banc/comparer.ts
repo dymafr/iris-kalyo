@@ -8,8 +8,12 @@ import { enDollars, enSecondes, type Resultat } from "./resultats.ts";
 
 // Ce qui ne compte pas comme un réglage : le moment du passage, le chemin du
 // prompt (son empreinte dit s’il a changé), le jeu (il a son avertissement) et
-// le commit, qui change à chaque modification du projet : le résultat le garde
-const HORS_REGLAGES = new Set(["date", "promptTri", "jeu", "commit"]);
+// le commit, qui change à chaque modification du projet : le résultat le garde.
+// Quelques cas choisis (--seulement) ne sont pas un réglage non plus : ils
+// changent les cas mesurés, comme le jeu, et ont leur avertissement. Le passage
+// dont un résultat rejugé reprend les réponses (rejugeDe) non plus : ce qui les
+// distingue, le modèle ou l’effort des réponses, apparaît déjà
+const HORS_REGLAGES = new Set(["date", "promptTri", "jeu", "commit", "seulement", "rejugeDe"]);
 
 export interface Comparaison {
   type: Resultat["type"];
@@ -32,6 +36,9 @@ export function comparer(a: Resultat, b: Resultat): Comparaison {
   const avertissements: string[] = [];
   if (a.configuration.jeu !== b.configuration.jeu) {
     avertissements.push(`Les jeux diffèrent (${a.configuration.jeu}, ${b.configuration.jeu}) : les indicateurs ne portent pas sur les mêmes cas.`);
+  }
+  if ((a.configuration.seulement ?? null) !== (b.configuration.seulement ?? null)) {
+    avertissements.push("Les cas mesurés diffèrent (--seulement) : les indicateurs ne portent pas sur les mêmes cas.");
   }
   if (reglages.length > 1) {
     avertissements.push(`${reglages.length} réglages changent à la fois : un changement à la fois, pour savoir lequel produit l’écart.`);

@@ -146,6 +146,7 @@ git switch chapitre-06
 | C20-L03 | `npm run facture -- 2026-11 --simulation` (la facture de chaque boutique pour le mois simulé : chat, réclamations, part de la nuit, marge et forfait de Kalyo, et le rapprochement avec le coût de l’espace de travail), `npm run facture -- 2026-12` (le même code sur les vraies sessions du mois ; sans clé Admin, pas de rapprochement) |
 | C20-L04 | `npm run alertes -- 2026-11 --simulation` (le tableau de bord du mois simulé : conversations, coût par conversation et son évolution sur 7 jours, réclamations, dépense et projection de chaque boutique, état des nuits ; les alertes déposées dans `donnees/envois/`), `npm run conseiller -- --simulation` puis l’onglet Tableau de bord, et `npm run alertes` (le mois en cours, sur les vraies données) |
 | C20-L05 | dans la Console, l’espace de travail `iris-production` (limite de dépense, notification par e-mail, limites de débit d’Opus 5.5 et de Haiku 5.5) et le compte de service `iris-production` ; `npm run production -- avant --simulation` (la liste de contrôle avant le déploiement : boutiques, version épinglée, nuit, barrière, débits ; code de sortie 1 s’il reste un point à corriger), puis sur le VPS `./remplacer-cle.sh iris < fichier` et `docker compose exec iris npm run production -- en-ligne` (la clé, son espace, ses ressources) |
+| C20-L07 | `npm run banc -- conversations` avec `--modele-tri`, `--effort-tri` puis `--reglage qualite` (le tri, palier par palier), `npm run banc -- conversations --reponses --tri-de <passage>` avec `--effort-reponse` (les réponses sur un même tri), `npm run banc -- comparer`, la confirmation sur le jeu caché, et `npm run banc -- barriere --reglage qualite` |
 
 ## Les conversations
 
@@ -1470,7 +1471,7 @@ retourné, tels que le back-office les calcule, ou les fiches du catalogue.
 
 Chaque passage écrit son résultat dans `banc/resultats/` (ignoré par Git) :
 la configuration (modèle et prompt du tri avec son empreinte, modèle des
-réponses, juge, jeu, date, commit), un résultat par cas et les indicateurs.
+réponses et empreinte de `prompts/systeme.md`, juge, jeu, date, commit), un résultat par cas et les indicateurs.
 
 Avant de croire le juge, on le calibre : `banc/etiquettes.json` reçoit les
 réponses de l’échantillon d’un premier passage réel, recopiées telles
@@ -1504,8 +1505,8 @@ commandes avec `lister_commandes`.
 
 `comparer` (`src/banc/comparer.ts`) lit deux résultats, par leur chemin ou par
 leur étiquette (le plus récent de `banc/resultats/` qui la porte). Il dit ce qui
-change dans la configuration (le prompt du tri se reconnaît à son empreinte, pas
-à son chemin), et avertit si plus d’un réglage change à la fois ou si les jeux
+change dans la configuration (le prompt du tri et le prompt système des réponses
+se reconnaissent à leur empreinte, pas à leur chemin), et avertit si plus d’un réglage change à la fois ou si les jeux
 diffèrent : un changement à la fois, sur le même jeu, sinon on ne sait pas ce
 qui a produit l’écart. Puis les indicateurs côte à côte avec leur écart, le
 coût et le temps, les cas gagnés (✗ → ✓) et perdus (✓ → ✗) avec leurs écarts, et
@@ -2014,3 +2015,77 @@ Caddy ni couper le serveur MCP.
 Le back-office du conseiller reste interne, sur le réseau de Kalyo : il n’est pas
 sur le VPS. En production, une réclamation que le chat ne peut pas lui confier
 reste transmise au conseiller, sans dossier (`src/escalade.ts`).
+
+### La qualité sans compter
+
+Le modèle et l’effort de chaque étape se règlent sans toucher au code
+(`src/reglages.ts`) :
+
+| Variable | Étape | Par défaut |
+| --- | --- | --- |
+| `IRIS_REGLAGE` | les deux : `economique` ou `qualite` | `economique` |
+| `IRIS_MODELE_TRI`, `IRIS_EFFORT_TRI` | le tri | `claude-haiku-5-5`, `low` |
+| `IRIS_MODELE_REPONSE`, `IRIS_EFFORT` | les réponses | `claude-opus-5-5`, `low` |
+
+`economique` est le réglage d’Iris jusqu’ici ; `qualite` met le tri sur Claude
+Opus 5.5 en effort élevé et garde les réponses sur Claude Opus 5.5 en effort bas :
+au banc, l’effort moyen des réponses n’a rien gagné de mesurable (C20-L07). Une variable change une seule valeur du réglage
+choisi. Un modèle sans prix connu ou un effort mal écrit arrête le programme au
+chargement, avant tout appel. Au-dessus de l’effort bas, `max_tokens` passe à
+16 000 : la réflexion compte dans la sortie.
+
+Le banc prend les mêmes réglages en options : `--reglage`, `--modele-tri`,
+`--effort-tri`, `--modele-reponse`, `--effort-reponse`. Chaque résultat garde le
+modèle et l’effort de chaque étape ; `comparer` les montre quand ils changent.
+
+```bash
+# Le tri, un palier à la fois, sur le jeu de travail
+npm run banc -- conversations --effort-tri medium --etiquette haiku-moyen
+npm run banc -- conversations --modele-tri claude-sonnet-5-5 --etiquette sonnet-bas
+npm run banc -- conversations --reglage qualite --etiquette opus-eleve
+npm run banc -- comparer haiku-bas opus-eleve
+# Les réponses, sur le tri d’un passage déjà fait : seul l’effort change
+npm run banc -- conversations --reponses --tri-de opus-eleve --etiquette reponses-bas
+npm run banc -- conversations --reponses --tri-de opus-eleve --effort-reponse high --etiquette reponses-eleve
+npm run banc -- comparer reponses-bas reponses-eleve
+# Le réglage retenu, confirmé une fois sur le jeu caché
+npm run banc -- conversations --jeu cache --reglage qualite --reponses --etiquette cache-qualite
+```
+
+`--tri-de <passage>[,<passage>]` reprend le tri de passages déjà faits, cas par
+cas, avec son coût et sa durée : les réponses se comparent sur le même tri, et
+le tri ne se repaie pas. `--seulement <id>,<id>` ne passe que quelques cas, pour
+un essai : jamais pour une mesure.
+
+Le résumé d’un passage avec réponses sépare le coût d’Iris de celui du juge, et
+donne le coût d’une conversation : un tri moyen plus une réponse moyenne,
+écritures du cache comprises, sans le juge, qu’un client ne paie jamais.
+
+Depuis cette leçon, chacune des cent conversations du banc a sa réponse
+attendue : les faits des 82 qui n’en avaient pas ont été écrits le 13 décembre
+2026 d’après le back-office, les documents des boutiques et la grille, avant
+toute réponse d’Iris, puis relus. Le juge garde son modèle, son effort et sa
+grille ; quand le client ne cite aucune commande, il reçoit désormais les
+commandes que les outils d’Iris peuvent lui donner, au lieu de « aucune
+commande ». Sa sortie n’accepte plus que les cinq critères de la grille, chacun
+une fois : un jugement incomplet se redemande une fois, puis compte comme une
+erreur du juge.
+
+La recherche du catalogue lit aussi le dernier échange de la conversation, pour
+moitié (`chercherProduits`, `src/catalogue.ts`) : une relance comme « Et il
+marche aussi avec les cartouches à percer ? » ne nomme pas le réchaud dont
+parlait Iris, et seules des cartouches revenaient. Les messages plus anciens
+n’entrent pas. Le juge reçoit les fiches de la même recherche.
+
+`npm run banc -- rejuger <passage>` juge de nouveau les réponses gardées d’un
+passage, sans les rédiger : avec le même juge et `--repetitions 2`, il mesure
+le bruit du juge ; avec `--juge <id>` et `--effort-juge <effort>`, il compare un
+autre juge sur les mêmes textes. Un juge plus fort (`--juge claude-opus-5-5
+--effort-juge high`) rejuge toutes les séries comparées, la base comprise, sans
+jamais rédiger de nouveau leurs réponses.
+
+Pour passer la production au réglage `qualite` : la barrière d’abord, avec lui
+(`npm run banc -- barriere --reglage qualite`), puis `IRIS_REGLAGE=qualite` dans
+le `.env` du VPS et `docker compose up -d --no-deps iris`. `npm run production
+-- avant` refuse une barrière passée avec un autre tri que celui du réglage
+déployé, et lit les limites de débit de chaque modèle d’Iris, une fois chacun.

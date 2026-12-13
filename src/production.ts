@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { WorkspaceRateLimit } from "@anthropic-ai/sdk/resources/organization/workspaces/rate-limits";
 import { lireIdentifiants } from "./agent-gere.ts";
 import { verdictDeLaBarriere } from "./banc/barriere.ts";
+import { REGLAGE, type Reglage } from "./reglages.ts";
 import type { ResultatConversations } from "./banc/conversations.ts";
 import { commitCourant } from "./banc/resultats.ts";
 import { chargerBoutique, listerBoutiques, verifierBoutique } from "./boutiques.ts";
@@ -76,9 +77,10 @@ export function controlerCles(env: NodeJS.ProcessEnv = process.env): Point[] {
   return points;
 }
 
-// La barrière du banc, franchie sur le commit à déployer : son dernier passage
-// sur le poste (npm run banc -- barriere)
-export function controlerBarriere(dossier = "banc/resultats", commit = commitCourant()): Point {
+// La barrière du banc, franchie sur le commit à déployer et avec le tri qui
+// sera déployé : son dernier passage sur le poste (npm run banc -- barriere,
+// avec le même IRIS_REGLAGE). Avant C20-L07, l’effort du tri était toujours bas.
+export function controlerBarriere(dossier = "banc/resultats", commit = commitCourant(), reglage: Pick<Reglage, "modeleTri" | "effortTri"> = REGLAGE): Point {
   const libelle = "Barrière du banc franchie";
   const fichiers = existsSync(dossier) ? readdirSync(dossier).filter((nom) => nom.endsWith("-barriere.json")).sort() : [];
   const dernier = fichiers.at(-1);
@@ -88,6 +90,10 @@ export function controlerBarriere(dossier = "banc/resultats", commit = commitCou
   const mesure = resultat.configuration.commit;
   if (!franchie) return aCorriger(libelle, `${dernier} : barrière refusée`);
   if (commit && mesure !== commit) return aCorriger(libelle, `${dernier} mesure ${mesure ?? "un commit inconnu"}, pas ${commit}`);
+  const { modeleTri, effortTri = "low" } = resultat.configuration as { modeleTri?: string; effortTri?: string };
+  if (modeleTri !== reglage.modeleTri || effortTri !== reglage.effortTri) {
+    return aCorriger(libelle, `${dernier} trie avec ${modeleTri} en effort ${effortTri}, pas ${reglage.modeleTri} en effort ${reglage.effortTri}`);
+  }
   return ok(libelle, `${dernier}, commit ${mesure}`);
 }
 
@@ -142,8 +148,9 @@ export async function controlerRessources(client: Anthropic, { fichiers = "fichi
   return points;
 }
 
-// Les modèles d’Iris : celui du tri et celui des réponses
-export const MODELES_IRIS = [MODELE_TRI, MODELE];
+// Les modèles d’Iris : celui du tri et celui des réponses, une seule fois
+// quand c’est le même (IRIS_REGLAGE=qualite : Claude Opus 5.5 aux deux)
+export const MODELES_IRIS = [...new Set([MODELE_TRI, MODELE])];
 
 // Les limites de débit de l’espace de production, par l’API Rate Limits (clé
 // Admin, sur le poste) : chaque modèle d’Iris doit avoir sa limite propre à

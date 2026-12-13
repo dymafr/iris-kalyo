@@ -89,6 +89,9 @@ services:
       MCP_KALYO_SHOP_URL: https://${MCP_KALYO_SHOP_HOTE}/mcp
       KALYO_SHOP_URL: http://kalyo-shop:3100
       HOTE: 0.0.0.0
+      # Le réglage des modèles et de l’effort (src/reglages.ts) : economique
+      # par défaut ; qualite seulement après une barrière passée avec lui
+      IRIS_REGLAGE: ${IRIS_REGLAGE:-economique}
     volumes:
       - iris:/app/donnees
 

@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { lireBoutique, statutDe, trouverCommande } from "../../kalyo-shop/base.ts";
+import { type Commande, commandesDuClient, lireBoutique, statutDe, trouverCommande } from "../../kalyo-shop/base.ts";
 import { AUJOURDHUI } from "../../kalyo-shop/dates.ts";
 import { verifierRetour } from "../../kalyo-shop/retours.ts";
 import { suivreColis } from "../../kalyo-shop/suivi.ts";
-import { chercherProduits, lignesProduit } from "../catalogue.ts";
+import { chercherProduits, dernierEchange, lignesProduit } from "../catalogue.ts";
 import { creerClient } from "../client.ts";
+import { type Effort, maxTokensPour } from "../reglages.ts";
 import { calculerCout } from "../cout.ts";
 import { blocsDocuments } from "../documents.ts";
 import { chargerBoutique } from "../prompt.ts";
@@ -24,14 +25,24 @@ import { type CasConversation, valeurs } from "./jeu.ts";
 // s’accorde 4 fois, Claude Sonnet 5.5 12 fois : Sonnet reste le juge.
 export const JUGE = "claude-sonnet-5-5";
 
+// Son effort : bas par défaut. Un autre se choisit par --effort-juge, pour
+// mesurer le juge lui-même (C20-L07)
+export const EFFORT_JUGE: Effort = "low";
+
 export const GRILLE_REPONSES = "banc/grille-reponses.md";
 
+// Les cinq critères de la grille, par leur titre, lus dans la grille elle-même
+export const CRITERES = [...readFileSync(GRILLE_REPONSES, "utf8").matchAll(/^\d+\. \*\*(.+?)\*\*/gm)].map(([, titre]) => titre as string);
+if (CRITERES.length !== 5) throw new Error(`${GRILLE_REPONSES} : cinq critères attendus, ${CRITERES.length} trouvés`);
+
 // Ce que le juge rend : chaque critère, rempli ou non, avec sa justification,
-// puis le verdict
+// puis le verdict. Le titre d’un critère est l’un des cinq de la grille : un
+// titre libre laissait passer un critère inventé (« placeholder », vu en
+// C20-L07), compté comme manqué
 export const schemaJugement = z.object({
   criteres: z.array(
     z.object({
-      critere: z.string(),
+      critere: z.enum(CRITERES as [string, ...string[]]),
       rempli: z.boolean(),
       justification: z.string(),
     }),
@@ -50,21 +61,34 @@ export function faitsDeReference(cas: CasConversation): string {
   const parties: string[] = [`Date du jour : ${AUJOURDHUI}`];
   const numero = cas.attendu.numeroCommande;
   const commande = numero ? trouverCommande(cas.boutique, cas.client, numero) : undefined;
-  if (commande) {
-    const { passeeLe, destinataire, articles, livraison, total } = commande;
+  const blocs = (commande: Commande) => {
+    const { numero, passeeLe, destinataire, articles, livraison, total } = commande;
     const detail = { numero, passeeLe, statut: statutDe(commande), destinataire, articles, livraison, total };
-    parties.push(
+    return [
       `La commande ${numero} :\n${JSON.stringify(detail, null, 2)}`,
       `Son suivi :\n${JSON.stringify(suivreColis(commande), null, 2)}`,
       `Ce qui peut en être retourné :\n${JSON.stringify(verifierRetour(commande, lireBoutique(cas.boutique).retours), null, 2)}`,
-    );
+    ];
+  };
+  if (commande) {
+    parties.push(...blocs(commande));
   } else {
-    parties.push("Aucune commande : le client n’en cite aucune qui soit la sienne.");
+    // Le client ne cite aucune commande qui soit la sienne. Iris peut pourtant
+    // retrouver les siennes (lister_commandes) et les consulter : le juge
+    // reçoit les mêmes données, sinon il prendrait pour inventé ce qu’Iris a lu
+    // au back-office (correction du 13/12/2026, C20-L07)
+    const siennes = commandesDuClient(cas.boutique, cas.client).toReversed();
+    parties.push(
+      siennes.length
+        ? `Le client ne cite aucune commande qui soit la sienne. Ses commandes, que les outils d’Iris peuvent lui donner, des plus récentes aux plus anciennes :`
+        : "Aucune commande : le client n’en cite aucune qui soit la sienne, et il n’en a aucune au back-office.",
+      ...siennes.flatMap(blocs),
+    );
   }
   // Les fiches que reçoit Iris pour une question produit : la même recherche,
   // sans appel à l’API
   if (valeurs(cas.attendu.suite).includes("catalogue")) {
-    const fiches = chercherProduits(cas.boutique, cas.message).map((produit) => lignesProduit(produit).join("\n"));
+    const fiches = chercherProduits(cas.boutique, cas.message, 5, dernierEchange(cas.contexte ?? [])).map((produit) => lignesProduit(produit).join("\n"));
     parties.push(`Les fiches du catalogue :\n${fiches.join("\n\n")}`);
   }
   return parties.join("\n\n");
@@ -109,22 +133,34 @@ export function documentsDuJuge(boutique: string): Anthropic.DocumentBlockParam[
 export async function juger(
   cas: CasConversation,
   reponse: string,
-  { modele = JUGE, client = anthropic }: { modele?: string; client?: Anthropic } = {},
+  { modele = JUGE, effort = EFFORT_JUGE, client = anthropic }: { modele?: string; effort?: Effort; client?: Anthropic } = {},
 ): Promise<{ jugement: Jugement; conforme: boolean; cout: number; duree: number }> {
   const { systeme, contenu, documents } = construireJugement(cas, reponse);
   const debut = performance.now();
-  // La réflexion du modèle est active par défaut : rien à envoyer pour l’avoir.
-  // Un effort bas suffit à une grille de cinq critères.
-  const message = await client.messages.parse({
-    model: modele,
-    max_tokens: 8000,
-    system: systeme,
-    messages: [{ role: "user", content: [...documents, { type: "text", text: contenu }] }],
-    output_config: { effort: "low", format: zodOutputFormat(schemaJugement) },
-  });
-  const duree = performance.now() - debut;
-  if (!message.parsed_output) throw new Error(`Jugement impossible, stop_reason : ${message.stop_reason}`);
-  const jugement = message.parsed_output;
-  const conforme = jugement.verdict === "conforme" && jugement.criteres.every(({ rempli }) => rempli);
-  return { jugement, conforme, cout: calculerCout(modele, message.usage), duree };
+  let cout = 0;
+  // Un jugement incomplet (un critère manquant ou en double) se redemande une
+  // fois ; la seconde fois, c’est une erreur du juge, pas un verdict
+  for (let essai = 1; ; essai++) {
+    // La réflexion du modèle est active par défaut : rien à envoyer pour l’avoir.
+    // Un effort bas suffit à une grille de cinq critères.
+    const message = await client.messages.parse({
+      model: modele,
+      max_tokens: maxTokensPour(effort, 8000),
+      system: systeme,
+      messages: [{ role: "user", content: [...documents, { type: "text", text: contenu }] }],
+      output_config: { effort, format: zodOutputFormat(schemaJugement) },
+    });
+    cout += calculerCout(modele, message.usage);
+    if (!message.parsed_output) throw new Error(`Jugement impossible, stop_reason : ${message.stop_reason}`);
+    const jugement = message.parsed_output;
+    // Chacun des cinq critères, une fois : sinon le jugement est incomplet, et
+    // le verdict ne vaut rien
+    const titres = jugement.criteres.map(({ critere }) => critere).sort();
+    if (titres.join("|") !== [...CRITERES].sort().join("|")) {
+      if (essai < 2) continue;
+      throw new Error(`Jugement incomplet : ${titres.join(", ")}`);
+    }
+    const conforme = jugement.verdict === "conforme" && jugement.criteres.every(({ rempli }) => rempli);
+    return { jugement, conforme, cout, duree: performance.now() - debut };
+  }
 }

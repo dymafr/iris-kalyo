@@ -62,6 +62,12 @@ describe("comparer deux passages", () => {
     assert.deepEqual(comparaison.avertissements, []);
   });
 
+  it("deux passages rejugés : le passage d’origine des réponses n’est pas un réglage", () => {
+    const rejuge = (r: Resultat, source: string) => ({ ...r, configuration: { ...r.configuration, rejugeDe: source } });
+    const comparaison = comparer(rejuge(reference, "reponses-bas"), rejuge(nouveauPrompt, "reponses-moyen"));
+    assert.deepEqual(comparaison.reglages.map(({ cle }) => cle), ["empreintePromptTri"]);
+  });
+
   it("deux réglages à la fois, ou deux jeux différents : un avertissement", () => {
     const deuxReglages = { ...nouveauPrompt, configuration: { ...nouveauPrompt.configuration, modeleTri: "claude-sonnet-5-5" } };
     assert.match(comparer(reference, deuxReglages).avertissements.join("\n"), /2 réglages changent à la fois : un changement à la fois/);

@@ -7,7 +7,7 @@ import {
   lireCompaction,
   lireConversation,
 } from "./conversations.ts";
-import { avecResultats, chercherProduits, type Produit } from "./catalogue.ts";
+import { avecResultats, chercherProduits, dernierEchange, type Produit } from "./catalogue.ts";
 import { avecDocuments, blocsDocuments } from "./documents.ts";
 import { avecCompaction, BETA_COMPACTION, type Preparation, preparerMessages } from "./historique.ts";
 import { EXECUTION_CODE, LECTURE_PAGE, RECHERCHE_WEB } from "./outils-anthropic.ts";
@@ -21,9 +21,12 @@ import { enregistrerDiagnostic, reponsePrecedente } from "./diagnostic-cache.ts"
 import { profilDe } from "./profils.ts";
 import { pseudonyme } from "./pseudonyme.ts";
 import { consigneDeSuite, type Suite } from "./router.ts";
+import { type Effort, maxTokensPour, REGLAGE } from "./reglages.ts";
 import { numeroterSources, type Source } from "./sources.ts";
 
-export const MODELE = "claude-opus-5-5";
+// Le modèle des réponses : Claude Opus 5.5 par défaut ; IRIS_REGLAGE ou
+// IRIS_MODELE_REPONSE le changent (src/reglages.ts)
+export const MODELE = REGLAGE.modeleReponse;
 
 // La vitesse des réponses : IRIS_VITESSE=rapide passe au fast mode, jusqu’à
 // 2,5 fois plus de jetons de sortie par seconde, au double du prix. Le gain
@@ -34,16 +37,12 @@ export const MODELE = "claude-opus-5-5";
 export const VITESSE: "standard" | "fast" = process.env.IRIS_VITESSE === "rapide" ? "fast" : "standard";
 
 // L’effort des réponses : low par défaut, des réponses courtes et rapides.
-// IRIS_EFFORT le change (medium est le défaut de Claude Opus 5.5) ; npm run
-// latence -- --effort medium mesure ce qu’il coûte en temps. Changer l’effort
-// de la requête peut invalider le cache (documentation) : on le garde le même
-// dans une conversation.
-const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
-export const EFFORT: (typeof EFFORTS)[number] = (() => {
-  const effort = process.env.IRIS_EFFORT ?? "low";
-  if (!(EFFORTS as readonly string[]).includes(effort)) throw new Error(`IRIS_EFFORT : ${EFFORTS.join(", ")}, pas « ${effort} »`);
-  return effort as (typeof EFFORTS)[number];
-})();
+// IRIS_EFFORT le change (medium est le défaut de Claude Opus 5.5), ou
+// IRIS_REGLAGE=qualite (src/reglages.ts) ; npm run latence -- --effort medium
+// mesure ce qu’il coûte en temps. Changer l’effort de la requête peut
+// invalider le cache (documentation) : on le garde le même dans une
+// conversation.
+export const EFFORT: Effort = REGLAGE.effortReponse;
 
 // Les outils d’Anthropic, à côté de ceux d’Iris : la recherche web, la lecture
 // de la page de suivi du transporteur, et l’exécution de code
@@ -102,9 +101,10 @@ export function requeteReponse({
 }) {
   return {
     model: MODELE,
-    // Trois phrases suffisent : 2 000 jetons laissent de la marge à la
-    // réflexion, et bornent la sortie d’un tour à 0,04 $
-    max_tokens: 2000,
+    // Trois phrases suffisent : en effort bas, 2 000 jetons laissent de la
+    // marge à la réflexion, et bornent la sortie d’un tour à 0,04 $ ; plus
+    // d’effort, plus de réflexion : 16 000 (src/reglages.ts)
+    max_tokens: maxTokensPour(EFFORT, 2000),
     system: systeme,
     messages,
     // Le pseudonyme du client (src/pseudonyme.ts) : Anthropic s’en sert
@@ -249,7 +249,9 @@ export async function repondreEnDirect(
 
     // Une question produit : les quelques fiches du catalogue qui y répondent
     // le mieux, trouvées sans appel à l’API, rejoignent la question
-    const produits = suite.type === "reponse" && suite.catalogue ? chercherProduits(boutique, question) : [];
+    // (avec le dernier échange : une relance ne nomme pas toujours le produit)
+    const produits =
+      suite.type === "reponse" && suite.catalogue ? chercherProduits(boutique, question, 5, dernierEchange(lireConversation(boutique, client))) : [];
 
     // Les documents de la boutique s’ajoutent ensuite, en tête, et la pièce
     // jointe avec la question : la limite de l’historique porte sur la

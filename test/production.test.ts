@@ -22,7 +22,9 @@ const verrou = (version?: string) => {
 const barriere = (commit: string, triConforme: number) => ({
   type: "conversations",
   etiquette: "barriere",
-  configuration: { commit },
+  // Le tri d’Iris jusqu’à C20-L07 : Claude Haiku 5.5, effort bas (absent des
+  // résultats d’avant C20-L07)
+  configuration: { commit, modeleTri: "claude-haiku-5-5" },
   cas: [],
   indicateurs: { triConforme, suiteJuste: 0.95, urgenceHauteManquee: 0 },
   mesures: { numerosInventes: 0, erreurs: 0 },
@@ -65,6 +67,18 @@ describe("la liste de contrôle de la production", () => {
     assert.equal(controlerBarriere(resultats, "def5678").etat, "à corriger");
     writeFileSync(join(resultats, "2026-12-12T10-00-barriere.json"), JSON.stringify(barriere("abc1234", 0.5)));
     assert.match(controlerBarriere(resultats, "abc1234").detail, /barrière refusée/);
+  });
+
+  test("la barrière : passée avec le tri qui sera déployé", () => {
+    const resultats = dossier();
+    writeFileSync(join(resultats, "2026-12-13T09-00-barriere.json"), JSON.stringify(barriere("abc1234", 0.9)));
+    const qualite = { modeleTri: "claude-opus-5-5", effortTri: "high" as const };
+    const point = controlerBarriere(resultats, "abc1234", qualite);
+    assert.equal(point.etat, "à corriger");
+    assert.equal(point.detail, "2026-12-13T09-00-barriere.json trie avec claude-haiku-5-5 en effort low, pas claude-opus-5-5 en effort high");
+    const passage = barriere("abc1234", 1);
+    writeFileSync(join(resultats, "2026-12-13T10-00-barriere.json"), JSON.stringify({ ...passage, configuration: { ...passage.configuration, ...qualite } }));
+    assert.equal(controlerBarriere(resultats, "abc1234", qualite).etat, "ok");
   });
 
   test("l’espace de la clé se lit dans l’en-tête d’une lecture gratuite", async () => {
